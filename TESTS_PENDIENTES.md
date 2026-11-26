@@ -1003,3 +1003,14 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 **Debe comprobar (administrador):** al pasar un artículo a otro cliente (👥), después de «Se creó el pedido #N» sale «Poner datos de entrega»; al aceptar se abre el mismo modal de la card («Dirección»): quien recibe, dirección, referencias, lugar de entrega, fecha, mapa, Facebook y notas, y al guardar el pedido nuevo los trae. «Más tarde» lo deja sin entrega (se puede poner después con el botón «Dirección» de su card). Un usuario sin la acción «editar-entrega» solo ve «Aceptar».
 
 **Ajuste (2026-11-16):** «✏️ Editar datos de quien recibe» / «Agregar quien recibe» del panel del detalle ahora abre el formulario completo de entrega (quien recibe, dirección, referencias, lugar, fecha, mapa, Facebook y notas) si el usuario tiene la acción «editar-entrega»; al guardar, el detalle se recarga solo. Sin ese permiso sigue siendo el modal de solo el nombre.
+
+## Pantalla «Sistema → WhatsApp» (2026-11-26) — `WhatsappAdminComponent`
+**Debe comprobar:**
+- Con `ventanaCierraEn` a futuro: el cuadro de texto está activo y «Enter» envía, «Shift+Enter» salta línea. Con la fecha ya pasada (o `null`): desaparece el cuadro y sale el selector de plantillas, sin esperar al siguiente refresco.
+- Quedan < 2 h → la etiqueta de la ventana sale en alerta; ≥ 2 h → normal; cerrada → «Ventana cerrada».
+- Respuesta 409 al enviar: aviso con el `mensaje` del back, el texto escrito se conserva y el mensaje bloqueado aparece en el chat con su motivo.
+- Plantilla con 2 variables: la del nombre se llena con el primer nombre del cliente; con alguna vacía el botón está apagado; la vista previa sustituye {{1}} y {{2}}. `puedeEnviarPlantillas: false` → aviso y botón apagado.
+- «Ver mensajes anteriores» agrega arriba sin duplicar ni mover el scroll; el refresco de 8 s no baja el scroll si la persona está leyendo arriba.
+- Dos refrescos lentos no se apilan (un request en vuelo). Con la pestaña oculta no se pide nada.
+- Usuario sin permiso de Editar (no admin): ve el chat pero no los botones ni el cuadro de texto.
+- Abrir otra conversación mientras llega la respuesta de la anterior no mezcla los mensajes.

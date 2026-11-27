@@ -51,7 +51,9 @@ export class ConfigNegocioComponent implements OnInit {
   ngOnInit(): void {
     this.horarioForm = this.fb.group({
       horaApertura: ['09:00'],
-      horaCierre:   ['21:00']
+      horaCierre:   ['21:00'],
+      horaAperturaFinSemana: ['10:00'],
+      horaCierreFinSemana:   ['14:00']
     });
     this.contactosForm = this.fb.group({
       whatsappUrl:  [''],
@@ -126,8 +128,11 @@ export class ConfigNegocioComponent implements OnInit {
         this.estado = config;
         this.horarioForm.patchValue({
           horaApertura: config?.horaApertura || '09:00',
-          horaCierre:   config?.horaCierre   || '21:00'
+          horaCierre:   config?.horaCierre   || '21:00',
+          horaAperturaFinSemana: config?.horaAperturaFinSemana || '10:00',
+          horaCierreFinSemana:   config?.horaCierreFinSemana   || '14:00'
         });
+        this.finSemanaDistinto = !!(config?.horaAperturaFinSemana && config?.horaCierreFinSemana);
         this.contactosForm.patchValue({
           whatsappUrl:  config?.whatsappUrl  ?? '',
           facebookUrl:  config?.facebookUrl  ?? '',
@@ -184,12 +189,26 @@ export class ConfigNegocioComponent implements OnInit {
 
   guardarHorario(): void {
     this.guardandoHorario = true;
-    this.negocioService.actualizarHorario(this.horarioForm.value).subscribe({
+    const v = this.horarioForm.value;
+    // Sin la casilla marcada se mandan vacíos: el back los quita y los fines de semana vuelven a valer lo de entre semana.
+    const aFin = this.finSemanaDistinto ? v.horaAperturaFinSemana : '';
+    const cFin = this.finSemanaDistinto ? v.horaCierreFinSemana : '';
+    if (this.finSemanaDistinto && (!aFin || !cFin)) {
+      Swal.fire({ icon: 'warning', title: 'Falta una hora', text: 'Pon la hora de apertura y de cierre de sábado y domingo.' });
+      this.guardandoHorario = false;
+      return;
+    }
+    this.negocioService.actualizarHorario({
+      horaApertura: v.horaApertura, horaCierre: v.horaCierre,
+      horaAperturaFinSemana: aFin, horaCierreFinSemana: cFin
+    }).subscribe({
       next: () => {
         this.guardandoHorario = false;
         if (this.estado) {
-          this.estado.horaApertura = this.horarioForm.value.horaApertura;
-          this.estado.horaCierre   = this.horarioForm.value.horaCierre;
+          this.estado.horaApertura = v.horaApertura;
+          this.estado.horaCierre   = v.horaCierre;
+          this.estado.horaAperturaFinSemana = aFin || null;
+          this.estado.horaCierreFinSemana   = cFin || null;
         }
         Swal.fire({ icon: 'success', title: '¡Horario actualizado!', timer: 1400, showConfirmButton: false });
       },
@@ -214,8 +233,16 @@ export class ConfigNegocioComponent implements OnInit {
   get horarioLegible(): string {
     const a = this.legible(this.horarioForm?.get('horaApertura')?.value);
     const c = this.legible(this.horarioForm?.get('horaCierre')?.value);
-    return a && c ? `Abre ${a} · Cierra ${c}` : '';
+    if (!a || !c) { return ''; }
+    const semana = `Lunes a viernes: abre ${a} · cierra ${c}`;
+    if (!this.finSemanaDistinto) { return `${semana} (sábado y domingo igual)`; }
+    const af = this.legible(this.horarioForm?.get('horaAperturaFinSemana')?.value);
+    const cf = this.legible(this.horarioForm?.get('horaCierreFinSemana')?.value);
+    return af && cf ? `${semana} · Sábado y domingo: abre ${af} · cierra ${cf}` : semana;
   }
+
+  /** Casilla «Sábado y domingo con otro horario». Apagada = los fines de semana valen lo mismo que entre semana. */
+  finSemanaDistinto = false;
 
   limpiarCampo(campo: 'whatsappUrl' | 'facebookUrl' | 'instagramUrl' | 'tiktokUrl'): void {
     this.contactosForm.get(campo)?.setValue('');

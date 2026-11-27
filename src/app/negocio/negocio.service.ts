@@ -12,6 +12,8 @@ export interface INegocioEstado {
   tiktokUrl?:    string | null;
   horaApertura?: string;   // "09:00"
   horaCierre?:   string;   // "21:00"
+  horaAperturaFinSemana?: string | null; // sábado y domingo; null = igual que entre semana
+  horaCierreFinSemana?:   string | null;
   umbralStockBajo?: number; // aviso diario por correo a los admin cuando una variante llega a esto o menos
   direccion?: string | null;
   latitud?:   number | null;
@@ -51,6 +53,9 @@ export interface IUbicacionRequest {
 export interface IHorarioRequest {
   horaApertura: string;
   horaCierre:   string;
+  /** "" en los dos = quitar el horario de fin de semana (vuelve a valer el de entre semana). */
+  horaAperturaFinSemana?: string;
+  horaCierreFinSemana?:   string;
 }
 
 @Injectable({ providedIn: 'root' })

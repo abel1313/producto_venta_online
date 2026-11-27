@@ -340,3 +340,6 @@ $t:  all 0.25s ease;
   color: var(--pk-danger);
   font-size: 0.78rem;
 }
+
+// Casilla «Sábado y domingo tienen otro horario»
+.cn-check { display: flex; align-items: center; gap: 8px; color: var(--app-text); font-size: .9rem; cursor: pointer; }

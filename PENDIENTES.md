@@ -2,13 +2,16 @@
 
 > Trabajo vivo rescatado de `CLAUDE.md`. Revísalo antes de empezar una tarea.
 
-## PENDIENTE — Icono parpadeante de WhatsApp en todas las páginas (2026-11-28)
+## PENDIENTE — Icono parpadeante «hay un mensaje que necesita a una persona» en todas las páginas (2026-11-28)
 
-Pedido del dueño: cuando un cliente pide a una persona **dentro del horario** de atención (el bot se aparta y la conversación queda marcada),
-mostrar en **todas las páginas** un icono de WhatsApp **parpadeando**, como los iconos de redes que ya existen, que al tocarlo lleva a
-**Sistema → WhatsApp** (`admin/whatsapp`) y deja de parpadear al atender la conversación. Solo para quien tenga esa pantalla.
-Necesita un endpoint del back que cuente las conversaciones que esperan a una persona (el front lo consulta cada pocos segundos). Detalle y
-decisiones abiertas en `PLAN_WHATSAPP_BOT.md` del back (rama `feature/whatsapp-cloud-api`).
+Pedido del dueño: cuando un cliente pide a una persona **dentro del horario** del negocio (el bot se aparta y la conversación queda marcada),
+mostrar en **todas las páginas** un icono **parpadeando** que al tocarlo lleva a **Sistema → WhatsApp** (`admin/whatsapp`) y deja de parpadear al atender.
+- **Debe ser DISTINTO** del icono de WhatsApp de las redes sociales que ya existe (el link al WhatsApp del negocio), para no confundirse.
+- **Fuera de horario no sale el icono**: solo llega el correo.
+- **Sonido configurable** (con o sin), por persona; no fijo.
+- **Solo ROLE_ADMIN por ahora**, pero como permiso que se pueda abrir a otros roles (Gestión de roles), no un `if` fijo.
+- Necesita un endpoint del back que cuente las conversaciones que esperan a una persona (consulta cada pocos segundos). Detalle y decisiones abiertas
+  en `PLAN_WHATSAPP_BOT.md` del back (rama `feature/whatsapp-cloud-api`).
 
 ## PENDIENTE — MIGRACIÓN DE COMPONENTES A DARK/LIGHT THEME
 

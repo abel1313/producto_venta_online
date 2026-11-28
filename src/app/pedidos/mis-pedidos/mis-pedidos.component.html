@@ -145,13 +145,13 @@
         <div class="mp-filtros__fila">
           <label class="mp-filtros__campo">
             <span>Desde</span>
-            <input type="date" class="mp-filtros__input" [(ngModel)]="filtros.registroDesde"
-                   [max]="filtros.registroHasta || null" (change)="alCambiarRango()">
+            <app-selector-fecha [ngModel]="filtros.registroDesde" [max]="filtros.registroHasta || ''"
+                                placeholder="Desde" (ngModelChange)="filtros.registroDesde = $event; alCambiarRango()"></app-selector-fecha>
           </label>
           <label class="mp-filtros__campo">
             <span>Hasta</span>
-            <input type="date" class="mp-filtros__input" [(ngModel)]="filtros.registroHasta"
-                   [min]="filtros.registroDesde || null" (change)="alCambiarRango()">
+            <app-selector-fecha [ngModel]="filtros.registroHasta" [min]="filtros.registroDesde || ''"
+                                placeholder="Hasta" (ngModelChange)="filtros.registroHasta = $event; alCambiarRango()"></app-selector-fecha>
           </label>
         </div>
       </div>

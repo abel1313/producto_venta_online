@@ -6602,3 +6602,18 @@ necesitar la llamada extra a `/detalle` y el badge "📦 Apartado" de la lista v
 `cobrarAdmin()`, `irACobrarCredito()`, `abrirDialogoCobroNormal()`, `confirmarCobro()`.
 
 **Verificado con `ng build --configuration=development` sin errores.**
+
+---
+
+## 🟢 Pantalla «Sistema → WhatsApp» (rama `feature/whatsapp-cloud-api`, 2026-11-26)
+
+Bandeja de los mensajes que llegan por WhatsApp (API de Meta). Contrato del back: `BUG-KEY-47` de su `CAMBIOS_FRONT.md` y el README de `hexagonal/whatsapp`.
+
+- **Dónde:** `admin/whatsapp` (menú Sistema → «🟢 WhatsApp», visible con la pantalla `admin/whatsapp`). Componente `admin/whatsapp/whatsapp-admin.component.*`; servicio y modelos en `src/app/whatsapp/`.
+- **Qué hace:** lista de conversaciones a la izquierda (no leídos, «requiere atención», «atiende una persona», «ventana cerrada») y el chat a la derecha. En celular se ve la lista o el chat, no los dos.
+- **Ventana de 24 h:** se muestra cuánto queda (rojo/ámbar con menos de 2 h). Abierta → cuadro de texto libre; cerrada → solo plantillas aprobadas (con vista previa y la variable del nombre ya llena). El cuadro se bloquea solo con la hora del navegador; el back vuelve a validar.
+- **Quién atiende:** «Tomar», «Devolver al bot» y «Marcar atendida». Contestar a mano aparta al bot 30 min.
+- **Mensajes que no salieron** (`FALLIDO`, bloqueado por ventana o por falta de pago, pendiente de plantilla) se pintan con su motivo y código de Meta; nada se reintenta solo. Al fallar un envío el texto escrito se conserva.
+- **Sin WebSocket:** lista cada 15 s, conversación abierta cada 8 s, solo con la pestaña visible y un solo request en vuelo. `/v1/whatsapp/` está en `LoadingInterceptor.skipUrls` para que el refresco no tape la pantalla.
+- **Permisos:** consultar pide la pantalla; los botones de escribir, el permiso de Editar (ROLE_ADMIN siempre).
+- **Pendiente de probar en vivo:** necesita la migración `migration_whatsapp_cloud.sql` en la base de QA, volver a entrar, y las variables `WHATSAPP_*` del back.

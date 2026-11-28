@@ -8,19 +8,6 @@ Formato de cada entrada:
 
 ```
 
-### AAAA-MM-DD — Qué se hizo
-**Dónde:** componente / servicio / método
-**Tipo:** unitario (componente o servicio con HttpTestingController) · e2e (Playwright contra QA)
-**Debe comprobar:**
-- [ ] acción → resultado esperado
-```
-
----
-
-### 2026-11-12 — Fletes: la pregunta «¿Actualizar también el viaje?» se cerraba sola
-**Dónde:** `productos/producto/add/add.component.ts` — después de guardar el producto, el aviso «¡Producto actualizado!» (y la pregunta de artículos) esperan a que se conteste la pregunta del viaje; antes la tapaban y te sacaban a Productos → Buscar.
-**Debe comprobar:** en Actualizar un producto que está en un viaje, cambiar «Transporte por pieza» → Usar este precio → Guardar: la pregunta se queda hasta que se responda; con «Sí» sale «Viaje actualizado» y luego «Producto actualizado»; con «No» sigue «Producto actualizado»; sin cambiar el transporte no pregunta nada; sin viaje el aviso de guardado sale igual que antes. Nuevo producto sin viaje: igual que antes.
-
 ### 2026-11-12 — Fletes: «Ver productos» de la card se desbordaba y «Piezas» no se entendía
 **Dónde:** `fletes/fletes.component.*` (`.fl-tabla-wrap--card`, `renglonesVisibles`, `filtroDetalle`, encabezado «Piezas del viaje» y su ayuda)
 **Debe comprobar:** en la card de un viaje con 150+ productos, «Ver productos» abre una tabla que NO se sale de la card, tiene su propio scroll (unos 20rem) con encabezado fijo y un buscador (con más de 8 productos) que filtra por nombre o código; al abrir otra card el buscador se limpia; a 400 px no hay scroll horizontal de la página. En Editar viaje la columna se llama «Piezas del viaje» y una nota explica que NO cambian el stock del producto. Comprobado en navegador con 186 productos; falta el uso real en QA.
@@ -33,6 +20,10 @@ Formato de cada entrada:
 **Dónde:** `fletes/fletes.component.*` (`productosDelViaje`, `productosDeLaPaginaViaje`, `filtroViaje`, `.fl-tabla-wrap--viaje`, `.fl-pie`)
 **Debe comprobar:** con una campaña de 186 productos traída al viaje solo se pintan 25 renglones por página (8 páginas) y el scroll de la página ya no se traba; el buscador «entre los productos del viaje» (solo con más de 25) filtra por nombre o código sin acentos y vuelve a la página 1; quitar productos en la última página no deja una página vacía; la tabla tiene su propio scroll (unos 26rem) con el encabezado fijo; en pantallas de 900 px o más el resumen y «Guardar viaje / Cancelar» quedan pegados abajo (compactos) y en celular no; cambiar piezas o flete de un renglón actualiza el resumen al momento; las tablas de «Ligar ventas anteriores» y de ligas manuales también tienen su scroll. Comprobado en navegador con 186 productos (25 renglones y 75 campos en pantalla en vez de 186 y 558); falta el uso real en QA.
 
+### 2026-11-11 — Campo «Categoría» de Nuevo/Actualizar producto muy alto (~65 px)
+**Dónde:** `src/tema-jade.scss` (`.pka-search__input` y `.pka-search` en la regla de buscadores en píldora)
+**Debe comprobar:** el campo Categoría (componente `palabra-clave-autocomplete`) mide lo mismo que Color y Piezas (~44 px) en Nuevo producto y Actualizar producto, de día y de noche, en escritorio y a 400 px; con una categoría elegida el chip y el ✕ siguen bien alineados; el desplegable de resultados sigue saliendo debajo; el diseño Clásico no cambia. El mismo componente se usa en otras pantallas con categoría: revisar que no se vea apretado.
+
 ### 2026-11-11 — Fletes: deshacer ligas manuales
 **Dónde:** `fletes/fletes.component.*` (tabla «Ligas hechas a mano en este viaje»), `FletesService.ligasManuales/quitarLiga`
 **Debe comprobar:** tras ligar ventas anteriores aparece la liga en la tabla; «↩ Deshacer» pide confirmación, la quita, la venta vuelve a salir en «Buscar ventas» como pendiente y la barra de «recuperado» del viaje baja; las ligas automáticas (hechas al vender) NO aparecen ni se pueden deshacer; sin ligas manuales la tabla no se muestra.
@@ -44,6 +35,30 @@ Formato de cada entrada:
 ### 2026-11-11 — Fletes entrega 5: categoría, «Otros», agregar categoría completa e importar viaje en Campañas
 **Dónde:** `fletes/fletes.component.*` (buscador del viaje), `campanas/campanas.component.*` (selector «Otros» e «Importar los productos de un viaje»), `ProductoService.adminFiltrar(sinCategoria)`
 **Debe comprobar:** elegir una categoría en Nuevo viaje lista sus productos sin escribir; «Otros» lista solo los sin categoría; «Agregar los N de esta búsqueda» agrega todos los de todas las páginas, salta los ya agregados (sin duplicar) y muestra cuántos se agregaron/saltaron; en Campañas «Otros» filtra bien y «Importar viaje» no duplica productos que ya estaban ni rompe el precio de cada uno; celular 400 px sin scroll horizontal, día y noche.
+
+### AAAA-MM-DD — Qué se hizo
+**Dónde:** componente / servicio / método
+**Tipo:** unitario (componente o servicio con HttpTestingController) · e2e (Playwright contra QA)
+**Debe comprobar:**
+- [ ] acción → resultado esperado
+```
+
+---
+
+### 2026-11-11 — Buscadores en píldora: misma altura que un campo (44 px)
+**Dónde:** `src/tema-jade.scss` (sección «Buscadores en píldora»).
+**Debe comprobar:**
+- [ ] Tienda → Buscar, Productos → Buscar, Venta directa, Usuarios y el buscador de Tienda → venta miden lo mismo que un campo de formulario (44 px), de día y de noche; ya no se ven «anchos».
+- [ ] El botón de la cámara y el 📱 de Tienda → Buscar siguen cabiendo dentro de la píldora sin agrandarla; el texto y el placeholder se ven completos; el foco sigue mostrando el borde.
+- [ ] Con el diseño «Clásico» (sin capa Jade) y en Login/Registro no cambia nada.
+
+### 2026-11-11 — Campañas: precio de venta y de descuento (solo lectura) y filas sin descuento
+**Dónde:** `campanas/campanas.component.{ts,html,scss}`, `campanas.service.ts`.
+**Debe comprobar:**
+- [ ] En «Juguetes y su precio de campaña» cada fila muestra «Precio de venta» y «Con descuento» deshabilitados (no se pueden editar) y «Precio de campaña» editable; un producto sin descuento muestra «—».
+- [ ] Un juguete con precio de campaña **igual** al precio de venta: fila marcada con el color de aviso, sale al inicio de la lista y arriba aparece «⚠ N juguetes con el precio de campaña igual al de venta».
+- [ ] Al escribir un precio la fila no se brinca de lugar; se reacomoda al salir del campo. Al agregar un juguete nuevo con precio igual al de venta, también sale marcado.
+- [ ] Guardar la campaña no manda precioVenta ni precioRebaja; celular (≤560 px): los tres precios debajo del nombre; día y noche.
 
 ### 2026-11-11 — Fletes entrega 4: botones ⬇ Excel y ⬇ PDF del viaje
 **Dónde:** `fletes/*` (botones en cada tarjeta, `descargar`), `fletes.service.ts` (`descargarReporte`).
@@ -76,21 +91,6 @@ Formato de cada entrada:
 - [ ] Calculadora de precio en un producto que está en un viaje: aviso «ya tiene su flete registrado en «viaje» (…por pieza)»; con transporte > 0 o con la casilla de costo total marcada dice que se contará dos veces; la casilla arranca desmarcada. En un producto sin viaje no cambia nada.
 - [ ] Día y noche, escritorio y celular (≤560 px).
 
-### 2026-11-11 — Buscadores en píldora: misma altura que un campo (44 px)
-**Dónde:** `src/tema-jade.scss` (sección «Buscadores en píldora»).
-**Debe comprobar:**
-- [ ] Tienda → Buscar, Productos → Buscar, Venta directa, Usuarios y el buscador de Tienda → venta miden lo mismo que un campo de formulario (44 px), de día y de noche; ya no se ven «anchos».
-- [ ] El botón de la cámara y el 📱 de Tienda → Buscar siguen cabiendo dentro de la píldora sin agrandarla; el texto y el placeholder se ven completos; el foco sigue mostrando el borde.
-- [ ] Con el diseño «Clásico» (sin capa Jade) y en Login/Registro no cambia nada.
-
-### 2026-11-11 — Campañas: precio de venta y de descuento (solo lectura) y filas sin descuento
-**Dónde:** `campanas/campanas.component.{ts,html,scss}`, `campanas.service.ts`.
-**Debe comprobar:**
-- [ ] En «Juguetes y su precio de campaña» cada fila muestra «Precio de venta» y «Con descuento» deshabilitados (no se pueden editar) y «Precio de campaña» editable; un producto sin descuento muestra «—».
-- [ ] Un juguete con precio de campaña **igual** al precio de venta: fila marcada con el color de aviso, sale al inicio de la lista y arriba aparece «⚠ N juguetes con el precio de campaña igual al de venta».
-- [ ] Al escribir un precio la fila no se brinca de lugar; se reacomoda al salir del campo. Al agregar un juguete nuevo con precio igual al de venta, también sale marcado.
-- [ ] Guardar la campaña no manda precioVenta ni precioRebaja; celular (≤560 px): los tres precios debajo del nombre; día y noche.
-
 ### 2026-11-11 — Reporte por categoría: un solo reporte con inversión, flete y tipo de precio
 **Dónde:** `reportes/reporte-categoria/*`, `reportes/service/reportes.service.ts`.
 **Debe comprobar:**
@@ -117,33 +117,299 @@ Formato de cada entrada:
 ### 2026-11-10 — Cámara de los buscadores: mismo lector que el escáner del celular
 **Dónde:** `shared/barcode-scanner.util.ts` (`iniciarEscanerConAutofoco`; lo usan Tienda → Buscar, Productos → Buscar, Nuevo producto, carga de imágenes y «Código del cliente»), `escaner-celular/escaner-celular-pagina.component.ts` (opción `soloZxing` en su respaldo).
 **Debe comprobar (en el celular, Chrome y también Safari/iPhone):**
-- [ ] Tienda → Buscar → 📷: la cámara abre en 1280×720, enfoca igual de rápido que el menú «Escáner» y al leer el código lo pone en el buscador y busca; la cámara se apaga sola.
+- [ ] Tienda → Buscar → 📷: la cámara abre en 1280×720, enfoca igual de rápido que el menú «Escáner», lee el código, lo pone en el buscador y busca; la cámara se apaga sola.
 - [ ] Lo mismo en Productos → Buscar, Nuevo producto (código de barras) y carga de imágenes.
-- [ ] iPhone / Safari (sin lector nativo): sigue funcionando con zxing (puede tardar más; ahora también pide 1280×720).
+- [ ] iPhone / Safari (sin lector nativo): sigue funcionando con zxing.
 - [ ] «Código del cliente» (QR en Venta directa): sigue leyendo el QR con la cámara.
 - [ ] Menú «Escáner» y «Escáner QR» del celular: sin cambios (siguen mandando a la PC).
 - [ ] Cerrar el cuadro de la cámara sin escanear apaga la luz de la cámara.
-- [ ] Enfoque: al abrir la cámara pide autoenfoque continuo; al TOCAR la imagen reenfoca al instante en ese punto y vuelve al continuo (Chrome Android). En iPhone no hay control: enfoca solo.
+- [ ] Enfoque: al TOCAR la imagen reenfoca al instante y vuelve al continuo (Chrome Android).
 
-### 2026-11-10 — Paquete de campaña para PRODUCCIÓN (hotfix/campana-prod-front, desde master)
-**Dónde:** `campanas/**` (+ `codigo-publico`), `precio-cantidad/**`, `variante/venta-directa/**`, `variante/venta-variante/*`, `pedidos/detalle-pedido/*`, `pedidos/mis-pedidos/*`, `pedidos/cobro/liquidar-apartado/*`, `pedidos/aviso-ir-pagando-campana.ts`, `shared/entrada-codigo-qr/**`, `shared/escaner-celular/*`, `escaner-celular/*`, `assets/escaner/escaner.html`, `shared/ticket.util.ts`, `shared/ticket-correo.util.ts`, `shared/version-nueva.util.ts`, `shared/calculadora-precio/*`, `variante/buscar/*`, `productos/producto/all/*`, `legal/privacidad/*`, `legal/terminos/*`, `navbar/*`, `app-routing.module.ts`.
-**Tipo:** e2e (Playwright contra producción con back simulado y después contra el back real) · unitario de componente/servicio (HttpTestingController)
+### 2026-11-10 — Tienda → Buscar: la categoría se combina con el texto
+**Dónde:** `variante/buscar/buscar.component.{ts,html}` (`categoriaParaBackend`; se quitó el aviso «Buscando en todas las categorías»).
 **Debe comprobar:**
-- [ ] Menú Catálogo: «🏷️ Grupos de precio por cantidad» y «🎁 Campañas» solo con la pantalla (`productos/grupos-precio`, `productos/campanas`; filas de submenu en la BD de producción). Sin la fila → `PantallaGuard` manda a Tienda.
-- [ ] Campañas: alta, buscadores, precios, reporte con «Ver QR» y «Eliminar datos», duplicar / activar / apagar con confirmación, aviso de fechas encimadas. `/codigo-campana/:uuid` dibuja el QR sin sesión.
-- [ ] Venta directa sin campaña vigente: igual que antes (sin bloque). Con campaña vigente: bloque «🎁 Campaña …» SIN marca de versión; ya pagado 800, meta 1,499, Contado con 1,600 en no-juguetes + juguetes → los juguetes bajan a precio de campaña; al quitar no-juguetes por debajo de la meta regresan a normal; Ir pagando → precio normal con aviso.
-- [ ] «No registrar y cobrar» → aviso «Se cobra a precio normal» y el request sin `campana`; el modal «Cliente sin registro» exige la casilla de privacidad, tiene scroll y botones fijos en 400 px.
-- [ ] Contado con correo: el `POST /v1/ventas/save` ya NO lleva `notificacion`; sale UN `POST /v1/pedidos/{pedidoId}/notificar` con el ticket de los `renglones` del back. Sin `pedidoId` en la respuesta → aviso «Reenvíalo desde Mis pedidos» (depende del back de producción).
-- [ ] Doble clic en «Cobrar» → una sola venta. Pestaña abierta desde ayer después de `fechaFin` → no manda campaña. Versión nueva publicada con el carrito vacío → recarga sola; con venta a medias → aviso y no recarga.
-- [ ] Carrito (venta-variante) y Venta directa: precio de grupo tachado; gana el más bajo entre normal, grupo y campaña.
-- [ ] Detalle del pedido: «🎁 Enviar código de campaña» (admin, `tieneCodigoDeCampana`), aviso de Ir pagando; Liquidar Apartado → «Cámbialo a Ir pagando» abre el detalle ya en el cambio; tickets con precio normal tachado (`precioNormal`/`conPrecioDeCampana`).
-- [ ] Escáner QR del celular (`/escaner-qr`, menú «🎁 Escáner QR» SIN versión): el UUID llega solo a «Código del cliente»; un código de barras sigue yendo al buscador; un UUID con solo el buscador abierto se descarta.
-- [ ] Tienda → Buscar: **visitante anónimo y cliente (ROLE_USUARIO) arrancan en «Todas»** y ven todo el catálogo; ven el selector Categoría. Personal con sesión arranca en JUGUETES (si existe); «Limpiar» deja «Todas»; al recargar vuelve a JUGUETES; otra categoría guardada (BOLSAS) se recuerda. **Hotfix 2026-11-10:** el texto y la categoría se COMBINAN (antes con 3+ letras la categoría se ignoraba y «bolsa» con JUGUETES mostraba las bolsas): con JUGUETES elegido y «bolsa» escrito no sale ninguna bolsa; si nada coincide, «sin resultados»; «Limpiar» deja Todas.
-- [ ] Productos → Buscar: el selector usa `GET /mis-productos/v1/productos/admin/categorias` y si falla `filtros-disponibles`; mismas reglas de JUGUETES/«Todas».
-- [ ] Privacidad y Términos: «10 de noviembre de 2026», fin 5 de enero de 2027 (incluido), regla «lo ya pagado + artículos de la compra actual que no son juguetes», Ir pagando a precio normal, Apartado↔Ir pagando, sin datos no hay precio especial, datos solo se borran si lo pide.
-- [ ] No hay «QR-4/QR-5/QR-6» ni «Versión:» en ninguna pantalla (`marca-version.ts` no existe en este paquete).
+- [ ] Con JUGUETES elegido y «bolsa» escrito no sale ninguna bolsa; si nada coincide, «sin resultados». Con «Todas» sí salen. «Limpiar» deja Todas.
 
-**Depende del back de producción:** endpoints `/v1/campanas/**`, `/v1/grupos-precio-cantidad/**` y `/v1/precio-cantidad/calcular`, `admin/categorias`, `categoria` en `buscar-filtrado`/`admin/filtrar`, `renglones` y `pedidoId` en `/v1/ventas/save` de contado, `acepta=…,uuid` en el canal del escáner, `precioNormal`/`conPrecioDeCampana`/`tieneJuguetesConPrecioDeCampana`/`tieneCodigoDeCampana` en el detalle del pedido, filas de submenu `productos/campanas` y `productos/grupos-precio`.
+
+
+### 2026-11-10 — La compra en curso cuenta para la meta (solo lo que NO son juguetes)
+**Dónde:** `venta-directa.component.ts/.html` (`avance`, `ticketQueSuma`, `faltaParaMeta`, `esRecurrente`, `consultarAvanceDelCliente`), `CampanasService.acumuladoDelCliente`, `terminos.component.html`.
+**Debe comprobar:**
+- Meta $1,499; el cliente ya pagó $800; compra de Contado con $1,600 en artículos que no son juguetes + 2 juguetes: los juguetes salen con precio de campaña en pantalla, en el ticket y en lo que cobra el back; al quitar artículos hasta bajar de la meta vuelven a precio normal en ese momento.
+- Una compra solo de juguetes no se califica sola (con $800 pagados sigue en precio normal).
+- Apartado e Ir pagando: la compra en curso no suma. Ir pagando: normal.
+- Cliente reconocido SIN código (elegido de la lista o sin registro con correo/teléfono ya registrados): aparece «Cliente reconocido · lleva $X de $Y» y el precio se recalcula igual.
+- El aviso «le faltan $X» cuenta lo que no son juguetes del ticket y se actualiza al agregar o quitar artículos.
+
+### 2026-11-10 — Reglas finales de campaña (front)
+**Dónde:** `variante/venta-directa/venta-directa.component.*`, `shared/escaner-celular/escaner-receptor.service.ts`, `shared/escaner-celular/escaner-celular.component.ts`, `escaner-celular/escaner-celular-pagina.component.ts`, `campanas/campanas.component.ts`, `pedidos/detalle-pedido/*`, `pedidos/mis-pedidos/*`, `pedidos/cobro/liquidar-apartado/*`, `pedidos/aviso-ir-pagando-campana.ts`, `productos/service/producto.service.ts` (`categoriasAdmin`), `productos/producto/all/all.component.ts`, `variante/buscar/buscar.component.ts`, `legal/terminos/*`, `legal/privacidad/*`
+**Tipo:** e2e (Playwright contra QA) · unitario de componente/servicio (HttpTestingController)
+**Debe comprobar:**
+- [ ] Venta directa con campaña vigente, sin cliente, casilla «Cliente recurrente» marcada → «No registrar» / «No registrar y cobrar»: aviso «Se cobra a precio normal» con el total nuevo; el request NO lleva `campana`; `precioVenta` y el ticket impreso salen a precio normal. «Volver» deja la pantalla como estaba (casilla marcada, precio de campaña).
+- [ ] El modal de registro (con campaña) muestra «Sin datos del cliente no se aplica el precio de campaña.»; el botón «Guardar cliente» sigue deshabilitado sin el Aviso de privacidad.
+- [ ] Con cliente identificado la casilla «Cliente recurrente» sigue aplicando el precio de campaña y manda `campana.recurrenteManual=true`.
+- [ ] Contado con «📧 Correo electrónico»: el POST `/v1/ventas/save` ya NO lleva `notificacion`; tras la respuesta sale UN `POST /v1/pedidos/{pedidoId}/notificar` con el HTML de los `renglones` reales (total y cambio del back). Si el notificar falla → aviso «La venta quedó registrada…» y la venta no se repite. Cliente con correo sin verificar → no se manda y se dice. Sin `pedidoId` en la respuesta de contado → aviso de reenviar desde Mis pedidos (depende del back, ver abajo).
+- [ ] Tarjeta (módulo nuevo): el correo sale una sola vez al aprobarse el cobro (no al crear el pedido Pendiente); cancelar o dejar pendiente no lo manda.
+- [ ] Ticket impreso y WhatsApp iguales que antes.
+- [ ] Tienda → Buscar y Productos → Buscar: elegir «Todas» (o «Limpiar») y recargar → abre en JUGUETES (si existe). Elegir BOLSAS y recargar → abre en BOLSAS.
+- [ ] Productos → Buscar: el selector pide `GET /mis-productos/v1/productos/admin/categorias` (arreglo plano en MAYÚSCULAS, incluye categorías sin artículos); si da 404/500 o viene vacío usa `filtros-disponibles`. Tienda → Buscar sigue con `filtros-disponibles`.
+- [ ] Escáner del celular (canal de la cuenta): un UUID con solo el buscador de artículos abierto NO llega al buscador (ni a ninguna receptora sin filtro); con Venta directa + campaña vigente llega solo a «Código del cliente». Los códigos de barras siguen yendo al buscador. La PC pide `acepta=codigo,uuid` solo mientras «Código del cliente» está abierto. El celular dice «La computadora no tiene abierta Venta directa con campaña vigente» cuando el back responde `false` (requiere el cambio del back de abajo). Escáner por QR de sesión (visitante): un UUID no se entrega al campo.
+- [ ] Campañas: «Apagar» una vigente pide confirmación (advierte que corta los descuentos); una encendida fuera de fechas se apaga sin preguntar. Guardar/activar una campaña cuyas fechas se enciman con otra → toast informativo «Esta campaña se encima con «X» (fechas)» sin bloquear. «Eliminar» una con compras ligadas → 409 del back: se muestra su mensaje + «Apágala para conservar el historial» y ofrece «Apagarla» si está encendida (texto plano, nada de html).
+- [ ] Mis pedidos → Liquidar Apartado con juguetes a precio de campaña: se ve el aviso de Ir pagando; «Cámbialo a Ir pagando» abre el detalle ya en «Cambiar forma de cobro» con Ir pagando elegido y el mismo aviso; al confirmar el total se refresca de inmediato (y la card al volver a la lista).
+- [ ] Términos y Privacidad: textos nuevos (Ir pagando a precio normal, Apartado→Ir pagando regresa a precio normal y recalcula, Ir pagando→Apartado no devuelve el precio especial; sin datos no hay precio especial, participación voluntaria, reconocimiento por QR/correo/teléfono, borrado solo a petición e historial conservado); «Última actualización: 10 de noviembre de 2026».
+
+**Depende del back (no se pudo hacer solo en el front):**
+- `POST /v1/ventas/save` de contado debe devolver `pedidoId` (hoy solo lo trae en crédito/tarjeta nueva): sin él no hay a qué pedido mandar `/v1/pedidos/{id}/notificar`.
+- Canal del escáner: entender `acepta=…,uuid` y que `POST /v1/escaner/canal/codigos` con un UUID devuelva `false` (y no lo entregue) si ninguna pregunta abierta tiene `uuid`.
+
+**Mejora futura:** paginar el reporte de campaña cuando crezca (hoy trae a todas las personas en una sola respuesta).
+
+### 2026-11-09 — Revisión profunda de campaña (front: campañas y filtros)
+**Dónde:** `campanas/campanas.component.*`, `variante/buscar/buscar.component.*`, `productos/producto/all/all.component.ts`
+**Tipo:** e2e (Playwright contra QA) · unitario de componente (HttpTestingController)
+**Qué se corrigió:**
+- Campañas: Enter en el buscador del catálogo (o un lector de código de barras, que manda Enter) o en un precio **guardaba la campaña y cerraba el formulario**; ahora solo guarda el botón. `guardar()` ya no manda dos POST si llega otro submit mientras guarda.
+- Campañas: XSS en los cuadros de confirmación: el nombre de la persona del reporte (dato del cliente) y el nombre de la campaña iban en `title` de SweetAlert (se pinta como HTML). Ahora `titleText`. Lo mismo en «¿Dar de baja …?» de Tienda → Buscar.
+- Campañas: respuestas del catálogo fuera de orden (escribir rápido / cambiar de página) pisaban la lista; ahora gana la última (switchMap). Al abrir otra campaña y escribir lo mismo que antes, el catálogo no buscaba (distinctUntilChanged viejo).
+- Campañas: precio 0.004 pasaba la validación y el back lo guardaba como $0.00; ahora se valida ya redondeado a centavos. Lista de motivos de por qué no se puede guardar (incluye juguetes ocultos por el buscador sin precio válido) y precio inválido marcado. Un producto sin precio de venta llega vacío (no en 0).
+- Campañas: fechas de la lista en «10 nov 2026 → 5 ene 2027» sin pasar por `Date` (no se corre un día por UTC). Reporte: texto de «suman» actualizado a la regla vigente (lo pagado entre las fechas, juguetes incluidos); «Eliminar datos» sin doble clic, quita la fila al momento y avisa si el refresco falla; el reporte se cierra al editar/crear o al borrar su campaña. Activar/Apagar/Duplicar/Eliminar sin doble clic. «Ver QR» con routerLink. Suscripciones con takeUntil. En celular el ✕ de cada juguete queda junto al nombre. Tabla del reporte con ancho mínimo (scroll horizontal en celular).
+- Filtro Categoría: una sola petición a `filtros-disponibles` al entrar a Tienda → Buscar (antes dos). «Todas» (✕ o «Limpiar») se recuerda al recargar en Tienda y en Productos (antes volvía sola a JUGUETES; el contrato dice que se recuerda). En Productos elegir otra categoría sin filtros de admin no se recordaba en la memoria de la pantalla. Con 1-2 letras en el buscador de Productos ya no dice «buscando en todas». La categoría elegida se ve en el botón «⚙️ Filtros» aunque el panel esté cerrado y cuenta como filtro activo.
+**Debe comprobar:**
+- [ ] Campañas → Nueva: escribir en el buscador del catálogo y pulsar Enter (o escanear con lector USB) → NO se guarda ni se cierra; solo «Guardar campaña» guarda, y una sola vez aunque se pulse rápido dos veces.
+- [ ] Fechas 10-nov-2026 a 5-ene-2027: el body manda `2026-11-10` / `2027-01-05` y la tarjeta muestra «10 nov 2026 → 5 ene 2027» (probar con el navegador en zona de México).
+- [ ] Precio vacío, 0, negativo o 0.004 → botón deshabilitado y el motivo dice qué juguete; con el buscador de la lista filtrando, el motivo avisa que puede estar oculto. Guardar con la vista filtrada manda TODOS los juguetes.
+- [ ] Agregar un juguete que estuvo en otra campaña → llega con el precio de la campaña con fecha de fin más reciente (sin contar la que se edita) y «precio de «…»»; uno que nunca estuvo → su precio de venta.
+- [ ] Buscar «lego», cancelar, abrir otra campaña y buscar «lego» otra vez → sí busca. Escribir rápido varias búsquedas → queda la última.
+- [ ] Reporte: una persona con nombre `<img src=x onerror=alert(1)>` → al pulsar «Eliminar datos» el cuadro muestra el texto tal cual, sin alerta. Tras eliminar, la fila desaparece y los totales se actualizan. 100+ personas: la tabla tiene su propio scroll (y horizontal en celular).
+- [ ] Doble clic en Activar / Duplicar / Eliminar → una sola petición.
+- [ ] Tienda → Buscar y Productos → Buscar (personal con filtros guardados): primera vez JUGUETES; quitarla (✕) y recargar → sigue en Todas; elegir BOLSAS, ir a otra pantalla y volver → BOLSAS; una sola petición a `filtros-disponibles` al entrar a Tienda.
+- [ ] Tienda: con el panel de filtros cerrado se ve «JUGUETES» en el botón «⚙️ Filtros»; con 3+ letras escritas dice «Todas las categorías (buscando)».
+- [ ] Día y noche, 400 px y escritorio: Campañas (formulario, lista, reporte) y botón de filtros de Tienda.
+
+### 2026-11-09 — Revisión profunda de campaña (front: venta, QR, tickets)
+**Dónde:** `variante/venta-directa/*`, `shared/entrada-codigo-qr/*`, `shared/ticket-correo.util.ts`, `assets/escaner/escaner.html`.
+**Tipo:** e2e (Playwright contra QA) · unitario para `extraerCodigo` y `htmlTicketParaCorreo`.
+**Qué se corrigió:** ticket impreso con total/cambio = suma de lo que cobró el back (renglones); quitar o cambiar el cliente borra la verificación y el
+código confirmado del anterior; respuesta tardía de «Buscar código» ya no repone un código viejo; aviso de Ir pagando solo si de verdad le tocaba
+campaña; un solo cobro a la vez (doble clic / perfil del admin); cerrar con clic fuera/Esc la ventana «Correo sin verificar» ya no cobra; correo
+escapado en «Verificar correo»; la campaña se revisa con la fecha local (pestaña abierta de un día para otro) y se vuelve a pedir al volver a la
+pestaña / cada 10 min (sin venta a medias); la recarga por versión nueva ya no borra combos, cliente, código, modal, terminal ni «¿Imprimir?»;
+«Guardar cliente» exige la casilla de privacidad con campaña; cámara del QR: ya no se queda encendida si se cierra mientras arranca, no abre dos y
+solo acepta UUID; `extraerCodigo` corrige el apóstrofe del lector USB también dentro de la liga; correo del ticket escapa comillas y rehace el
+precio tachado desde texto; `escaner.html` (zxing) ya no reinicia la cámara en cada regreso a la pestaña; `type="button"` y `aria-label` en ✕/±.
+**Debe comprobar:**
+- [ ] Contado con juguete de campaña y cliente recurrente: pantalla, ticket impreso (normal tachado + «Precio de campaña») y total = lo que cobró el back; si el back cobra distinto, el ticket dice lo del back y el aviso de éxito muestra «Total cobrado».
+- [ ] Escanear el QR de A (se llena A), quitar a A con ✕ → sin descuento y campo de código vacío; elegir a B después → sin código de A.
+- [ ] Código de A con B ya elegido → pregunta «¿Cambiarlo?»; «No» → sin descuento; «Sí» → queda A.
+- [ ] Ir pagando con cliente que NO llega a la meta → no sale el aviso «no entra el descuento»; con recurrente → sí sale.
+- [ ] Doble clic rápido en «Cobrar» (con y sin cliente, también «No registrar») → una sola venta.
+- [ ] «Correo sin verificar»: clic fuera / Esc → no cobra; «No, solo cobrar» → cobra.
+- [ ] Modal «Cliente sin registro» con campaña: «Guardar cliente» deshabilitado sin la casilla de privacidad; «No registrar y cobrar» cobra con el admin; ✕/«Cancelar» no cobra. Sin campaña, la casilla no aparece y se guarda como siempre.
+- [ ] Pestaña abierta el 5-ene y usada el 6-ene (cambiar la hora del equipo): ya no se muestra la campaña ni se manda `campana`.
+- [ ] Lector USB con distribución española (escribe `'`): UUID solo y liga completa → se llena el cliente.
+- [ ] 📷 del código: cerrar enseguida de abrir (o salir de la pantalla) → la luz de la cámara se apaga; un código de barras frente a la cámara no se pone en el campo.
+- [ ] Recarga por versión nueva: con solo un combo, con cliente elegido o con el «¿Imprimir ticket?» abierto NO recarga; con todo vacío sí.
+- [ ] Correo del ticket con nombre `<img src=x onerror=alert(1)>`: se ve como texto.
+- [ ] Página `/escaner.html` (visitante, iPhone sin BarcodeDetector): bloquear/desbloquear la pantalla → la cámara sigue sin reiniciarse si estaba viva.
+
+### 2026-11-09 — Filtro Categoría (JUGUETES por defecto) en Tienda → Buscar y Productos → Buscar
+**Dónde:** `variante/buscar/buscar.component.*`, `productos/producto/all/all.component.*`, `VarianteService.buscarFiltrado/adminFiltrar`, `ProductoService.adminFiltrar`.
+**Debe comprobar:**
+- Primera vez (sin filtros guardados ni memoria): ambas pantallas abren con **JUGUETES** elegido y solo juguetes; si no existe la categoría o la lista no carga, abren en todas.
+- Escribir 3+ letras en el buscador busca en **todas** las categorías y sale el aviso «Buscando … en todas las categorías»; al borrar el texto vuelve la categoría elegida.
+- Elegir otra categoría, salir y volver (memoria) y recargar la página (filtro guardado): se conserva. Dejarla vacía (todas) también se conserva mientras haya algún filtro guardado.
+- «✕ Limpiar» (Tienda) y «Limpiar filtros» (Productos) dejan Todas.
+- Paginación y «cargar más» respetan la categoría; los demás filtros se combinan con ella.
+- Se ve igual de día y de noche, escritorio y celular (selector junto a los demás filtros).
+
+### 2026-11-09 — Modal «Cliente sin registro»: ya no se corta arriba ni abajo (alto máximo, scroll interno, botones fijos)
+**Dónde:** `variante/venta-directa/venta-directa.component.scss` (`.vd-modal-overlay`, `.vd-modal`, `.vd-modal__form`, `.vd-modal__actions`)
+**Tipo:** e2e manual (varios tamaños de pantalla)
+**Debe comprobar:**
+- [ ] a 1360×700, 1280×560 y 400×700 el cuadro no toca el borde de arriba, el encabezado se ve, el formulario hace scroll adentro y «Cancelar / No registrar y cobrar / Guardar cliente» siempre se ven abajo
+- [ ] con y sin campaña vigente (con la casilla del Aviso de privacidad), de día y de noche; los pasos «verificar correo» y «código» también caben
+- [ ] clic en el fondo / ✕ se comportan igual que antes (con campaña no se cierra con clic fuera)
+
+### 2026-11-08 — Venta directa: aviso que distingue «a mano» de «llegó a la meta», marca de versión y recarga cuando hay versión nueva
+**Dónde:** `variante/venta-directa/venta-directa.component.{ts,html}` (`hayVersionNueva`, `revisarVersion`, aviso del bloque de campaña)
+**Tipo:** unitario (componente con `hayVersionNueva` simulado) · e2e manual en QA
+**Debe comprobar:**
+- [ ] casilla «Cliente recurrente» marcada → el aviso dice «recurrente a mano (casilla marcada)»; desmarcada y con $1,000 de $1,499 → «le faltan $499 pagados…»; con lo pagado ≥ meta → «ya es recurrente (llegó a la meta)»
+- [ ] con una versión nueva publicada y el carrito vacío, al volver a la pestaña (o en ≤ 10 min) Venta directa se recarga sola; con artículos en el carrito o cobrando NO se recarga y muestra «Hay una versión nueva: recarga la página…»
+
+### 2026-11-08 — Ticket por correo con diseño (estilos en línea) y QR de «Síguenos» incrustados
+**Dónde:** `shared/ticket-correo.util.ts` (`htmlTicketParaCorreo`) · `pedidos/pedidos.service.ts` (`reenviarComprobante`) · `venta-directa`, `abonos` y `cobro-pedido.base` (`notificacion.ticketHtml`) · back `EmailService.enviarTicket` (`incrustarQrRemotos`)
+**Tipo:** unitario (`htmlTicketParaCorreo` con un ticket de ejemplo; `enviarTicket` con `JavaMailSender` simulado) · e2e manual en QA (correo real)
+**Debe comprobar:**
+- [ ] el correo del ticket se ve con tabla: artículo a la izquierda e importe a la derecha, línea verde «🎁 Precio de campaña» con el normal tachado, TOTAL grande sobre fondo verde suave, Entregó/Cambio o Método, «¡Gracias por tu compra!», garantía y «Síguenos»; sin clases CSS (todo en línea)
+- [ ] los QR de Tienda / WhatsApp / Facebook / Instagram / TikTok se ven **sin** pulsar «cargar imágenes» (van dentro del correo)
+- [ ] abono, liquidado, saldo pendiente, cancelación y reenvío de comprobante (Mis pedidos, Detalle, Abonos, Cobro) también salen con diseño
+- [ ] el ticket que se IMPRIME (térmico) y el texto de WhatsApp quedan idénticos a antes
+- [ ] si el HTML ya viene sin clases de ticket, `htmlTicketParaCorreo` lo deja igual; si falla, manda el original
+
+### 2026-11-08 — Meta: el ticket de la venta en curso ya no cuenta para calificar (`esRecurrente`)
+**Dónde:** `variante/venta-directa/venta-directa.component.{ts,html}` (`esRecurrente`, aviso «le faltan $X pagados»)
+**Tipo:** unitario (componente) · e2e manual en QA
+**Debe comprobar:**
+- [ ] cliente con código verificado que lleva $1,000 de $1,499: el bloque dice «le faltan $499 pagados para el precio de campaña» y los juguetes NO bajan, aunque el carrito pase de $1,499
+- [ ] con lo ya pagado ≥ la meta dice «ya es recurrente» y los juguetes bajan; con la casilla «Cliente recurrente» también
+
+### 2026-11-08 — Marca de versión temporal (QR-4) y recarga automática de la página del escáner del celular
+**Dónde:** `shared/version-nueva.util.ts` (`hayVersionNueva`) · `escaner-celular-pagina.component.{ts,html}` · `navbar.component.{ts,html}`
+**Tipo:** unitario (`hayVersionNueva` con `fetch` simulado) · e2e manual en QA
+**Debe comprobar:**
+- [ ] con la página del celular abierta, se publica una versión nueva → al volver a primer plano o en ≤ 10 min la página se recarga sola y sigue conectada
+- [ ] `hayVersionNueva()` devuelve false sin red, sin hash en el nombre (desarrollo) o si es la misma versión; no recarga mientras hay una foto en vista previa
+
+### 2026-11-08 — «Escáner QR» del celular (menú aparte): QR de cliente con cámara o foto → campo «Código del cliente» de Venta directa
+**Dónde:** `escaner-celular/escaner-celular-pagina.component.{ts,html}` (`modoQr`, `alLeer`, `alElegirFotoQr`) · ruta `escaner-qr` (`app-routing.module.ts`, `data: { modo: 'qr' }`) · `navbar.component.html` («Escáner QR»)
+**Tipo:** unitario (componente con `ActivatedRoute` simulado y `EscanerCelularService` simulado) · e2e manual en QA con celular real
+**Debe comprobar:**
+- [ ] `/escaner-qr` muestra «Escáner de QR de clientes» y SOLO los botones «📸 Foto del QR» y «🖼️ Elegir de la galería» (no «Tomar foto» ni «Cámara del celular»); `/escaner-celular` queda como antes
+- [ ] cámara: un QR con un UUID (solo o dentro de `…/codigo-campana/<uuid>`) se manda con `canalEnviar(uuid)`; un código de barras u otro QR se ignora con «Ese QR no es un código de cliente»
+- [ ] foto del QR (cámara nativa o galería): se lee con `leerQrDeImagen` y se manda como CÓDIGO (no como foto); sin QR legible → «No encontré un QR en esa foto…»
+- [ ] sin Venta directa abierta en la PC → «La computadora no tiene abierta Venta directa con una campaña vigente»; con ella abierta, el UUID llena el campo y el cliente
+- [ ] los códigos de barras del «Escáner» de siempre siguen yendo al buscador (con y sin campaña)
+- [ ] el menú «Escáner QR» sale con sesión, igual que «Escáner»
+
+### 2026-11-08 — Reporte de Campañas: botón «Ver QR» por persona
+**Dónde:** `campanas/campanas.component.html` (`.cp-acciones-fila`)
+**Tipo:** e2e manual en QA
+**Debe comprobar:**
+- [ ] Campañas → Reporte → «Ver QR» abre en pestaña nueva `/codigo-campana/<uuid>` con el QR de esa persona (sin iniciar sesión); «Eliminar datos» sigue funcionando
+
+### 2026-11-08 — Campañas: scroll propio en la tarjeta de cada campaña y en el reporte
+**Dónde:** `campanas/campanas.component.scss` (`.cp-card__productos`, `.cp-tabla`)
+**Tipo:** e2e manual en QA (solo estilos)
+**Debe comprobar:**
+- [ ] campaña con 60+ juguetes → la tarjeta de la lista no se alarga: la lista de juguetes (alto ~16rem) hace scroll adentro y el scroll de la página no se mueve
+- [ ] reporte con 30+ personas → la tabla hace scroll adentro (alto ~28rem) con el encabezado fijo
+- [ ] celular (≤ 900px) y escritorio, de día y de noche: se ve igual de ordenado
+
+### 2026-11-08 — Campañas: el QR llena al cliente, modal que no se cierra, 📱 con QR, imagen del QR, ticket con descuento
+**Dónde:** `variante/venta-directa` (`cobrar()`, `alHacerClicEnElFondo`, `noRegistrarYCobrar`, `alCambiarCodigo`, `buscarCodigo`, `aplicarCodigo`, `ticketQueSuma`, `articulosDelTicket`) ·
+`campanas/campanas.service.ts` (`buscarPorCodigo`) · `shared/entrada-codigo-qr/*` (`leerQrDeImagen`, `esUuid`, Enter, receptor) · `shared/escaner-celular/escaner-receptor.service.ts` (`destinoDelCodigo`) ·
+`escaner-celular/escaner-celular-pagina.component.ts` y `assets/escaner/escaner.html` (`qr_code`) · `campanas/codigo-publico/*` (Descargar / Compartir) · `shared/ticket.util.ts` (`articuloDeDetalle`, `subTotalNormal`, `etiqueta`)
+**Tipo:** unitario (componentes y utilidades; se probaron a mano en Karma temporal el 2026-11-08 y se borraron) · e2e manual en QA
+**Debe comprobar:**
+- [ ] Cobrar sin cliente con campaña vigente: la ventana «¿Registrar los datos del cliente?» NO se cierra con clic fuera ni Esc; «No registrar» cobra a nombre del administrador; sin campaña, clic fuera/Esc cierra y YA NO cobra
+- [ ] Modal de datos del cliente con campaña: clic en el fondo no lo cierra; la ✕ sí; «No registrar y cobrar» solo sale si se abrió desde «Cobrar»; casilla de privacidad desmarcada → se guarda el cliente pero no se crea QR
+- [ ] Pegar/escribir/escanear un UUID completo → llama a `buscar-por-codigo` solo; válido con `clienteId` → selecciona al cliente (`clienteSeleccionado`) y limpia el sin registro; con `clienteSinRegistroId` → llena el modal y el id; sin ids → pide elegir al cliente y valida por correo/teléfono
+- [ ] UUID de otro cliente con la venta ya con cliente → pregunta «¿Cambiarlo?»; «No» limpia el código
+- [ ] Código inexistente → «Ese código no existe», precio normal
+- [ ] Meta en pantalla: Contado suma todo el ticket (1000 + 1000 ≥ 1500 → recurrente); Apartado no suma el ticket de hoy
+- [ ] 📱: un UUID del celular entra al campo de campaña; un código de barras sigue entrando al buscador (con y sin campo de campaña, en cualquier orden de registro); en Android con `BarcodeDetector` sin `qr_code` se usa zxing o el detector sin `qr_code` sin fallar
+- [ ] Imagen del QR: PNG normal, JPEG comprimido, QR de 120 px, 2400 px y captura grande con margen → se leen; imagen sin QR → aviso (ya probado en Chrome 141 el 2026-11-08)
+- [ ] Lector USB: el UUID termina con Enter → busca; con teclado en otro idioma (`'` por `-`) se corrige
+- [ ] Página `/codigo-campana/:uuid`: QR 600 px margen 4; «Descargar imagen» baja un PNG con el UUID escrito; «Compartir» solo sale si el navegador lo soporta; liga con texto que no es UUID → «no trae un código válido»
+- [ ] Ticket: sin descuento sale idéntico a antes; con campaña muestra el normal tachado y «Precio de campaña»; impreso tras guardar usa `renglones[]` del back; en Mis pedidos / detalle / abonos usa `precioNormal` + `conPrecioDeCampana`
+- [ ] Línea de Venta directa muestra «$X c/u» con el descuento aplicado
+
+---
+
+### 2026-11-09 — Campañas: el catálogo para agregar va primero en pantalla angosta
+**Dónde:** `campanas.component.scss` (`.cp-columnas` a 900 px o menos), título y placeholder del catálogo
+**Tipo:** revisión visual · e2e manual
+**Debe comprobar:**
+- [ ] a 900 px o menos: arriba salen «Agregar juguetes: catálogo de productos» con su buscador y sus 12 resultados, y debajo la lista de los ya agregados (con su buscador)
+- [ ] a más de 900 px: sigue en dos columnas (los agregados a la izquierda, el catálogo a la derecha)
+- [ ] buscar por nombre y por código de barras en el catálogo trae el producto y «＋ Agregar» lo pasa a la lista; día y noche
+
+---
+
+
+### 2026-11-09 — Campañas: buscador en «Juguetes y su precio de campaña»
+**Dónde:** `CampanasComponent.productosFiltrados` / `alEscribirEnCampana` (Catálogo → Campañas, formulario)
+**Tipo:** unitario (componente con el buscador de catálogo simulado) · e2e manual en QA
+**Debe comprobar:**
+- [ ] escribir parte de un nombre (sin importar mayúsculas ni acentos) deja solo esos juguetes y el contador dice «Mostrando X de N»
+- [ ] escribir el código de barras de un juguete que está en la campaña → aparece (se halla por el buscador del catálogo)
+- [ ] código de un producto que existe pero no está en la campaña → «Ese producto está en el catálogo, pero todavía no está en la campaña»; texto que no coincide con nada → «Ningún juguete de la campaña coincide…»
+- [ ] «✕ Limpiar» regresa todos; entrar a otra campaña o cancelar limpia el filtro
+- [ ] cambiar el precio o quitar un juguete con el filtro puesto conserva los demás; al guardar se guardan todos los juguetes (no solo los visibles)
+- [ ] Enter dentro del buscador no guarda la campaña
+- [ ] el buscador de catálogo falla o responde 404 → no sale error y sigue filtrando por nombre
+
+---
+
+
+### 2026-11-09 — Reportes → «Precios calculados» y el indicador de cálculo en Actualizar producto
+**Dónde:** `PreciosCalculadosComponent` (pestaña nueva de Reportes, solo administrador), `CalculoPrecioService.listar/historial`, bloque «Cálculo de precio» de `AddComponent`
+**Tipo:** unitario (componentes con el servicio simulado) · e2e manual en QA
+**Debe comprobar:**
+- [ ] la pestaña «💲 Precios calculados» solo la ve el administrador y lista el último cálculo de cada producto (calculó, se cobra, ganancia real, costo total, fecha y quién)
+- [ ] filtros por nombre y por fechas (incluye los dos extremos); «Limpiar» regresa todo; fechas al revés muestran aviso y no buscan; páginas Anterior/Siguiente
+- [ ] «Ver cálculos anteriores» abre el historial del producto (del más nuevo al más viejo) y «Ocultar» lo cierra
+- [ ] producto cuyo precio de venta de hoy ya no es el del cálculo → aviso ⚠️ con el precio de hoy
+- [ ] sin la migración o con error del back → mensaje claro y no se rompe la pantalla
+- [ ] Actualizar producto: producto sin cálculo → «Todavía no se ha calculado el precio de este producto»; con cálculo → bloque con lo calculado, aviso si el precio del formulario ya no coincide, y «Ver cálculos anteriores»; al guardar un cálculo nuevo el bloque se actualiza
+- [ ] en Nuevo producto no aparece ningún bloque de cálculo
+- [ ] día y noche, escritorio y celular (400 px)
+
+---
+
+
+### 2026-11-09 — Campañas: el juguete llega con el precio que ya tiene en otra campaña
+**Dónde:** `CampanasComponent.agregarProducto` / `precioPrevio` (Catálogo → Campañas)
+**Tipo:** unitario (componente con campañas simuladas) · e2e manual en QA
+**Debe comprobar:**
+- [ ] juguete A con $100 en la campaña «Reyes 2026» → agregarlo a otra campaña llega en $100 y la fila dice «precio de «Reyes 2026»»
+- [ ] juguete B que nunca estuvo en una campaña → llega con su precio de venta y sin etiqueta
+- [ ] si el juguete está en varias campañas, toma la de fecha de fin más reciente (y, a igual fecha, la de id mayor)
+- [ ] al editar una campaña, no toma su propio precio guardado como «previo»
+- [ ] «Agregar los N de esta página» mezcla bien los dos casos; el precio se puede cambiar y se guarda el que se ve
+- [ ] el cuerpo que se manda al guardar solo trae `productoId` y `precio` (sin `origen`)
+
+---
+
+
+### 2026-11-09 — Calculadora de precio: comisión de la terminal, precio de campaña, costo total y guardado del cálculo
+**Dónde:** `CalculadoraPrecioComponent`, `calculo-precio.ts`, `CalculoPrecioService`, `AddComponent` (`usarPrecioCalculado`, `guardarCalculoPrecio`, bloque «Último cálculo de precio»)
+**Tipo:** unitario (funciones puras y componente) · e2e manual en QA
+**Debe comprobar:**
+- [ ] costo $115, margen 30 %, comisión 3.6 % → exacto $173.19; sin comisión → $164.29 / $165
+- [ ] el selector «Comisión de tarjeta» lista las comisiones de la terminal ya dadas de alta (tarifa + IVA); si no se pueden leer, solo «Sin comisión»
+- [ ] con un producto que está en la campaña vigente aparece su precio de campaña y cuánto se gana (o pérdida); en Nuevo producto y sin campaña no aparece
+- [ ] casilla «Poner también el costo total real en Precio de compra»: solo sale si hay transporte u otros gastos; marcada, «Usar este precio» pone el costo total en «Precio de compra»; desmarcada, no lo toca
+- [ ] «Usar este precio» + Guardar producto → se guarda el cálculo con el precio de venta que quedó (aunque se haya editado a mano) y en Actualizar aparece «Último cálculo de precio» (calculó vs. se cobra)
+- [ ] «Cerrar» no cambia ni el precio ni el costo, y no guarda ningún cálculo
+- [ ] si falla el guardado del cálculo (por ejemplo, sin la migración) el producto sí queda guardado y sale el aviso
+- [ ] el bloque «Gasto total del viaje / Piezas que trajiste» solo hace la división y no se guarda
+(Comprobado a mano con una página temporal que se borró: el evento `usar` entrega precio, costo total y el cálculo; el modal se ve bien a 1360 y 400 px.)
+
+---
+
+
+### 2026-10-28 — Cobro con tarjeta: terminal (admin) y pago en línea (cliente) con el módulo nuevo
+**Dónde:** `pedidos/pago-tarjeta.service.ts` y `pedidos/models/pago-tarjeta.model.ts` (nuevos); `pedidos/mis-pedidos` (`enviarATerminalNuevo`, `aplicarEstadoTarjeta`, `startPollingTarjeta`, `cancelarTerminal`, `opcionesMesesVisibles`, `motivoSinMeses`, `puedePagarEnLinea`); `pedidos/cobro/cobro-tarjeta` (componente nuevo)
+**Tipo:** unitario (componente y servicio con HttpTestingController) · e2e (Playwright contra QA, pasarela simulada)
+**Debe comprobar:**
+- [ ] **Terminal, admin, pedido de contado:** Cobrar → Tarjeta → «Enviar a terminal» manda `POST /v1/pagos-tarjeta` con `{pedidoId, canal:'TERMINAL', cuotas}` (nunca monto) y pregunta `GET /{id}` cada 3 s; al `APROBADO` **no** llama a `updateService` (el back ya dejó el pedido Pagado y Entregado) y solo refresca la lista
+- [ ] Por los centavos del total en QA: `.00` aprueba a los ~4 s · `.01` rechaza («La tarjeta fue rechazada…») · `.02` nunca contesta (queda «Esperando respuesta…») · `.03` cancela
+- [ ] **Meses:** el «Plan de pago» solo ofrece los plazos de `GET /pedido/{id}/meses`; sin meses se lee «Solo de contado: <motivo>» (artículo que no acepta, mínimo $300…)
+- [ ] **Grupo** de pedidos y ambientes donde el módulo está apagado (404 en `/meses`) siguen por el camino viejo `/v1/mp` sin cambios
+- [ ] 5xx al iniciar → estado «bloqueado» (no se puede reintentar a ciegas); 5 errores seguidos al preguntar → «bloqueado» con aviso; un error al preguntar **no** cuenta como rechazo
+- [ ] Cerrar el diálogo con el cobro «procesando» lo cancela; `Cancelar` si el back dice que «ya se aprobó» pregunta el estado y muestra el pago aprobado
+- [ ] `COBRADO_SIN_APLICAR` → mensaje «Hay que devolver el dinero al cliente (cobro #N)»
+- [ ] **Cliente, pedido de contado «Pendiente»:** card con «Pagar con tarjeta» (no aparece en Apartado, Ir pagando, grupos, cancelados ni para el admin); elegir contado o meses; `.00` aprueba y la lista queda «Pagado, falta entregar»; rechazo permite «Intentar de nuevo»; cerrar con el cobro en proceso lo cancela
+- [ ] Un cliente que abre el pago de un pedido ajeno recibe «no está disponible» (404 del back)
+- [ ] **Venta directa** (`variante/venta-directa`) **no cambia**: sigue por `/v1/mp`
+- [ ] Con un cobro del camino viejo (`/v1/mp`) todavía en la terminal, iniciar el nuevo responde 400 «…por el camino anterior»; y al revés
+
+### 2026-10-28 — Casilla «Acepta meses sin intereses» (producto, artículo y chip en la Tienda)
+**Dónde:** `shared/acepta-msi.service.ts` (nuevo), `productos/producto/add` (control `aceptaMsi`, `cargarAceptaMsi`, `guardarAceptaMsi`), `shared/alta-articulos` (campo por artículo, `msiDisponible`), `variante/update-variante` (select tri-estado), `variante/buscar` (setter de `variantes`, `msiEfectivo`, chip «MSI»)
+**Tipo:** unitario (componentes y servicio con HttpTestingController) · e2e (Playwright contra QA)
+**Debe comprobar:**
+- [ ] Admin abre **Actualizar producto** → la casilla refleja `GET /v1/acepta-msi/producto/{id}`; la cambia y guarda → se manda `PUT` solo si cambió; en **producto nuevo** solo se manda si la marcó
+- [ ] Si el `PUT` responde 409 (ambiente sin migración) → el producto SÍ se guardó y sale el aviso «El producto se guardó, pero…»
+- [ ] Si el `GET` responde 404/409 → la casilla **no aparece** (en producto, en alta de artículos y en editar artículo) y nada se rompe
+- [ ] Alta de artículos: «Igual al producto (sí acepta / no acepta)» por defecto = no se manda nada; «Sí acepta» / «No acepta» → se manda `PUT` al artículo **correcto** (los artículos vuelven en el mismo orden que se mandan); si falla alguno, el aviso dice cuántos
+- [ ] Editar artículo: pasar de «Sí acepta» a «Igual al producto» manda `aceptaMsi: null`
+- [ ] Tienda (admin): artículos que aceptan meses muestran el chip **MSI**; un usuario sin rol ADMIN no ve chips ni hace llamadas que fallen en pantalla
+- [ ] Producto con casilla apagada y un artículo con «Sí acepta» → el artículo muestra MSI y los demás del producto no
+- [ ] El guardado normal de producto/artículo (`/productos/save`, `/variantes/guardarConImagenes`, update) **no cambia** de contrato
+
+---
 
 ### 2026-10-14 — Card de Tienda → Buscar: «Deshabilitado» en franja propia
 **Dónde:** `variante/buscar/buscar.component.html` / `.scss` (`.vb-badge-disabled`, `.vb-card__header--con-check`, `.vb-card__header--con-baja`)
@@ -542,6 +808,118 @@ Formato de cada entrada:
 | `e2e/tests/login.spec.ts`, `e2e/tests/modelo.spec.ts` | 2026-10-08 (rama `rename/variante-a-articulo`) | Buscan el buscador de Modelos por `'Buscar nombre o código…'`; en la rama dice `'Buscar modelo por nombre o código…'`. |
 | `e2e/support/articulo.ts` → `crearArticulo()` (lo usa `descuento.spec.ts`) | 2026-10-08 (rama `rename/variante-a-articulo`) | Busca el botón `/Guardar producto/`; en la rama dice "💾 Guardar artículo". **Ojo:** el workflow de e2e corre solo después del deploy de QA, así que cuando la rama llegue a `qa` estas 3 pruebas van a salir en rojo hasta que se ajusten. |
 
+## 2026-10-28 · Pagar con tarjeta al generar el pedido
+- Cliente (no admin): carrito → Generar pedido → Confirmar → ventana «¿Quieres pagar ahora con tarjeta?». «No» deja el pedido Pendiente y vuelve a la tienda; «Pagar ahora» abre el cobro (contado/meses) y al terminar lleva a Mis pedidos. Admin: no sale la ventana.
+
+## 2026-10-29 · Venta directa con tarjeta por el módulo nuevo
+- Admin: Venta directa → forma de pago tarjeta → Cobrar: se abre «Cobrar con la terminal» (meses solo si el pedido cumple). Total .00 aprueba (ticket, venta pagada y entregada); .01 rechaza; .02 no contesta; .03 cancela. Tras rechazo/cancelación: Intentar de nuevo / Cancelar la venta (regresa stock) / Dejarla pendiente (queda en Mis pedidos). Efectivo, Apartado e Ir pagando: igual que antes.
+
+## 2026-10-29 · Pago en línea con Mercado Pago (Checkout Pro)
+- Cliente: Generar pedido → Pagar ahora → llega a Mercado Pago (prueba), paga con tarjeta de prueba → regresa a «Confirmando tu pago…» → «¡Pago aprobado!». Tarjeta rechazada → «No se pudo cobrar». Cerrar la pestaña de pago y volver → el pedido sigue Pendiente. Entrar a `pedidos/pago-resultado` sin parámetros o con un id ajeno → «No encontramos ese pago». Con la pasarela simulada el flujo es el de siempre.
+
+## 2026-11-01 · Revisión de ventas (pestaña nueva en Reportes)
+- Admin: Reportes → «🔎 Revisión» (si no aparece: correr `migration_accion_reporte_revision.sql` en la base y volver a iniciar sesión). Debe cargar sola al abrir la pestaña y mostrar «Todo en orden» o «N cosa(s) por revisar».
+- Lo grave sale abierto con sus casos; lo que está bien sale en «Sin problemas». Cambiar «Desde/Hasta» y pulsar «Revisar» recalcula; fechas al revés → mensaje de error.
+- Caso conocido para ver una alerta real en QA: «Great Jeans talla 14 AZUL MARINO» (artículo con stock y modelo en 0) debe salir en «Se ve con stock en la tienda pero el pedido lo rechaza».
+- Un empleado (sin la acción) NO debe ver la pestaña; llamar el endpoint sin ser admin → 403.
+- Noche y día: leerse bien, sin colores fijos; celular: sin scroll horizontal.
+
+## 2026-11-01 · Gráficas del Dashboard
+- Admin: Dashboard → debajo de las tarjetas deben salir «Cómo te pagan» y «Ventas, gastos y ganancia — últimos 12 meses». Con ventas: dona con colores del diseño y la tabla al lado (Forma de pago, Ventas, Total, %, Comisión); con tarjeta, la comisión sale en pesos; la fila Total coincide con «Ventas del mes» de la tarjeta de arriba cuando el periodo es «Este mes».
+- Cambiar «Este mes / Mes anterior / 90 días» redibuja la dona y la tabla. Sin ventas en el periodo: mensaje «No hubo ventas …» (no gráfica vacía).
+- Mes a mes: 12 barras de ventas y gastos + línea de ganancia neta; el mes actual coincide con las tarjetas «Ventas del mes», «Gastos mes» y «Ganancia neta». Mes sin movimiento = barra en cero (no hueco).
+- Noche y día: textos y colores se leen bien; celular: tabla con scroll horizontal dentro de su caja, sin scroll horizontal de toda la página.
+- Una venta «Devuelta» NO debe sumar en ninguna de las dos.
+
+## 2026-11-01 · Más paneles del Dashboard (por cobrar, mercancía parada, pedidos)
+- Admin: Dashboard → después de las dos gráficas anteriores deben salir «Lo que te deben, por antigüedad», «Mercancía que no se mueve» y «En qué punto están los pedidos».
+- Por cobrar: el total que dice arriba a la derecha coincide con la tarjeta «Por cobrar»; las 3 barras suman ese total; la tabla «A quién cobrarle primero» va del más viejo al más nuevo y los días salen en verde (≤7), ámbar (≤30) o rojo.
+- Mercancía parada: cambiar 30/60/90 días recarga; un artículo vendido hace poco NO debe salir; uno recién dado de alta (menos de esos días) NO debe salir; pasar el mouse/dedo sobre una barra dice cuántas piezas, a cuánto y hace cuántos días no se vende (o «Nunca se ha vendido»).
+- Pedidos: salen las 6 categorías; «Pagado, falta entregar» y los «atrasados» deben coincidir con lo que se ve en Mis pedidos. ⚠️ Si salen muchos «falta entregar»/«atrasados» de pedidos viejos que ya se entregaron, son pedidos anteriores a la columna `entregado` (ver README de `graficasventas`).
+- Noche y día; celular (las tablas con scroll dentro de su caja, sin scroll horizontal de toda la página).
+
+## 2026-11-02 · Paneles para conocer el negocio (cuándo se vende, clientes, zonas)
+- Admin: Dashboard → al final deben salir «Cuándo se vende», «Quién te compra» y «A dónde van los pedidos».
+- Cuándo se vende: mapa con 7 filas (Lun–Dom) y columnas de hora; los cuadros más oscuros son donde más se vendió; el número del cuadro es cuántas ventas; pasar el mouse/dedo dice «Lunes a las 10 a. m.: 2 venta(s), $300». «El día que más vendes» y «la hora que más vendes» deben coincidir con lo que se ve oscuro. Cambiar 30/90/180 días recarga. En celular el mapa se desplaza dentro de su caja (sin scroll de toda la página). El número debe leerse también en los cuadros más oscuros, de día y de noche.
+- Quién te compra: «clientes compraron» no cuenta ventas sin cliente ni las de mostrador (si vendes sin cliente, esa venta NO suma aquí); un cliente que compra por primera vez este mes sale en «Nuevos» y el mes siguiente en «Recurrentes». Los totales de la tabla «Los que más compraron» deben coincidir con lo que ves en Reportes → Por cliente.
+- Entregas: la suma de pedidos coincide con Mis pedidos del periodo sin contar cancelados; «Recoger en tienda» sale con otro color.
+- Una venta/pedido cancelado o devuelto NO debe sumar en ninguno.
+
+## Dashboard: comparativo del mes y ganancia por producto (2026-11-02)
+- Admin: Dashboard → debe salir «Este mes contra el mes anterior» y «Qué productos dejan más ganancia».
+- Comparativo: si hoy es día N, las dos columnas dicen «1 al N». Ventas y ganancia del mes actual deben coincidir con las tarjetas «Ventas del mes» / «Ganancia» del Dashboard; el mes anterior, con el reporte Mensual de Reportes para esos mismos días.
+- Gastos: si bajan contra el mes anterior el cambio sale en verde (▼); si suben, en rojo (▲). Si el mes anterior fue 0 sale «sin dato del mes anterior», no un porcentaje.
+- Ganancia por producto: el producto que más ganancia deja va arriba; la suma de «Piezas» de un producto incluye todos sus artículos (tallas/colores). El % de arriba dice qué parte de toda la ganancia dejan esos 10.
+- Una venta devuelta NO debe sumar en ninguno de los dos paneles.
+
+## Mis pedidos: Cobrar con el componente compartido (2026-11-02)
+- Admin, QA (pasarela simulada): Mis pedidos → pedido de contado sin pagar → Cobrar → forma de pago con tarjeta → debe salir «Continuar con la tarjeta» (ya NO el panel «Terminal Mercado Pago» ni el selector de plan en este diálogo).
+- Continuar → se abre «Cobrar con la terminal» con los meses permitidos de ESE pedido (si no hay, dice «Solo de contado: …»). Total con centavos .00 → aprobado: sale «Pedido cobrado correctamente» y la card queda Pagado y Entregado.
+- Centavos .01 → rechazado con «Reintentar»; .03 → cancelado; cerrar el cobro sin pagar deja el pedido igual que antes.
+- Cobro de un GRUPO de pedidos: debe seguir saliendo el panel anterior «Terminal Mercado Pago» (sin cambios).
+- Efectivo / transferencia: igual que antes («Confirmar cobro»).
+
+## Escanear el código de barras con el celular (2026-11-02, versión rápida)
+Necesitas la PC y el celular (con cámara). QA es https, así que la cámara del celular funciona.
+- **Primera vez (QR):** en la PC abre Tienda → Buscar → pulsa «📱» junto al buscador. Sale un QR. Con la cámara del celular ábrelo, toca el enlace y permite la cámara. Debe abrir **al instante** una página oscura con la cámara y «Listo: apunta al código de barras». En la PC el cuadro cambia solo de «QR» a «📱 Escanea ahora».
+- **Escanear:** apunta el celular a un código de barras de producto. En la PC debe aparecer «✔ Recibido: …» casi al instante, el cuadro se cierra y el buscador muestra ese código con el artículo. El celular dice «✔ Enviado» y vibra.
+- **Segunda vez (sin QR):** deja el celular abierto en esa página y vuelve a pulsar «📱» en la PC (puede ser otro campo: Buscar producto, Nuevo producto, Venta directa…). Debe abrir **sin QR**, directo en «Escanea ahora»; apuntas el celular a otro producto y llega.
+- **Otras pantallas:** Productos → Agregar (campo «Código de barras»: llena el campo y apaga «generar automático»), Carga de imágenes, Venta directa, detalle del pedido → Agregar artículo, detalle del artículo → «Código de barras nuevo» (los códigos entran en MAYÚSCULAS).
+- **Usar otro celular:** en el cuadro «📱 Escanea ahora» pulsa «Usar otro celular»: la próxima vez sale el QR.
+- ⛔ No puede pasar: que llegue el mismo código dos veces seguidas a la PC; que la PC pida QR cada vez teniendo el celular conectado; que el celular muestre «La conexión terminó» si la PC sigue pidiendo (solo debe pasar si la PC cerró/olvidó la conexión o pasaron 5 minutos sin actividad).
+- Si cierras la página del celular o se apaga la pantalla más de 45 s, la PC vuelve a mostrar el QR (el celular se reconecta abriendo el mismo enlace o escaneando el QR otra vez).
+- Sin permiso de cámara: la página debe decir «No se pudo abrir la cámara» con «Intentar de nuevo».
+- Venta directa: escanear dos veces seguidas el mismo artículo (con ✕ entre las dos) debe buscarlo las dos veces.
+- Un solo escaneo por código: deja el celular apuntando a un producto: a la PC debe llegar UNA vez (no se repite). Retíralo (1 s) y vuelve a acercarlo: llega otra vez (así puedes agregar dos piezas iguales).
+- Escanear sin haber pulsado «📱» en la PC: el celular dice «La computadora no lo está pidiendo: pulsa «📱» y vuelve a escanear» (no «Enviado»), y ese código NO debe aparecer luego en la PC.
+- Bloquea el celular 10 segundos y desbloquéalo: la cámara debe volver a funcionar sola (si se ve negra, avísame con el modelo del celular).
+- Si el celular apunta al QR de la pantalla de la PC (el de enlace), no debe mandarlo como código.
+
+## Escáner por CUENTA: el celular escanea y llega a la pantalla de la PC (2026-11-02) — LA PRUEBA PRINCIPAL
+Necesitas la PC y el celular, los dos con **el mismo usuario** (administrador) en QA.
+1. En la PC abre **Productos → Agregar** (el campo «Código de barras» vacío). Junto al campo hay un «📱» con un puntito gris (celular no conectado).
+2. En el celular entra a la tienda con tu usuario y abre el menú → **📱 Escáner**. Permite la cámara. Debe decir «Listo: apunta al código de barras».
+3. En la PC el puntito del «📱» debe ponerse **verde** (celular conectado).
+4. Apunta el celular a un código de barras de producto. En la PC el código debe aparecer **solo** en el campo «Código de barras» (sale un aviso «Código recibido»), sin pulsar nada. El celular dice «✔ Enviado» y vibra.
+5. Cambia la PC a **Productos → Buscar** (o la tienda → Buscar): escanea otro producto con el celular (sin tocar nada en él): se llena el buscador y busca.
+6. Prueba también Carga de imágenes, Venta directa, detalle del pedido → Agregar artículo, detalle del artículo → «Código de barras nuevo».
+7. Cambia la PC a una pantalla SIN campo de código (Dashboard) y escanea: el celular debe avisar «La computadora no tiene abierta una pantalla con código de barras» (y no pasa nada en la PC).
+8. Cierra el escáner del celular unos minutos y vuelve a abrirlo: debe reconectarse SOLO (sin QR) y el punto de la PC volver a verde.
+- ⛔ No puede pasar: que el código llegue dos veces; que llegue a otra cuenta; que pida QR teniendo sesión; que con la PC en otra pestaña oculta se llene un campo.
+- Pruebas aparte: dos PCs con la misma cuenta (solo debe recibir la que tengas a la vista), y un visitante sin sesión en la tienda (sigue usando el QR de «📱»).
+
+
+## Foto del celular → PC (2026-11-03) 🔴 PRUEBA PENDIENTE (con celular real)
+**Antes de empezar:** celular con tu usuario abierto en **📱 Escáner**; PC con tu mismo usuario en **Productos → Agregar** (o Agregar artículo / Actualizar artículo).
+1. En la PC pulsa **📱 Foto del celular**: debe decir «El celular está conectado…».
+2. En el celular pulsa **📷 Tomar foto** → aparece la vista previa → **Enviar a la computadora**. ✅ La foto aparece en las imágenes de la PC y sale aviso «Foto recibida del celular».
+3. Repite: se **agrega** otra (no reemplaza). Prueba también **📸 Cámara del celular** (cámara nativa del iPhone/Android).
+4. Guarda el producto/artículo: ✅ la imagen se guarda como las demás.
+5. En la PC cambia a una pantalla sin imágenes (Dashboard) y manda otra: ✅ el celular dice «La computadora no tiene abierta una pantalla que reciba fotos».
+⛔ No puede pasar: foto duplicada en la PC, error 413, la foto llega a otra cuenta.
+
+
+## Agregar foto desde Buscar (2026-11-03) 🔴 PRUEBA PENDIENTE
+**Antes de empezar:** un artículo sin imagen (Tienda → Buscar, filtro «sin imágenes») y tu usuario con permiso de actualizar artículos.
+1. En su tarjeta pulsa **📷 Agregar foto**. ✅ Sale el cuadro con el nombre del artículo.
+2. Elige una foto de la computadora. ✅ Aviso «Foto agregada», se cierra y la tarjeta ya muestra la imagen.
+3. Con otro artículo sin imagen: deja el cuadro abierto y toma la foto con el celular (📱 Escáner → 📷 Tomar foto). ✅ Se sube sola al artículo.
+4. Revisa el artículo: stock, precio y demás datos **iguales** que antes (solo cambió la imagen).
+⛔ No puede pasar: botón visible para quien no puede actualizar artículos; la foto llegando a otro artículo; el cuadro quedando abierto tras subir.
+
+
+## Seguridad, segunda tanda (2026-11-03 noche) 🔴 PRUEBA PENDIENTE (QA)
+1. **Token solo a lo nuestro:** usa el mapa de ubicación (Nominatim) y la tienda normal; en F12 → Red, las llamadas a otros sitios NO llevan `Authorization`.
+2. **CSP en modo reporte:** abre la tienda y recorre Tienda, Carrito, Pedidos, Chat, Escáner; en F12 → Consola busca avisos «[Report Only] Refused to…». Pásamelos para ajustar la CSP antes de activarla.
+3. **Cerrar sesión borra el enlace del escáner:** después de salir, en F12 → Aplicación → Almacenamiento local no debe estar `escaner.sesion`.
+4. **Refresh/logout con header obligatorio (solo QA):** iniciar sesión, esperar >15 min o forzar un refresh: la sesión se renueva sola; cerrar sesión funciona.
+5. **Swagger apagado en QA:** `/swagger-ui.html` ya no abre.
+
+
+## Agregar artículos con stock 1 (2026-11-03) 🔴 PRUEBA PENDIENTE
+1. Un modelo con **1** de stock y sin artículos → «🧩 Agregar artículos». ✅ El Artículo 1 ya trae **Stock 1** y «Guardar 1 artículo» está activo, sin pulsar Aplicar.
+2. Un modelo con 5 de stock → el stock del artículo sigue **vacío** (hay que elegirlo).
+3. Guarda el de stock 1: el artículo queda con stock 1 y al modelo le quedan 0 libres.
 ### 2026-11-10 — Campañas: pantalla acomodada y paginación en los dos lados
 **Dónde:** `campanas/campanas.component.{ts,html,scss}`, `precio-cantidad/grupos-precio.component.{html,scss}`.
 - [ ] «Volver» queda a la izquierda con el contenido y «＋ Nueva campaña» no se corta (1136, 1360 y 400 px; sin scroll horizontal), de día y de noche.
@@ -571,6 +949,10 @@ Formato de cada entrada:
 - [ ] Con JUGUETES/«Con stock»/«Habilitados» (o sin filtros) y más de 12 resultados, al bajar la lista se cargan las siguientes páginas hasta el final; en pantalla con zoom o alta densidad también.
 - [ ] Al llegar al final no se piden dos veces la misma página (sin productos repetidos).
 
+## Fletes · la pregunta «¿Actualizar también el viaje?» se cerraba sola (2026-11-12)
+Cambio: `productos/producto/add/add.component.ts` — después de guardar el producto, el aviso «¡Producto actualizado!» (y la pregunta de artículos) esperan a que se conteste la pregunta del viaje; antes la tapaban y te sacaban a Productos → Buscar.
+Debe comprobar: en Actualizar un producto que está en un viaje, cambiar «Transporte por pieza» → Usar este precio → Guardar: la pregunta se queda hasta que se responda; con «Sí» sale «Viaje actualizado» y luego «Producto actualizado»; con «No» sigue «Producto actualizado»; sin cambiar el transporte no pregunta nada; sin viaje el aviso de guardado sale igual que antes. Nuevo producto sin viaje: igual que antes.
+
 ### Campañas · el nombre del juguete salía en vertical, letra por letra (2026-11-12, visto en producción)
 Causa: la fila de cada juguete tenía el nombre y los tres precios en una sola fila (`1fr auto auto`); la columna de precios pedía todo su ancho en una línea y no dejaba ancho al nombre, y esa lista vive en una columna angosta del formulario.
 Cambio: `campanas.component.scss` — el nombre y la ✕ van siempre arriba y los tres precios siempre en su propio renglón, a cualquier ancho.
@@ -579,14 +961,6 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 ## Fletes: piezas = stock al agregar por categoría/campaña; Campañas: stock por juguete (2026-11-12)
 **Debe comprobar:** (1) Fletes → viaje → traer una categoría: cada producto entra con su stock como piezas (3 de stock = 3 piezas; flete del producto = piezas × flete por pieza); los de stock 0 no entran y el aviso dice cuántos se omitieron; agregar uno de stock 0 con el buscador sí entra (1 pieza, se edita). (2) Campañas → Editar: cada juguete ya agregado muestra «Stock: N» y, si es 0, «agotado» en rojo; al agregar desde el catálogo aparece al instante. (3) Las piezas del viaje no cambian el stock del producto.
 
-## Rifas → Agregar rifa: el administrador ve todos los artículos al buscar un premio (2026-11-15)
-**Debe comprobar:** como administrador, buscar por nombre o código de barras un artículo recién creado, sin foto, con 1 de stock: aparece apagado con «Sin foto: agrégala para poder rifarlo» y no se puede elegir; uno deshabilitado dice «Deshabilitado: no se puede rifar»; uno con stock 0 dice «Sin stock: no hay pieza que entregar»; uno con stock, habilitado y con foto se elige como siempre. Un usuario que no es administrador sigue viendo solo los artículos que sí se pueden rifar.
-
-## Rifa del mes y Rifa por boletos: misma búsqueda de premios para el administrador (2026-11-15)
-**Debe comprobar:** en Rifas → Rifa del mes y Rifas → Boletos, como administrador, buscar por nombre o código de barras un artículo sin foto, deshabilitado o sin stock: aparece apagado con su motivo y no se puede elegir; uno que sí se puede rifar se elige igual que antes. Un usuario que no es administrador sigue viendo solo los que se pueden rifar.
-
-## Rifa por boletos: el ✔ de un boleto nuevo se suma a la persona elegida (2026-11-15)
-**Debe comprobar:** en Rifas → Boletos, con dos participantes que tengan el MISMO perfil en la misma red, abrir a uno, pulsar «+» en su perfil y guardar con ✔ una publicación nueva: el boleto aparece en ese participante y no en el otro (antes se sumaba al primero que se encontraba). Cargar boletos con «Agregar red», editar y quitar un boleto siguen igual.
 ## Venta directa con campaña vigente: sin código de verificación del correo (2026-11-13)
 **Debe comprobar:** con una campaña vigente, «Guardar cliente» (cliente sin registro con correo) cierra el modal y cobra sin pedir el código de 6 dígitos, y el QR llega al correo; con un cliente registrado de correo sin verificar tampoco sale la oferta de verificar. Sin campaña vigente todo sigue igual que antes (se ofrece verificar).
 
@@ -629,3 +1003,45 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 **Debe comprobar (administrador):** al pasar un artículo a otro cliente (👥), después de «Se creó el pedido #N» sale «Poner datos de entrega»; al aceptar se abre el mismo modal de la card («Dirección»): quien recibe, dirección, referencias, lugar de entrega, fecha, mapa, Facebook y notas, y al guardar el pedido nuevo los trae. «Más tarde» lo deja sin entrega (se puede poner después con el botón «Dirección» de su card). Un usuario sin la acción «editar-entrega» solo ve «Aceptar».
 
 **Ajuste (2026-11-16):** «✏️ Editar datos de quien recibe» / «Agregar quien recibe» del panel del detalle ahora abre el formulario completo de entrega (quien recibe, dirección, referencias, lugar, fecha, mapa, Facebook y notas) si el usuario tiene la acción «editar-entrega»; al guardar, el detalle se recarga solo. Sin ese permiso sigue siendo el modal de solo el nombre.
+
+## Pantalla «Sistema → WhatsApp» (2026-11-26) — `WhatsappAdminComponent`
+**Debe comprobar:**
+- Con `ventanaCierraEn` a futuro: el cuadro de texto está activo y «Enter» envía, «Shift+Enter» salta línea. Con la fecha ya pasada (o `null`): desaparece el cuadro y sale el selector de plantillas, sin esperar al siguiente refresco.
+- Quedan < 2 h → la etiqueta de la ventana sale en alerta; ≥ 2 h → normal; cerrada → «Ventana cerrada».
+- Respuesta 409 al enviar: aviso con el `mensaje` del back, el texto escrito se conserva y el mensaje bloqueado aparece en el chat con su motivo.
+- Plantilla con 2 variables: la del nombre se llena con el primer nombre del cliente; con alguna vacía el botón está apagado; la vista previa sustituye {{1}} y {{2}}. `puedeEnviarPlantillas: false` → aviso y botón apagado.
+- «Ver mensajes anteriores» agrega arriba sin duplicar ni mover el scroll; el refresco de 8 s no baja el scroll si la persona está leyendo arriba.
+- Dos refrescos lentos no se apilan (un request en vuelo). Con la pestaña oculta no se pide nada.
+- Usuario sin permiso de Editar (no admin): ve el chat pero no los botones ni el cuadro de texto.
+- Abrir otra conversación mientras llega la respuesta de la anterior no mezcla los mensajes.
+
+
+---
+
+## Pruebas que solo estaban en `master` (campaña y fletes en producción, no llegaron a `dev`)
+
+### 2026-11-12 — Fletes: la pregunta «¿Actualizar también el viaje?» se cerraba sola
+**Dónde:** `productos/producto/add/add.component.ts` — después de guardar el producto, el aviso «¡Producto actualizado!» (y la pregunta de artículos) esperan a que se conteste la pregunta del viaje; antes la tapaban y te sacaban a Productos → Buscar.
+**Debe comprobar:** en Actualizar un producto que está en un viaje, cambiar «Transporte por pieza» → Usar este precio → Guardar: la pregunta se queda hasta que se responda; con «Sí» sale «Viaje actualizado» y luego «Producto actualizado»; con «No» sigue «Producto actualizado»; sin cambiar el transporte no pregunta nada; sin viaje el aviso de guardado sale igual que antes. Nuevo producto sin viaje: igual que antes.
+- [ ] Tienda → Buscar → 📷: la cámara abre en 1280×720, enfoca igual de rápido que el menú «Escáner» y al leer el código lo pone en el buscador y busca; la cámara se apaga sola.
+- [ ] iPhone / Safari (sin lector nativo): sigue funcionando con zxing (puede tardar más; ahora también pide 1280×720).
+- [ ] Enfoque: al abrir la cámara pide autoenfoque continuo; al TOCAR la imagen reenfoca al instante en ese punto y vuelve al continuo (Chrome Android). En iPhone no hay control: enfoca solo.
+### 2026-11-10 — Paquete de campaña para PRODUCCIÓN (hotfix/campana-prod-front, desde master)
+**Dónde:** `campanas/**` (+ `codigo-publico`), `precio-cantidad/**`, `variante/venta-directa/**`, `variante/venta-variante/*`, `pedidos/detalle-pedido/*`, `pedidos/mis-pedidos/*`, `pedidos/cobro/liquidar-apartado/*`, `pedidos/aviso-ir-pagando-campana.ts`, `shared/entrada-codigo-qr/**`, `shared/escaner-celular/*`, `escaner-celular/*`, `assets/escaner/escaner.html`, `shared/ticket.util.ts`, `shared/ticket-correo.util.ts`, `shared/version-nueva.util.ts`, `shared/calculadora-precio/*`, `variante/buscar/*`, `productos/producto/all/*`, `legal/privacidad/*`, `legal/terminos/*`, `navbar/*`, `app-routing.module.ts`.
+**Tipo:** e2e (Playwright contra producción con back simulado y después contra el back real) · unitario de componente/servicio (HttpTestingController)
+- [ ] Menú Catálogo: «🏷️ Grupos de precio por cantidad» y «🎁 Campañas» solo con la pantalla (`productos/grupos-precio`, `productos/campanas`; filas de submenu en la BD de producción). Sin la fila → `PantallaGuard` manda a Tienda.
+- [ ] Campañas: alta, buscadores, precios, reporte con «Ver QR» y «Eliminar datos», duplicar / activar / apagar con confirmación, aviso de fechas encimadas. `/codigo-campana/:uuid` dibuja el QR sin sesión.
+- [ ] Venta directa sin campaña vigente: igual que antes (sin bloque). Con campaña vigente: bloque «🎁 Campaña …» SIN marca de versión; ya pagado 800, meta 1,499, Contado con 1,600 en no-juguetes + juguetes → los juguetes bajan a precio de campaña; al quitar no-juguetes por debajo de la meta regresan a normal; Ir pagando → precio normal con aviso.
+- [ ] «No registrar y cobrar» → aviso «Se cobra a precio normal» y el request sin `campana`; el modal «Cliente sin registro» exige la casilla de privacidad, tiene scroll y botones fijos en 400 px.
+- [ ] Contado con correo: el `POST /v1/ventas/save` ya NO lleva `notificacion`; sale UN `POST /v1/pedidos/{pedidoId}/notificar` con el ticket de los `renglones` del back. Sin `pedidoId` en la respuesta → aviso «Reenvíalo desde Mis pedidos» (depende del back de producción).
+- [ ] Doble clic en «Cobrar» → una sola venta. Pestaña abierta desde ayer después de `fechaFin` → no manda campaña. Versión nueva publicada con el carrito vacío → recarga sola; con venta a medias → aviso y no recarga.
+- [ ] Carrito (venta-variante) y Venta directa: precio de grupo tachado; gana el más bajo entre normal, grupo y campaña.
+- [ ] Detalle del pedido: «🎁 Enviar código de campaña» (admin, `tieneCodigoDeCampana`), aviso de Ir pagando; Liquidar Apartado → «Cámbialo a Ir pagando» abre el detalle ya en el cambio; tickets con precio normal tachado (`precioNormal`/`conPrecioDeCampana`).
+- [ ] Escáner QR del celular (`/escaner-qr`, menú «🎁 Escáner QR» SIN versión): el UUID llega solo a «Código del cliente»; un código de barras sigue yendo al buscador; un UUID con solo el buscador abierto se descarta.
+- [ ] Tienda → Buscar: **visitante anónimo y cliente (ROLE_USUARIO) arrancan en «Todas»** y ven todo el catálogo; ven el selector Categoría. Personal con sesión arranca en JUGUETES (si existe); «Limpiar» deja «Todas»; al recargar vuelve a JUGUETES; otra categoría guardada (BOLSAS) se recuerda. **Hotfix 2026-11-10:** el texto y la categoría se COMBINAN (antes con 3+ letras la categoría se ignoraba y «bolsa» con JUGUETES mostraba las bolsas): con JUGUETES elegido y «bolsa» escrito no sale ninguna bolsa; si nada coincide, «sin resultados»; «Limpiar» deja Todas.
+- [ ] Productos → Buscar: el selector usa `GET /mis-productos/v1/productos/admin/categorias` y si falla `filtros-disponibles`; mismas reglas de JUGUETES/«Todas».
+- [ ] Privacidad y Términos: «10 de noviembre de 2026», fin 5 de enero de 2027 (incluido), regla «lo ya pagado + artículos de la compra actual que no son juguetes», Ir pagando a precio normal, Apartado↔Ir pagando, sin datos no hay precio especial, datos solo se borran si lo pide.
+- [ ] No hay «QR-4/QR-5/QR-6» ni «Versión:» en ninguna pantalla (`marca-version.ts` no existe en este paquete).
+**Depende del back de producción:** endpoints `/v1/campanas/**`, `/v1/grupos-precio-cantidad/**` y `/v1/precio-cantidad/calcular`, `admin/categorias`, `categoria` en `buscar-filtrado`/`admin/filtrar`, `renglones` y `pedidoId` en `/v1/ventas/save` de contado, `acepta=…,uuid` en el canal del escáner, `precioNormal`/`conPrecioDeCampana`/`tieneJuguetesConPrecioDeCampana`/`tieneCodigoDeCampana` en el detalle del pedido, filas de submenu `productos/campanas` y `productos/grupos-precio`.
+**Debe comprobar:** como administrador, buscar por nombre o código de barras un artículo recién creado, sin foto, con 1 de stock: aparece apagado con «Sin foto: agrégala para poder rifarlo» y no se puede elegir; uno deshabilitado dice «Deshabilitado: no se puede rifar»; uno con stock 0 dice «Sin stock: no hay pieza que entregar»; uno con stock, habilitado y con foto se elige como siempre. Un usuario que no es administrador sigue viendo solo los artículos que sí se pueden rifar.
+**Debe comprobar:** en Rifas → Rifa del mes y Rifas → Boletos, como administrador, buscar por nombre o código de barras un artículo sin foto, deshabilitado o sin stock: aparece apagado con su motivo y no se puede elegir; uno que sí se puede rifar se elige igual que antes. Un usuario que no es administrador sigue viendo solo los que se pueden rifar.

@@ -23,7 +23,7 @@ import { WhatsappService } from 'src/app/whatsapp/service/whatsapp.service';
  *  - **Nada se reintenta solo (R6):** un mensaje FALLIDO se muestra con su motivo; reenviarlo lo
  *    decide la persona escribiéndolo de nuevo.
  *
- * Sin WebSocket: la lista se refresca cada 15 s y la conversación abierta cada 8 s (solo con la
+ * Sin WebSocket: la lista se refresca cada 5 s y la conversación abierta cada 4 s (solo con la
  * pestaña visible). Hay un solo request en vuelo por refresco (`exhaustMap`), así una respuesta
  * lenta no apila peticiones.
  */
@@ -80,13 +80,13 @@ export class WhatsappAdminComponent implements OnInit, OnDestroy {
     // ROLE_ADMIN siempre puede en el back; el permiso de Editar solo importa para otros roles.
     this.puedeEscribir = this.auth.isAdminService || this.auth.tieneEscritura('admin/whatsapp');
 
-    timer(0, 15000).pipe(
+    timer(0, 5000).pipe(
       takeUntil(this.destroy$),
       filter(() => !document.hidden),
       exhaustMap(() => this.cargarLista())
     ).subscribe();
 
-    timer(8000, 8000).pipe(
+    timer(4000, 4000).pipe(
       takeUntil(this.destroy$),
       filter(() => !document.hidden && !!this.activa),
       exhaustMap(() => this.refrescarMensajes())

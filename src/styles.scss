@@ -1145,6 +1145,12 @@ body.theme-dark input[type="submit"]:disabled {
 
    Se sube por encima del cromo y por debajo de SweetAlert2 (20000), para que
    un Swal.fire() abierto sobre el calendario le siga ganando. */
+/* ⚠️ Con DOS selectores a propósito: Nebular trae `.nb-theme-default .cdk-overlay-container
+   { z-index: 1040 }` (especificidad 0,2,0), que le ganaba a un `.cdk-overlay-container` solo
+   (0,1,0) y dejaba el contenedor en 1040. Resultado: el calendario de "Dar abono" (y de
+   cualquier modal de cobro, que van en 12001) salía DETRÁS del modal: se veía el campo
+   abierto (▴) y ningún calendario (hotfix 2026-11-28). */
+.nb-theme-default .cdk-overlay-container,
 .cdk-overlay-container {
   z-index: 15000;
 }

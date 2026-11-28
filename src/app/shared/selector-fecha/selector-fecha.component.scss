@@ -347,3 +347,32 @@
 
   &:hover { text-decoration: underline; }
 }
+
+// ── Escritorio (≥ 1024px): un solo tamaño cómodo para TODOS los calendarios ───────────
+// El calendario nació pensado para el celular (280px, días de 35px, letra de 12px) y en una
+// pantalla de PC se veía diminuto junto al resto del formulario. Aquí se agranda UNA sola vez,
+// y como todos los usos son este mismo componente, quedan homologados. Móvil no se toca.
+// Solo tamaños y espacios: los colores siguen saliendo de los tokens de arriba.
+@media (min-width: 1024px) {
+  // Campo cerrado (no aplica a la variante plana, que hereda la letra del pill donde vive).
+  :host(:not(.sf-plano)) .sf__campo { padding: 11px 14px; font-size: .95rem; border-radius: 12px; }
+  :host(:not(.sf-plano)) .sf__icono { font-size: 1.05rem; }
+
+  .sf__pop { width: 340px; padding: 14px; border-radius: 16px; }
+  .sf__pop-head { margin-bottom: 10px; }
+  .sf__nav { width: 34px; height: 34px; font-size: 1.15rem; border-radius: 10px; }
+  .sf__titulo-btn { padding: 5px 10px; font-size: .98rem; }
+  .sf__titulo-texto { font-size: .98rem; }
+  .sf__semana span { font-size: .78rem; padding: 4px 0; }
+  .sf__dias, .sf__semana { gap: 3px; }
+  .sf__dia { font-size: .92rem; border-radius: 10px; }
+  .sf__guia { font-size: .8rem; }
+  .sf__meses, .sf__anios { gap: 8px; }
+  .sf__opcion { padding: 12px 0; font-size: .95rem; }
+  .sf__anios { max-height: 270px; }
+  .sf__escribir-label { font-size: .85rem; }
+  .sf__escribir-input { font-size: 1rem; padding: 9px 12px; }
+  .sf__escribir-error, .sf__escribir-o { font-size: .8rem; }
+  .sf__link { font-size: .88rem; padding: 4px 6px; }
+  .sf__ayuda { font-size: .8rem; }
+}

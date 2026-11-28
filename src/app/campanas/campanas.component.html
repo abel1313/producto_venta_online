@@ -23,12 +23,12 @@
 
       <label class="pk-field">
         <span class="pk-label">Inicia</span>
-        <input class="pk-input" type="date" name="inicio" [(ngModel)]="c.fechaInicio">
+        <app-selector-fecha name="inicio" [(ngModel)]="c.fechaInicio" placeholder="Elige la fecha"></app-selector-fecha>
       </label>
 
       <label class="pk-field">
         <span class="pk-label">Termina <span class="cp-opcional">(incluido)</span></span>
-        <input class="pk-input" type="date" name="fin" [(ngModel)]="c.fechaFin">
+        <app-selector-fecha name="fin" [(ngModel)]="c.fechaFin" placeholder="Elige la fecha"></app-selector-fecha>
       </label>
 
       <label class="pk-field">

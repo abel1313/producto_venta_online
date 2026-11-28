@@ -29,12 +29,12 @@
 
       <label class="pk-field">
         <span class="pk-label">Desde <span class="gp-opcional">(opcional)</span></span>
-        <input class="pk-input" type="date" name="inicio" [(ngModel)]="g.fechaInicio">
+        <app-selector-fecha name="inicio" [(ngModel)]="g.fechaInicio" placeholder="Elige la fecha"></app-selector-fecha>
       </label>
 
       <label class="pk-field">
         <span class="pk-label">Hasta <span class="gp-opcional">(opcional, incluido)</span></span>
-        <input class="pk-input" type="date" name="fin" [(ngModel)]="g.fechaFin">
+        <app-selector-fecha name="fin" [(ngModel)]="g.fechaFin" placeholder="Elige la fecha"></app-selector-fecha>
       </label>
 
       <label class="gp-check">

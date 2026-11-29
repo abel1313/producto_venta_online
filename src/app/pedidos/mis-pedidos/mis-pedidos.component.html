@@ -204,6 +204,16 @@
             <span class="order-number">#{{ item.pedido.id }}</span>
           </div>
           <div class="card-head-right">
+            <span class="tipo-badge tipo-badge--whatsapp" *ngIf="item.pedido.origenWhatsapp"
+                  title="Este pedido lo hizo el bot de WhatsApp: revisa si el cliente lo va a querer">
+              💬 WhatsApp
+            </span>
+            <button type="button" class="tipo-badge tipo-badge--whatsapp tipo-badge--boton"
+                    *ngIf="item.pedido.origenWhatsapp && puedeVerWhatsapp && telefonoDeWhatsapp(item)"
+                    (click)="verConversacion(item); $event.stopPropagation()"
+                    title="Abrir la conversación de WhatsApp de este cliente">
+              Ver conversación
+            </button>
             <span class="tipo-badge tipo-badge--grupo" *ngIf="item.pedido.grupo as g"
                   [title]="'Unido con los pedidos ' + numerosDe(g.otrosPedidos)">
               🔗 {{ g.otrosPedidos.length + 1 }} pedidos

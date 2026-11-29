@@ -39,6 +39,13 @@ export class WhatsappService {
     return this.http.get<IRespuestaWa<IPendientesWa>>(`${this.url}/pendientes`).pipe(map(r => r.data));
   }
 
+  /** «Ver conversación» desde un pedido hecho por WhatsApp. 404 si ese número nunca escribió. */
+  porTelefono(telefono: string): Observable<IConversacionWa> {
+    return this.http
+      .get<IRespuestaWa<IConversacionWa>>(`${this.url}/conversaciones/por-telefono/${encodeURIComponent(telefono)}`)
+      .pipe(map(r => r.data));
+  }
+
   conversacion(id: number): Observable<IConversacionWa> {
     return this.http.get<IRespuestaWa<IConversacionWa>>(`${this.url}/conversaciones/${id}`).pipe(map(r => r.data));
   }

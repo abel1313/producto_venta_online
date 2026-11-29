@@ -24,7 +24,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class WhatsappService {
 
-  private readonly url = `${environment.api_Url}/v1/whatsapp`;
+  private readonly url = `${environment.api_Url}/v1/whatsapp1`;
 
   constructor(private readonly http: HttpClient) {}
 

@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { DetallePedidoComponent } from '../detalle-pedido/detalle-pedido.component';
 import { Subject, of } from 'rxjs';
-import { catchError, debounceTime, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, switchMap, take, takeUntil } from 'rxjs/operators';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PedidosService } from '../pedidos.service';
@@ -349,6 +349,22 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   // búsqueda posterior del usuario no se re-abra sola.
   private pedidoIdDesdeUrl: number | null = null;
 
+  /** Solo quien tiene la pantalla de WhatsApp ve «Ver conversación» (ROLE_ADMIN la tiene; otros roles desde Gestión de roles). */
+  puedeVerWhatsapp = false;
+
+  /** El número del cliente sale del link del pedido (https://wa.me/52…), que el bot siempre guarda. */
+  telefonoDeWhatsapp(item: IPedidoGenerico): string | null {
+    const m = /wa\.me\/(\d{8,20})/.exec(item?.pedido?.urlFacebook ?? '');
+    return m ? m[1] : null;
+  }
+
+  verConversacion(item: IPedidoGenerico): void {
+    const telefono = this.telefonoDeWhatsapp(item);
+    if (telefono) {
+      this.router.navigate(['/admin/whatsapp'], { queryParams: { telefono } });
+    }
+  }
+
   constructor(
     private readonly pedidoService: PedidosService,
     private readonly clienteService: ClienteService,
@@ -412,6 +428,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.authService.pantallas$.pipe(take(1)).subscribe(p => this.puedeVerWhatsapp = (p ?? []).includes('admin/whatsapp'));
     this.pedidoIdDesdeUrl = Number(this.route.snapshot.queryParamMap.get('pedidoId')) || null;
     this.authService.userId$.subscribe(idUser => { this.idUsuario = idUser; });
     this.authService.userRoles$.subscribe(roles => {

@@ -1,4 +1,5 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Subject, timer } from 'rxjs';
 import { exhaustMap, filter, takeUntil } from 'rxjs/operators';
 import Swal from 'sweetalert2';
@@ -75,7 +76,8 @@ export class WhatsappAdminComponent implements OnInit, OnDestroy {
   constructor(
     private readonly wa: WhatsappService,
     private readonly auth: AuthService,
-    private readonly prefsAviso: AvisoWhatsappPrefsService
+    private readonly prefsAviso: AvisoWhatsappPrefsService,
+    private readonly route: ActivatedRoute
   ) {}
 
   /** El sobre ✉️ de toda la app suena o es mudo (preferencia de este navegador). */
@@ -90,6 +92,12 @@ export class WhatsappAdminComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // ROLE_ADMIN siempre puede en el back; el permiso de Editar solo importa para otros roles.
     this.puedeEscribir = this.auth.isAdminService || this.auth.tieneEscritura('admin/whatsapp');
+
+    // «Ver conversación» desde un pedido hecho por WhatsApp: /admin/whatsapp?telefono=52…
+    const telefono = this.route.snapshot.queryParamMap.get('telefono');
+    if (telefono) {
+      this.abrirPorTelefono(telefono);
+    }
 
     timer(0, 5000).pipe(
       takeUntil(this.destroy$),
@@ -133,6 +141,18 @@ export class WhatsappAdminComponent implements OnInit, OnDestroy {
           resolve();
         }
       });
+    });
+  }
+
+  /** Abre la conversación de ese número; si nunca escribió por WhatsApp se avisa en vez de dejar la pantalla en blanco. */
+  private abrirPorTelefono(telefono: string): void {
+    this.wa.porTelefono(telefono).subscribe({
+      next: c => this.abrir(c),
+      error: err => {
+        this.errorLista = err?.status === 404
+          ? 'Ese cliente todavía no tiene una conversación de WhatsApp en el sistema.'
+          : this.mensajeDe(err, 'No se pudo abrir la conversación.');
+      }
     });
   }
 

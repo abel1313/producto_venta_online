@@ -905,3 +905,22 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--pk-danger);
   background: var(--pk-danger-soft);
 }
+
+// Pedido hecho por el bot de WhatsApp (etiqueta y botón «Ver conversación»). Verde de WhatsApp en ambos temas; el texto va en
+// blanco sobre el verde oscuro para que se lea de día y de noche.
+.tipo-badge--whatsapp {
+  background: #1f7a4d;
+  color: #fff;
+  border: 1px solid transparent;
+}
+
+.tipo-badge--boton {
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+
+  &:hover,
+  &:focus-visible {
+    filter: brightness(1.15);
+  }
+}

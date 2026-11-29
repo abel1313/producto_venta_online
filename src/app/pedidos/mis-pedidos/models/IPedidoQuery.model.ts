@@ -18,6 +18,8 @@ export interface IPedidoQuery {
     lugarEntregaId?: number;
     lugarEntregaNombre?: string;
     urlFacebook?: string;
+    /** Lo hizo el bot de WhatsApp (el back lo deduce de las observaciones): la card muestra la etiqueta y «Ver conversación». */
+    origenWhatsapp?: boolean;
     /** Día en que se entrega o pasa por él (yyyy-MM-dd), si ya se sabe (back 2026-09-30). */
     fechaEntrega?: string | null;
     horaEntrega?: string | null;

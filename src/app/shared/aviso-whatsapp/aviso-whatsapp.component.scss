@@ -1,0 +1,60 @@
+// Sobre ✉️ que parpadea cuando hay conversaciones de WhatsApp esperando a una persona (back R26). Colores de los tokens
+// de la app (día y noche); el parpadeo se apaga si la persona pidió menos movimiento.
+.aw {
+  position: fixed;
+  z-index: 1200;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 2px solid var(--brand-1);
+  border-radius: 999px;
+  background: var(--brand-1);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  animation: aw-parpadeo 1.1s ease-in-out infinite;
+
+  &:hover,
+  &:focus-visible {
+    filter: brightness(1.1);
+  }
+
+  &:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+
+  &__sobre {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  &__n {
+    min-width: 1.4em;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--brand-1);
+    text-align: center;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+}
+
+@keyframes aw-parpadeo {
+  0%, 100% { transform: scale(1);    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 0 0 rgba(255, 193, 7, 0.0); }
+  50%      { transform: scale(1.08); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 0 0 10px rgba(255, 193, 7, 0.45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aw { animation: none; }
+}
+
+@media (max-width: 560px) {
+  .aw { right: 10px; padding: 6px 10px; }
+}

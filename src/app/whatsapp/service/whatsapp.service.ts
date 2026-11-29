@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 import {
-  IConversacionWa, IEnviarPlantillaWa, IMensajeWa, IPaginaWa, IPlantillasWa, IRespuestaWa
+  IConversacionWa, IEnviarPlantillaWa, IMensajeWa, IPaginaWa, IPendientesWa, IPlantillasWa, IRespuestaWa
 } from '../models/whatsapp.model';
 
 /**
@@ -32,6 +32,11 @@ export class WhatsappService {
     return this.http
       .get<IRespuestaWa<IPaginaWa<IConversacionWa>>>(`${this.url}/conversaciones?pagina=${pagina}&size=${size}`)
       .pipe(map(r => r.data));
+  }
+
+  /** El icono de sobre: cuántas conversaciones esperan a una persona y si ahora toca mostrarlo (solo dentro de horario). */
+  pendientes(): Observable<IPendientesWa> {
+    return this.http.get<IRespuestaWa<IPendientesWa>>(`${this.url}/pendientes`).pipe(map(r => r.data));
   }
 
   conversacion(id: number): Observable<IConversacionWa> {

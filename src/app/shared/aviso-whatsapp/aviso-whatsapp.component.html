@@ -1,0 +1,5 @@
+<button *ngIf="puedeVer && mostrar && !enPantallaDeWhatsapp" type="button" class="aw" (click)="ir()"
+        [attr.aria-label]="etiqueta" [title]="etiqueta + ' — toca para abrir WhatsApp'">
+  <span class="aw__sobre" aria-hidden="true">✉️</span>
+  <span class="aw__n" aria-hidden="true">{{ cantidad }}</span>
+</button>

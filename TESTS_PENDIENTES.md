@@ -45,6 +45,23 @@ Formato de cada entrada:
 
 ---
 
+### 2026-11-29 — Icono de sobre ✉️ parpadeante de WhatsApp en todas las páginas
+
+**Qué se hizo:** `app-aviso-whatsapp` (en `app.component.html`) consulta `GET /v1/whatsapp/pendientes` cada 15 s y, si el back dice `mostrarIcono`, pinta un sobre que parpadea (distinto del icono de WhatsApp de redes). Lleva a Sistema → WhatsApp. Sonido configurable por navegador con un interruptor en esa pantalla.
+**Dónde vive:** `shared/aviso-whatsapp/*`, `whatsapp/service/aviso-whatsapp-prefs.service.ts`, `WhatsappService.pendientes`, `admin/whatsapp/whatsapp-admin.component.*` (interruptor «🔔 Sonido del aviso»).
+**Compila** (`ng build --configuration development`); **no se ha visto en pantalla ni probado con el back**.
+
+**Debe comprobar:**
+- [ ] Con una conversación marcada y hora dentro del horario: aparece el sobre arriba a la derecha con el número y parpadea; al tocarlo abre `/admin/whatsapp`.
+- [ ] Fuera de horario, o sin conversaciones marcadas, o ya en `/admin/whatsapp`: no aparece.
+- [ ] Un usuario sin la pantalla `admin/whatsapp` nunca consulta nada (revisar la red) y no ve el icono; un visitante tampoco.
+- [ ] Sonido: con la casilla marcada suenan dos pitidos cuando sube la cantidad; desmarcada, mudo; la preferencia sobrevive a recargar. Sin localStorage no truena.
+- [ ] Error del back (403/401/red) → no aparece el icono ni se rompe la página.
+- [ ] No se encima con el chatbot (abajo a la derecha), la ayuda (abajo a la izquierda) ni el menú; de día y de noche se lee; en celular se acomoda; con «reducir movimiento» no parpadea.
+- [ ] Pestaña oculta → no consulta.
+
+---
+
 ### 2026-11-11 — Buscadores en píldora: misma altura que un campo (44 px)
 **Dónde:** `src/tema-jade.scss` (sección «Buscadores en píldora»).
 **Debe comprobar:**

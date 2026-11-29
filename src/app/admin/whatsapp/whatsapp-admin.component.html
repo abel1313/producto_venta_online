@@ -5,6 +5,10 @@
     <header class="wa-lista__head">
       <h2 class="wa-lista__titulo">WhatsApp</h2>
       <p class="wa-lista__sub">Mensajes de tus clientes</p>
+      <label class="wa-sonido" title="Cuando una conversación pida a una persona, el sobre ✉️ parpadea; aquí eliges si además suena">
+        <input type="checkbox" [checked]="sonidoDelAviso" (change)="cambiarSonido($any($event.target).checked)" />
+        🔔 Sonido del aviso
+      </label>
     </header>
 
     <div *ngIf="errorLista" class="wa-aviso wa-aviso--error">

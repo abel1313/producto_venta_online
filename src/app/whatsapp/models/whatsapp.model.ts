@@ -68,6 +68,16 @@ export interface IPlantillaWa {
   pie: string | null;
 }
 
+/** `GET /v1/whatsapp/pendientes`: lo que mira el icono de sobre de la aplicación (back R26). */
+export interface IPendientesWa {
+  /** Conversaciones marcadas «requiere atención» (esperan a una persona). */
+  cantidad: number;
+  /** Ahora cae dentro del horario de atención configurado en el negocio (el botón Abrir/Cerrar no cuenta). */
+  dentroDeHorario: boolean;
+  /** `cantidad > 0` y dentro de horario: el back ya lo decide, el front solo lo obedece. */
+  mostrarIcono: boolean;
+}
+
 export interface IPlantillasWa {
   /** `false` mientras la cuenta no tenga método de pago válido en Meta. */
   puedeEnviarPlantillas: boolean;

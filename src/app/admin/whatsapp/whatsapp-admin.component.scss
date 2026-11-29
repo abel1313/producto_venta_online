@@ -172,3 +172,12 @@
   .wa-volver { display: inline-block; }
   .wa-burbuja { max-width: 88%; }
 }
+
+.wa-sonido {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}

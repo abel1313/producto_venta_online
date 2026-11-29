@@ -7,6 +7,7 @@ import { AuthService } from 'src/app/auth/auth.service';
 import {
   IConversacionWa, IMensajeWa, IPlantillasWa, IPlantillaWa
 } from 'src/app/whatsapp/models/whatsapp.model';
+import { AvisoWhatsappPrefsService } from 'src/app/whatsapp/service/aviso-whatsapp-prefs.service';
 import { WhatsappService } from 'src/app/whatsapp/service/whatsapp.service';
 
 /**
@@ -73,8 +74,18 @@ export class WhatsappAdminComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly wa: WhatsappService,
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    private readonly prefsAviso: AvisoWhatsappPrefsService
   ) {}
+
+  /** El sobre ✉️ de toda la app suena o es mudo (preferencia de este navegador). */
+  get sonidoDelAviso(): boolean {
+    return this.prefsAviso.sonido;
+  }
+
+  cambiarSonido(activo: boolean): void {
+    this.prefsAviso.sonido = activo;
+  }
 
   ngOnInit(): void {
     // ROLE_ADMIN siempre puede en el back; el permiso de Editar solo importa para otros roles.

@@ -406,6 +406,20 @@ export class CampanasComponent implements OnInit, OnDestroy {
     return !!c && !this.fechasAlReves && this.motivosParaNoGuardar.length === 0;
   }
 
+  /** Marcadores que el back cambia por los datos reales de la campaña al contestar por WhatsApp. */
+  readonly marcadores = [
+    { clave: '#META_MONTO', ayuda: 'la meta de compras (ej. $500.00)' },
+    { clave: '#FECHA_INICIO', ayuda: 'la fecha en que empieza' },
+    { clave: '#FECHA_FIN', ayuda: 'la fecha en que termina' },
+    { clave: '#NOMBRE', ayuda: 'el nombre de la campaña' },
+  ];
+
+  insertarMarcador(c: { descripcion?: string | null }, clave: string): void {
+    const actual = c.descripcion || '';
+    if ((actual + clave).length > 3000) { return; }
+    c.descripcion = actual + clave;
+  }
+
   /** Enter dentro del formulario NO guarda la campaña (el buscador del catálogo, un lector de código de barras o un precio lo mandan): solo el botón. */
   evitarEnvioConEnter(ev: Event): void {
     const t = ev.target as HTMLElement | null;

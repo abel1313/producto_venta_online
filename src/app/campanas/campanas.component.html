@@ -39,6 +39,16 @@
     </div>
     <p class="pk-error" *ngIf="fechasAlReves">La fecha de inicio no puede ser después de la de fin.</p>
 
+    <label class="pk-field">
+      <span class="pk-label">Descripción <span class="cp-opcional">(opcional)</span></span>
+      <textarea class="pk-input" name="descripcion" rows="6" maxlength="3000" [(ngModel)]="c.descripcion"
+                placeholder="Explica la campaña con tus palabras: de qué trata, qué ganan los clientes, cómo participan, condiciones…"></textarea>
+      <span class="pk-hint">
+        Es lo que el bot de WhatsApp le dice al cliente para explicarle la campaña, <strong>tal como lo escribas</strong>: no agrega nada de su cuenta.
+        Aparte siempre dice el nombre, las fechas, la meta y los juguetes con su precio. {{ (c.descripcion || '').length }}/3000
+      </span>
+    </label>
+
     <div class="cp-columnas">
 
       <!-- Juguetes de la campaña -->

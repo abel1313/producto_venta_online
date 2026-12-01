@@ -49,7 +49,12 @@
       </span>
     </label>
     <div class="cp-marcadores">
-      <span class="pk-hint">Datos que se llenan solos con lo real de la campaña (toca uno para ponerlo al final del texto):</span>
+      <span class="pk-hint cp-marcadores__explica">
+        <strong>¿Para qué sirven?</strong> Si escribes el monto o las fechas a mano y después cambias la meta o las fechas de la campaña,
+        el bot seguiría diciendo lo viejo. Con estos datos el bot pone siempre el valor actual. Toca uno para agregarlo al final del texto,
+        o escríbelo donde quieras. <em>Ejemplo: «Cuando tus compras sumen #META_MONTO ya cumpliste la meta»</em> → el cliente lee
+        «Cuando tus compras sumen $500.00 ya cumpliste la meta». Si no los usas, el texto se dice tal cual.
+      </span>
       <button type="button" class="pk-btn pk-btn--chico" *ngFor="let m of marcadores" [title]="m.ayuda" (click)="insertarMarcador(c, m.clave)">
         {{ m.clave }} <small>→ {{ m.ayuda }}</small>
       </button>

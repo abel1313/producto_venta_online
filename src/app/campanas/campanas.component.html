@@ -48,6 +48,12 @@
         Aparte siempre dice el nombre, las fechas, la meta y los juguetes con su precio. {{ (c.descripcion || '').length }}/3000
       </span>
     </label>
+    <div class="cp-marcadores">
+      <span class="pk-hint">Datos que se llenan solos con lo real de la campaña (toca uno para ponerlo al final del texto):</span>
+      <button type="button" class="pk-btn pk-btn--chico" *ngFor="let m of marcadores" [title]="m.ayuda" (click)="insertarMarcador(c, m.clave)">
+        {{ m.clave }} <small>→ {{ m.ayuda }}</small>
+      </button>
+    </div>
 
     <div class="cp-columnas">
 

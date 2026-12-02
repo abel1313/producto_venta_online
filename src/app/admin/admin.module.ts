@@ -13,12 +13,14 @@ import { GestionPromocionesComponent } from './promociones/gestion-promociones.c
 import { GestionCintaComponent } from './cinta/gestion-cinta.component';
 import { PublicarFacebookComponent } from './redes-sociales/publicar-facebook.component';
 import { GestionHashtagsComponent } from './hashtags/gestion-hashtags.component';
+import { FiltrosDefectoComponent } from './filtros-defecto/filtros-defecto.component';
 import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
   declarations: [
     CacheComponent,
     ConfigNegocioComponent,
+    FiltrosDefectoComponent,
     PresentacionImagenesComponent,
     DiagnosticoImagenesComponent,
     ReconciliacionImagenesComponent,

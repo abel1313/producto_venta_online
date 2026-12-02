@@ -50,6 +50,29 @@ export interface IUbicacionRequest {
   longitud:  number | null;
 }
 
+/** Un filtro puesto por defecto: su valor y en cuál de las dos pantallas aplica. */
+export interface IFiltroDefecto {
+  valor:     string | number | boolean;
+  tienda:    boolean;
+  productos: boolean;
+}
+
+/** Clave = nombre del filtro (ver FILTROS_CONFIGURABLES). Sin filtros = objeto vacío. */
+export interface IFiltrosPorDefecto {
+  filtros: Record<string, IFiltroDefecto>;
+}
+
+export type PantallaBuscar = 'tienda' | 'productos';
+
+/** Valores por defecto que aplican a una pantalla, listos para restaurar: {filtroCategoria: 'JUGUETES', mostrarConStock: true...}. */
+export function valoresParaPantalla(f: IFiltrosPorDefecto | null | undefined, pantalla: PantallaBuscar): Record<string, string | number | boolean> {
+  const salida: Record<string, string | number | boolean> = {};
+  Object.entries(f?.filtros ?? {}).forEach(([clave, d]) => {
+    if (d && d[pantalla] && d.valor !== null && d.valor !== undefined && d.valor !== '') salida[clave] = d.valor;
+  });
+  return salida;
+}
+
 export interface IHorarioRequest {
   horaApertura: string;
   horaCierre:   string;
@@ -131,6 +154,20 @@ export class NegocioService {
 
   actualizarUbicacion(data: IUbicacionRequest): Observable<any> {
     return this.http.put(`${this.url}/ubicacion`, data);
+  }
+
+  /** Lo lee cualquier sesión (el personal que abre tienda/buscar o productos/buscar). Sin nada guardado: `{ filtros: {} }`. */
+  getFiltrosPorDefecto(): Observable<IFiltrosPorDefecto> {
+    return this.http.get<any>(`${this.url}/filtros-por-defecto`).pipe(
+      map(r => ({ filtros: (r?.data ?? r)?.filtros ?? {} } as IFiltrosPorDefecto))
+    );
+  }
+
+  /** Solo admin. Reemplaza TODOS los filtros por defecto con lo que se manda (lo que falta se quita). */
+  actualizarFiltrosPorDefecto(data: IFiltrosPorDefecto): Observable<IFiltrosPorDefecto> {
+    return this.http.put<any>(`${this.url}/filtros-por-defecto`, data).pipe(
+      map(r => ({ filtros: (r?.data ?? r)?.filtros ?? {} } as IFiltrosPorDefecto))
+    );
   }
 
   actualizarUmbralStockBajo(data: IAlertaStockRequest): Observable<any> {

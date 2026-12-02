@@ -8,6 +8,10 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-02 — Filtros por defecto de tienda/buscar y productos/buscar
+**Dónde:** `admin/filtros-defecto` (pantalla nueva, ruta `admin/filtros-defecto`), `NegocioService.getFiltrosPorDefecto/actualizarFiltrosPorDefecto/valoresParaPantalla`, `variante/buscar` (`filtrosPorDefecto$`, `aplicarFiltrosPorDefecto`), `productos/producto/all`
+**Debe comprobar:** lista completa en `TESTS_PENDIENTES.md` del back (misma fecha): defaults solo sin filtros guardados, cliente/visitante sin cambios, opciones que ya no existen se ignoran, casillas Tienda/Productos por filtro, Guardar apagado hasta cargar.
+
 ### 2026-11-12 — Fletes: «Ver productos» de la card se desbordaba y «Piezas» no se entendía
 **Dónde:** `fletes/fletes.component.*` (`.fl-tabla-wrap--card`, `renglonesVisibles`, `filtroDetalle`, encabezado «Piezas del viaje» y su ayuda)
 **Debe comprobar:** en la card de un viaje con 150+ productos, «Ver productos» abre una tabla que NO se sale de la card, tiene su propio scroll (unos 20rem) con encabezado fijo y un buscador (con más de 8 productos) que filtra por nombre o código; al abrir otra card el buscador se limpia; a 400 px no hay scroll horizontal de la página. En Editar viaje la columna se llama «Piezas del viaje» y una nota explica que NO cambian el stock del producto. Comprobado en navegador con 186 productos; falta el uso real en QA.

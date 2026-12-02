@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable, of, Subject } from 'rxjs';
-import { catchError, debounceTime, shareReplay, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, map, shareReplay, takeUntil } from 'rxjs/operators';
 import { IScannerControls } from '@zxing/browser';
 import { iniciarEscanerConAutofoco } from '../../shared/barcode-scanner.util';
 import { AuthService } from 'src/app/auth/auth.service';
@@ -13,6 +13,7 @@ import { IPreciosArticulo, VarianteService } from '../service/variante.service';
 import { CompartirService } from 'src/app/shared/compartir.service';
 import { PromocionService } from 'src/app/promociones/service/promocion.service';
 import { FavoritoService } from 'src/app/favoritos/service/favorito.service';
+import { NegocioService, valoresParaPantalla } from 'src/app/negocio/negocio.service';
 import { PreferenciaFiltroService } from 'src/app/shared/preferencia-filtro.service';
 import { AceptaMsiService } from 'src/app/shared/acepta-msi.service';
 
@@ -70,10 +71,8 @@ export class BuscarComponent implements OnInit, OnDestroy {
   filtroTalla = '';
   filtroColor = '';
   filtroMarca = '';
-  /** Categoría (en mayúsculas). Vacío = todas. Por defecto JUGUETES (ver arrancarConFiltrosGuardados). */
+  /** Categoría (en mayúsculas). Vacío = todas. Los filtros por defecto configurados (Sistema → Filtros por defecto) aplican a todos (ver arrancarConFiltrosGuardados). */
   filtroCategoria = '';
-  /** La que se elige sola al entrar la primera vez: así los juguetes se ven primero. */
-  private static readonly CATEGORIA_POR_DEFECTO = 'JUGUETES';
   filtroPrecioMin: number | null = null;
   filtroPrecioMax: number | null = null;
 
@@ -140,7 +139,8 @@ export class BuscarComponent implements OnInit, OnDestroy {
     private readonly promoService: PromocionService,
     private readonly favoritoService: FavoritoService,
     private readonly preferenciaFiltro: PreferenciaFiltroService,
-    private readonly aceptaMsiService: AceptaMsiService
+    private readonly aceptaMsiService: AceptaMsiService,
+    private readonly negocioService: NegocioService
   ) {}
 
   /** Artículos cuya imagen no cargó: no se ofrece "Compartir imagen" (no hay nada que compartir). */
@@ -182,7 +182,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
 
     this.carritoVariante.carrito$.pipe(takeUntil(this.destroy$)).subscribe(d => { this.detalle = d; });
 
-    // Una sola petición a filtros-disponibles: la comparten el selector y el arranque (que espera las categorías para elegir JUGUETES).
+    // Una sola petición a filtros-disponibles: la comparten el selector y el arranque (que espera las categorías para validar los de por defecto).
     this.filtrosDisponibles$ = this.varianteService.filtrosDisponibles().pipe(catchError(() => of(null)), shareReplay(1));
     this.filtrosDisponibles$.pipe(takeUntil(this.destroy$)).subscribe(f => { this.filtrosDisponibles = f; });
 
@@ -253,22 +253,43 @@ export class BuscarComponent implements OnInit, OnDestroy {
    * como antes. Los filtros de admin solo se aplican si todavía tiene permiso de verlos.
    */
   private arrancarConFiltrosGuardados(): void {
-    // Se esperan las preferencias Y las categorías disponibles: JUGUETES solo se pone si existe y nadie eligió otra cosa antes.
+    // Se esperan las preferencias, las opciones disponibles Y los filtros por defecto configurados (Sistema → Filtros por defecto).
     forkJoin([
       this.preferenciaFiltro.obtener('tienda-buscar'),
-      this.filtrosDisponibles$ ?? this.varianteService.filtrosDisponibles().pipe(catchError(() => of(null)))
-    ]).pipe(takeUntil(this.destroy$)).subscribe(([f, disponibles]) => {
+      this.filtrosDisponibles$ ?? this.varianteService.filtrosDisponibles().pipe(catchError(() => of(null))),
+      this.filtrosPorDefecto$()
+    ]).pipe(takeUntil(this.destroy$)).subscribe(([f, disponibles, porDefecto]) => {
       if (disponibles) this.filtrosDisponibles = disponibles;
       if (f) {
         this.restaurarFiltros(f);
         if (!this.puedeVerAlgunFiltro) this.apagarFiltrosAdmin();
       }
-      // Solo cuenta una categoría guardada de verdad: «Todas» (vacía) no se recuerda y al recargar vuelve a JUGUETES (regla 2026-11-10).
-      const yaEligio = !!f?.['filtroCategoria'];
-      const hayJuguetes = !!disponibles?.categorias?.includes(BuscarComponent.CATEGORIA_POR_DEFECTO);
-      if (!yaEligio && hayJuguetes) this.filtroCategoria = BuscarComponent.CATEGORIA_POR_DEFECTO;
+      // Los de por defecto solo entran si la persona NO tiene filtros guardados de verdad (limpiar todo no se recuerda: al recargar vuelven los de por defecto).
+      const tieneGuardados = !!f && Object.values(f).some(v => !!v);
+      if (!tieneGuardados) this.aplicarFiltrosPorDefecto(porDefecto, disponibles);
       this.aplicarFiltros(1);
     });
+  }
+
+  /** Filtros por defecto configurados para esta pantalla. Si falla, sin ninguno. */
+  private filtrosPorDefecto$(): Observable<Record<string, string | number | boolean>> {
+    return this.negocioService.getFiltrosPorDefecto().pipe(
+      map(f => valoresParaPantalla(f, 'tienda')),
+      catchError(() => of({} as Record<string, string | number | boolean>)));
+  }
+
+  /** Pone los filtros por defecto. Talla, color, marca y categoría solo si esa opción existe hoy (una que se acabó se ignora). */
+  private aplicarFiltrosPorDefecto(v: Record<string, string | number | boolean>, d: IFiltrosDisponibles | null): void {
+    if (!Object.keys(v).length) return;
+    const existe = (valor: unknown, lista?: string[]) => typeof valor === 'string' && !!lista?.includes(valor);
+    this.restaurarFiltros({
+      ...v,
+      filtroTalla:     existe(v['filtroTalla'],     d?.tallas)     ? v['filtroTalla']     : '',
+      filtroColor:     existe(v['filtroColor'],     d?.colores)    ? v['filtroColor']     : '',
+      filtroMarca:     existe(v['filtroMarca'],     d?.marcas)     ? v['filtroMarca']     : '',
+      filtroCategoria: existe(v['filtroCategoria'], d?.categorias) ? v['filtroCategoria'] : ''
+    });
+    if (!this.puedeVerAlgunFiltro) this.apagarFiltrosAdmin();
   }
 
   ngOnDestroy(): void {
@@ -575,7 +596,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
       // término y página, y buscarPagina la reusaría tal cual.
       this.varianteService.invalidarCache();
       this.varianteService.setFiltrosCache(null);
-      // Regla del dueño (2026-11-10): «Todas» NO se recuerda entre recargas; sin otra categoría guardada, al recargar abre en JUGUETES.
+      // Regla del dueño (2026-11-10): «Todas» NO se recuerda entre recargas; al recargar abre con los filtros por defecto configurados.
       this.preferenciaFiltro.borrar('tienda-buscar');
       // terminoParaBackend y no el termino crudo: un termino de 1-2 letras no sale a buscar.
       this.buscarPagina(this.terminoParaBackend, pagina);

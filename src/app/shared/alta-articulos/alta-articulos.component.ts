@@ -164,7 +164,8 @@ export class AltaArticulosComponent implements OnInit {
       abierto,
       talla: '',
       presentacion: '',
-      stock: this.mismoStock,
+      // Con solo 1 libre, el artículo nace con stock 1: se guarda directo (hotfix 2026-11-03, reaplicado 2026-12-02).
+      stock: this.mismoStock ?? (this.libre === 1 ? 1 : null),
       cambia: { foto: false, descripcion: false, color: false, marca: false, contenidoNeto: false, categoria: false },
       color: '',
       marca: '',

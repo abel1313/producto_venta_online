@@ -1031,3 +1031,53 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 - Dos refrescos lentos no se apilan (un request en vuelo). Con la pestaña oculta no se pide nada.
 - Usuario sin permiso de Editar (no admin): ve el chat pero no los botones ni el cuadro de texto.
 - Abrir otra conversación mientras llega la respuesta de la anterior no mezcla los mensajes.
+
+
+
+---
+
+## Pruebas que solo estaban en `master` (campaña y fletes en producción, no llegaron a `dev`)
+
+### 2026-11-12 — Fletes: la pregunta «¿Actualizar también el viaje?» se cerraba sola
+**Dónde:** `productos/producto/add/add.component.ts` — después de guardar el producto, el aviso «¡Producto actualizado!» (y la pregunta de artículos) esperan a que se conteste la pregunta del viaje; antes la tapaban y te sacaban a Productos → Buscar.
+**Debe comprobar:** en Actualizar un producto que está en un viaje, cambiar «Transporte por pieza» → Usar este precio → Guardar: la pregunta se queda hasta que se responda; con «Sí» sale «Viaje actualizado» y luego «Producto actualizado»; con «No» sigue «Producto actualizado»; sin cambiar el transporte no pregunta nada; sin viaje el aviso de guardado sale igual que antes. Nuevo producto sin viaje: igual que antes.
+- [ ] Tienda → Buscar → 📷: la cámara abre en 1280×720, enfoca igual de rápido que el menú «Escáner» y al leer el código lo pone en el buscador y busca; la cámara se apaga sola.
+- [ ] iPhone / Safari (sin lector nativo): sigue funcionando con zxing (puede tardar más; ahora también pide 1280×720).
+- [ ] Enfoque: al abrir la cámara pide autoenfoque continuo; al TOCAR la imagen reenfoca al instante en ese punto y vuelve al continuo (Chrome Android). En iPhone no hay control: enfoca solo.
+### 2026-11-10 — Paquete de campaña para PRODUCCIÓN (hotfix/campana-prod-front, desde master)
+**Dónde:** `campanas/**` (+ `codigo-publico`), `precio-cantidad/**`, `variante/venta-directa/**`, `variante/venta-variante/*`, `pedidos/detalle-pedido/*`, `pedidos/mis-pedidos/*`, `pedidos/cobro/liquidar-apartado/*`, `pedidos/aviso-ir-pagando-campana.ts`, `shared/entrada-codigo-qr/**`, `shared/escaner-celular/*`, `escaner-celular/*`, `assets/escaner/escaner.html`, `shared/ticket.util.ts`, `shared/ticket-correo.util.ts`, `shared/version-nueva.util.ts`, `shared/calculadora-precio/*`, `variante/buscar/*`, `productos/producto/all/*`, `legal/privacidad/*`, `legal/terminos/*`, `navbar/*`, `app-routing.module.ts`.
+**Tipo:** e2e (Playwright contra producción con back simulado y después contra el back real) · unitario de componente/servicio (HttpTestingController)
+- [ ] Menú Catálogo: «🏷️ Grupos de precio por cantidad» y «🎁 Campañas» solo con la pantalla (`productos/grupos-precio`, `productos/campanas`; filas de submenu en la BD de producción). Sin la fila → `PantallaGuard` manda a Tienda.
+- [ ] Campañas: alta, buscadores, precios, reporte con «Ver QR» y «Eliminar datos», duplicar / activar / apagar con confirmación, aviso de fechas encimadas. `/codigo-campana/:uuid` dibuja el QR sin sesión.
+- [ ] Venta directa sin campaña vigente: igual que antes (sin bloque). Con campaña vigente: bloque «🎁 Campaña …» SIN marca de versión; ya pagado 800, meta 1,499, Contado con 1,600 en no-juguetes + juguetes → los juguetes bajan a precio de campaña; al quitar no-juguetes por debajo de la meta regresan a normal; Ir pagando → precio normal con aviso.
+- [ ] «No registrar y cobrar» → aviso «Se cobra a precio normal» y el request sin `campana`; el modal «Cliente sin registro» exige la casilla de privacidad, tiene scroll y botones fijos en 400 px.
+- [ ] Contado con correo: el `POST /v1/ventas/save` ya NO lleva `notificacion`; sale UN `POST /v1/pedidos/{pedidoId}/notificar` con el ticket de los `renglones` del back. Sin `pedidoId` en la respuesta → aviso «Reenvíalo desde Mis pedidos» (depende del back de producción).
+- [ ] Doble clic en «Cobrar» → una sola venta. Pestaña abierta desde ayer después de `fechaFin` → no manda campaña. Versión nueva publicada con el carrito vacío → recarga sola; con venta a medias → aviso y no recarga.
+- [ ] Carrito (venta-variante) y Venta directa: precio de grupo tachado; gana el más bajo entre normal, grupo y campaña.
+- [ ] Detalle del pedido: «🎁 Enviar código de campaña» (admin, `tieneCodigoDeCampana`), aviso de Ir pagando; Liquidar Apartado → «Cámbialo a Ir pagando» abre el detalle ya en el cambio; tickets con precio normal tachado (`precioNormal`/`conPrecioDeCampana`).
+- [ ] Escáner QR del celular (`/escaner-qr`, menú «🎁 Escáner QR» SIN versión): el UUID llega solo a «Código del cliente»; un código de barras sigue yendo al buscador; un UUID con solo el buscador abierto se descarta.
+- [ ] Tienda → Buscar: **visitante anónimo y cliente (ROLE_USUARIO) arrancan en «Todas»** y ven todo el catálogo; ven el selector Categoría. Personal con sesión arranca en JUGUETES (si existe); «Limpiar» deja «Todas»; al recargar vuelve a JUGUETES; otra categoría guardada (BOLSAS) se recuerda. **Hotfix 2026-11-10:** el texto y la categoría se COMBINAN (antes con 3+ letras la categoría se ignoraba y «bolsa» con JUGUETES mostraba las bolsas): con JUGUETES elegido y «bolsa» escrito no sale ninguna bolsa; si nada coincide, «sin resultados»; «Limpiar» deja Todas.
+- [ ] Productos → Buscar: el selector usa `GET /mis-productos/v1/productos/admin/categorias` y si falla `filtros-disponibles`; mismas reglas de JUGUETES/«Todas».
+- [ ] Privacidad y Términos: «10 de noviembre de 2026», fin 5 de enero de 2027 (incluido), regla «lo ya pagado + artículos de la compra actual que no son juguetes», Ir pagando a precio normal, Apartado↔Ir pagando, sin datos no hay precio especial, datos solo se borran si lo pide.
+- [ ] No hay «QR-4/QR-5/QR-6» ni «Versión:» en ninguna pantalla (`marca-version.ts` no existe en este paquete).
+**Depende del back de producción:** endpoints `/v1/campanas/**`, `/v1/grupos-precio-cantidad/**` y `/v1/precio-cantidad/calcular`, `admin/categorias`, `categoria` en `buscar-filtrado`/`admin/filtrar`, `renglones` y `pedidoId` en `/v1/ventas/save` de contado, `acepta=…,uuid` en el canal del escáner, `precioNormal`/`conPrecioDeCampana`/`tieneJuguetesConPrecioDeCampana`/`tieneCodigoDeCampana` en el detalle del pedido, filas de submenu `productos/campanas` y `productos/grupos-precio`.
+**Debe comprobar:** como administrador, buscar por nombre o código de barras un artículo recién creado, sin foto, con 1 de stock: aparece apagado con «Sin foto: agrégala para poder rifarlo» y no se puede elegir; uno deshabilitado dice «Deshabilitado: no se puede rifar»; uno con stock 0 dice «Sin stock: no hay pieza que entregar»; uno con stock, habilitado y con foto se elige como siempre. Un usuario que no es administrador sigue viendo solo los artículos que sí se pueden rifar.
+**Debe comprobar:** en Rifas → Rifa del mes y Rifas → Boletos, como administrador, buscar por nombre o código de barras un artículo sin foto, deshabilitado o sin stock: aparece apagado con su motivo y no se puede elegir; uno que sí se puede rifar se elige igual que antes. Un usuario que no es administrador sigue viendo solo los que se pueden rifar.
+
+## 2026-12-02 — Agregar artículos: con 1 libre, el artículo nace con stock 1
+**Dónde:** `shared/alta-articulos/alta-articulos.component.ts`, `nuevoFormulario()` (lo usa productos/agregar al guardar, productos/buscar y tienda).
+**Debe comprobar:**
+- [ ] Producto con stock 1 y 0 en artículos (libre = 1) → el artículo 1 trae Stock = 1 y «Guardar 1 artículo» queda habilitado sin escribir en «Mismo stock para todos» ni pulsar Aplicar.
+- [ ] Libre = 3, «¿Cuántos artículos?» = 1 → el stock del artículo viene vacío y Guardar deshabilitado hasta escribirlo.
+- [ ] Libre = 3 con «Mismo stock» = 2 + Aplicar → los artículos nuevos siguen naciendo con 2.
+- [ ] Libre = 0 → aviso «no queda stock libre», sin formularios.
+
+## 2026-12-02 — Los formularios se limpian después de guardar (productos/agregar, productos/update, tienda/update)
+**Dónde:** `productos/producto/add/add.component.ts` `resetForm()` (lo usan productos/agregar y productos/update); `productos/producto/update/update.component.ts` `ngOnDestroy()`; `variante/update-variante/update-variante.component.ts` `actualizar()` y `ngOnDestroy()`.
+**Causa:** `resetForm()` solo vaciaba los campos del formulario; la categoría (`palabraClaveSeleccionada`), el cálculo de precio pendiente y los viajes se quedaban. Al salir de las pantallas de edición, el producto/artículo editado seguía guardado en `ProductoService.productoUpdate` / `VarianteService.varianteUpdate`.
+**Debe comprobar:**
+- [ ] productos/agregar: guardar un producto con categoría «JUGUETES» y cerrar «Agregar artículos» → la caja de Categoría queda vacía y el siguiente producto se guarda sin categoría (`palabraClaveId: null`).
+- [ ] productos/agregar: usar la calculadora de precio, guardar, y luego guardar otro producto sin calcular → no se manda el cálculo del primero.
+- [ ] productos/update: cambiar solo la categoría y guardar → regresa a productos/buscar; volver a entrar a otro producto no muestra datos ni categoría del anterior.
+- [ ] productos/update: salir con «Volver» sin guardar y entrar directo a la URL → redirige a productos/buscar (el servicio ya no guarda el producto anterior).
+- [ ] tienda/update: cambiar la categoría de un artículo y guardar → vuelve a tienda/buscar; abrir otro artículo no trae la categoría ni las fotos del anterior; con «Volver» tampoco queda el artículo guardado en el servicio.

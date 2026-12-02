@@ -410,6 +410,8 @@ export class UpdateVarianteComponent implements OnInit, OnDestroy {
     this.cerrarCamara();
     this.destroy$.next();
     this.destroy$.complete();
+    // Al salir (guardó o dio Volver) se suelta el artículo que se editaba: no se queda guardado en el servicio.
+    this.varianteService.clearVarianteUpdate();
   }
 
   private mostrarEnCanvas(src: string): void {
@@ -623,6 +625,8 @@ export class UpdateVarianteComponent implements OnInit, OnDestroy {
         this.varianteService.invalidarCache();
         this.varianteService.clearVarianteUpdate();
         this.guardando = false;
+        this.palabraClaveSeleccionada = null;
+        this.imagenesCargadas = [];
         const terminar = (fallo: boolean) => Swal.fire(fallo
           ? { icon: 'warning', title: 'El artículo se actualizó, pero…',
               text: 'No se pudo guardar la casilla de meses sin intereses. Vuelve a abrir el artículo para marcarla.' }

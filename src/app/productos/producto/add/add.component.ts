@@ -577,6 +577,13 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
   private resetForm(): void {
     this.formProductos.reset({ sinCodigoBarra: false, actualizarStock: 0, eliminarStock: 0, aceptaMsi: false });
     this.imagenesCargadas = [];
+    // Lo que no es un campo del formulario también se limpia: antes la categoría (y el cálculo de precio
+    // pendiente) se quedaban y el siguiente producto nacía con la categoría del anterior.
+    this.palabraClaveSeleccionada = null;
+    this.calculoPendiente = null;
+    this.viajePendiente = null;
+    this.viajesProducto = [];
+    this.codigoBarrasOriginal = null;
     const canvas = this.canvasRef?.nativeElement;
     if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
   }

@@ -219,6 +219,8 @@ export class UpdateComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    // Al salir se suelta el producto (ya sin suscripción, para no redirigir): antes se quedaba el anterior guardado en el servicio.
+    this.serviceProducto.productoUpdate.next(null);
     this.objectUrls.forEach(url => URL.revokeObjectURL(url));
   }
 }

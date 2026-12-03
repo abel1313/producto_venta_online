@@ -8,6 +8,10 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-03 — Filtros por defecto: lo guardado manda, el por defecto llena lo vacío
+**Dónde:** `NegocioService.mezclarConPorDefecto`, `variante/buscar` (`arrancarConFiltrosGuardados`, `validarPorDefecto`), `productos/producto/all` (`ngOnInit`, rama sin memoria)
+**Debe comprobar:** (1) admin SIN nada guardado + categoría por defecto marcada en Tienda y Productos → las dos pantallas abren con esa categoría. (2) admin CON casillas guardadas (ej. «Con stock») y sin categoría guardada → conserva sus casillas y le entra la categoría por defecto. (3) admin con categoría guardada distinta → gana la suya. (4) casillas por defecto (Con stock…) solo entran si el admin no tiene ninguna casilla marcada. (5) cliente/visitante en Tienda: ve la categoría/talla/color/marca/precio por defecto, NUNCA se le marcan casillas del panel. (6) categoría por defecto que ya no existe en la lista → se ignora (en Tienda cuenta solo la de artículos a la venta; si no cargan las opciones, se confía en el valor). (7) `mezclarConPorDefecto(null, {})` → `{}`; `({mostrarConStock:false}, {mostrarConStock:true})` → true; `({mostrarSinStock:true}, {mostrarConStock:true})` → conserva `mostrarConStock` sin cambiar.
+
 ### 2026-12-02 — Filtros por defecto de tienda/buscar y productos/buscar
 **Dónde:** `admin/filtros-defecto` (pantalla nueva, ruta `admin/filtros-defecto`), `NegocioService.getFiltrosPorDefecto/actualizarFiltrosPorDefecto/valoresParaPantalla`, `variante/buscar` (`filtrosPorDefecto$`, `aplicarFiltrosPorDefecto`), `productos/producto/all`
 **Debe comprobar:** lista completa en `TESTS_PENDIENTES.md` del back (misma fecha): defaults solo sin filtros guardados, cliente/visitante sin cambios, opciones que ya no existen se ignoran, casillas Tienda/Productos por filtro, Guardar apagado hasta cargar.

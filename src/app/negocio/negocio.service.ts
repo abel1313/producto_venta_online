@@ -73,6 +73,24 @@ export function valoresParaPantalla(f: IFiltrosPorDefecto | null | undefined, pa
   return salida;
 }
 
+/**
+ * Mezcla lo que la persona ya tiene guardado con los filtros por defecto: LO GUARDADO MANDA y el por defecto solo llena lo vacío.
+ * - Filtros de valor (categoría, talla, color, marca, precios): entra el por defecto si el guardado está vacío.
+ * - Casillas `mostrar*`: las de por defecto entran solo si no hay NINGUNA casilla marcada (una casilla apagada no se distingue de "no elegida").
+ */
+export function mezclarConPorDefecto(guardado: Record<string, any> | null | undefined, porDefecto: Record<string, string | number | boolean>): Record<string, any> {
+  const salida: Record<string, any> = { ...(guardado ?? {}) };
+  const hayCasillaGuardada = Object.keys(salida).some(k => k.startsWith('mostrar') && !!salida[k]);
+  Object.entries(porDefecto).forEach(([clave, valor]) => {
+    if (clave.startsWith('mostrar')) {
+      if (!hayCasillaGuardada) salida[clave] = valor;
+    } else if (salida[clave] === undefined || salida[clave] === null || salida[clave] === '') {
+      salida[clave] = valor;
+    }
+  });
+  return salida;
+}
+
 export interface IHorarioRequest {
   horaApertura: string;
   horaCierre:   string;

@@ -17,7 +17,7 @@ import { ModeloParaArticulos } from 'src/app/shared/alta-articulos/alta-articulo
 import { ProductoService } from '../../service/producto.service';
 import { IProductoDTO, IProductoPaginable } from '../models';
 import { CompartirService } from 'src/app/shared/compartir.service';
-import { NegocioService, valoresParaPantalla } from 'src/app/negocio/negocio.service';
+import { NegocioService, mezclarConPorDefecto, valoresParaPantalla } from 'src/app/negocio/negocio.service';
 import { PreferenciaFiltroService } from 'src/app/shared/preferencia-filtro.service';
 import { escaparHtml } from 'src/app/shared/escapar-html.util';
 @Component({
@@ -485,14 +485,9 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
           catchError(() => of({} as Record<string, string | number | boolean>)))
       ]).pipe(takeUntil(this.destroy$)).subscribe(([f, categorias, porDefecto]) => {
         this.categorias = categorias;
-        if (f) this.restaurarFiltros(f);
-        // Los de por defecto solo entran si la persona NO tiene filtros guardados de verdad (limpiar todo no se recuerda: al recargar vuelven).
-        const tieneGuardados = !!f && Object.values(f).some(v => !!v);
-        if (!tieneGuardados && Object.keys(porDefecto).length) {
-          // La categoría solo si existe hoy en la lista.
-          const cat = this.categorias.includes(porDefecto['filtroCategoria'] as string) ? porDefecto['filtroCategoria'] : '';
-          this.restaurarFiltros({ ...porDefecto, filtroCategoria: cat });
-        }
+        // Lo guardado manda; el por defecto solo llena lo vacío. La categoría solo si existe hoy en la lista.
+        if (!this.categorias.includes(porDefecto['filtroCategoria'] as string)) delete porDefecto['filtroCategoria'];
+        this.restaurarFiltros(mezclarConPorDefecto(f, porDefecto));
         if (this.hayFiltrosAdminActivos) this.aplicarFiltrosAdmin(1);
         else this.getData(1);
       });

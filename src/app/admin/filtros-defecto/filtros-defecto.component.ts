@@ -114,6 +114,11 @@ export class FiltrosDefectoComponent implements OnInit {
     this.negocio.actualizarFiltrosPorDefecto({ filtros }).subscribe({
       next: () => {
         this.guardando = false;
+        // Las dos pantallas recuerdan en memoria lo último que mostraron (sin la categoría nueva): se olvida para que al abrirlas entren los nuevos.
+        this.variantes.setFiltrosCache(null);
+        this.variantes.invalidarCache();
+        this.productos.setProdFiltrosCache(null);
+        this.productos.invalidarProdCache();
         Swal.fire({ icon: 'success', title: '¡Filtros por defecto guardados!', text: 'Se aplican la próxima vez que se abra cada pantalla.', timer: 2000, showConfirmButton: false });
       },
       error: (err) => {

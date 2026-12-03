@@ -17,7 +17,7 @@ import { ModeloParaArticulos } from 'src/app/shared/alta-articulos/alta-articulo
 import { ProductoService } from '../../service/producto.service';
 import { IProductoDTO, IProductoPaginable } from '../models';
 import { CompartirService } from 'src/app/shared/compartir.service';
-import { NegocioService, mezclarConPorDefecto, valoresParaPantalla } from 'src/app/negocio/negocio.service';
+import { NegocioService, mezclarConPorDefecto, opcionDeLista, valoresParaPantalla } from 'src/app/negocio/negocio.service';
 import { PreferenciaFiltroService } from 'src/app/shared/preferencia-filtro.service';
 import { escaparHtml } from 'src/app/shared/escapar-html.util';
 @Component({
@@ -486,7 +486,8 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
       ]).pipe(takeUntil(this.destroy$)).subscribe(([f, categorias, porDefecto]) => {
         this.categorias = categorias;
         // Lo guardado manda; el por defecto solo llena lo vacío. La categoría solo si existe hoy en la lista.
-        if (!this.categorias.includes(porDefecto['filtroCategoria'] as string)) delete porDefecto['filtroCategoria'];
+        const cat = opcionDeLista(porDefecto['filtroCategoria'], this.categorias);
+        if (cat === undefined) delete porDefecto['filtroCategoria']; else porDefecto['filtroCategoria'] = cat;
         this.restaurarFiltros(mezclarConPorDefecto(f, porDefecto));
         if (this.hayFiltrosAdminActivos) this.aplicarFiltrosAdmin(1);
         else this.getData(1);

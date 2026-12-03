@@ -13,7 +13,7 @@ import { IPreciosArticulo, VarianteService } from '../service/variante.service';
 import { CompartirService } from 'src/app/shared/compartir.service';
 import { PromocionService } from 'src/app/promociones/service/promocion.service';
 import { FavoritoService } from 'src/app/favoritos/service/favorito.service';
-import { NegocioService, mezclarConPorDefecto, valoresParaPantalla } from 'src/app/negocio/negocio.service';
+import { NegocioService, mezclarConPorDefecto, opcionDeLista, valoresParaPantalla } from 'src/app/negocio/negocio.service';
 import { PreferenciaFiltroService } from 'src/app/shared/preferencia-filtro.service';
 import { AceptaMsiService } from 'src/app/shared/acepta-msi.service';
 
@@ -277,12 +277,14 @@ export class BuscarComponent implements OnInit, OnDestroy {
 
   /** Talla, color, marca y categoría solo si esa opción existe hoy (una que se acabó se ignora). Si no se pudo leer la lista, se confía en el valor. */
   private validarPorDefecto(v: Record<string, string | number | boolean>, d: IFiltrosDisponibles | null): Record<string, string | number | boolean> {
-    const ok = (valor: unknown, lista?: string[]) => !d || (typeof valor === 'string' && !!lista?.includes(valor));
     const salida = { ...v };
-    if (!ok(v['filtroTalla'],     d?.tallas))     delete salida['filtroTalla'];
-    if (!ok(v['filtroColor'],     d?.colores))    delete salida['filtroColor'];
-    if (!ok(v['filtroMarca'],     d?.marcas))     delete salida['filtroMarca'];
-    if (!ok(v['filtroCategoria'], d?.categorias)) delete salida['filtroCategoria'];
+    // Con la ortografía de la lista (ej. «Juguetes»), no la del guardado (MAYÚSCULAS). Sin lista (no cargó) se confía en el valor.
+    const poner = (clave: string, lista?: string[]) => {
+      if (!d || v[clave] === undefined) return;
+      const op = opcionDeLista(v[clave], lista);
+      if (op === undefined) delete salida[clave]; else salida[clave] = op;
+    };
+    poner('filtroTalla', d?.tallas); poner('filtroColor', d?.colores); poner('filtroMarca', d?.marcas); poner('filtroCategoria', d?.categorias);
     return salida;
   }
 

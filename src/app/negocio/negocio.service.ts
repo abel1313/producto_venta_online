@@ -73,6 +73,13 @@ export function valoresParaPantalla(f: IFiltrosPorDefecto | null | undefined, pa
   return salida;
 }
 
+/** La opción de la lista que coincide con el valor sin importar mayúsculas (el back guarda los por defecto en MAYÚSCULAS, las listas pueden traer «Juguetes»). Devuelve la de la lista, o undefined. */
+export function opcionDeLista(valor: unknown, lista?: string[] | null): string | undefined {
+  if (typeof valor !== 'string' || !lista) return undefined;
+  const v = valor.trim().toUpperCase();
+  return lista.find(o => typeof o === 'string' && o.trim().toUpperCase() === v);
+}
+
 /**
  * Mezcla lo que la persona ya tiene guardado con los filtros por defecto: LO GUARDADO MANDA y el por defecto solo llena lo vacío.
  * - Filtros de valor (categoría, talla, color, marca, precios): entra el por defecto si el guardado está vacío.

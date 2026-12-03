@@ -8,6 +8,10 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-03 — Filtros por defecto: guardar limpia la memoria de Tienda/Productos
+**Dónde:** `admin/filtros-defecto` (`guardar`, rama `next`)
+**Debe comprobar:** abrir Tienda → Buscar y Productos → Buscar (sin categoría), ir a Filtros por defecto, marcar categoría en las dos y Guardar, volver a las dos SIN recargar → las dos abren con esa categoría. Quitarla y guardar → abren sin categoría.
+
 ### 2026-12-03 — Filtros por defecto: la categoría no coincidía por mayúsculas
 **Dónde:** `NegocioService.opcionDeLista`, `variante/buscar.validarPorDefecto`, `productos/producto/all` (`ngOnInit`)
 **Debe comprobar:** el back guarda `JUGUETES`; si la lista de Tienda trae «Juguetes» la categoría del por defecto se pone igual (con la ortografía de la lista). `opcionDeLista('JUGUETES',['Juguetes'])` → `'Juguetes'`; `('X',['Juguetes'])` → undefined; `(null, [...])` → undefined.

@@ -41,11 +41,9 @@ export class CampanasComponent implements OnInit, OnDestroy {
   private readonly buscador$ = new Subject<string>();
   /** Cada carga del catálogo pasa por aquí: switchMap descarta la respuesta vieja si llega después de una más nueva (escribir rápido, cambiar de página). */
   private readonly pedirCatalogo$ = new Subject<{ pagina: number; filtro: string; categoria: string }>();
-  /** Valor del selector de categoría para «Otros» = productos SIN categoría. */
-  readonly OTROS = '__OTROS__';
   /** Categorías para elegir los juguetes (solo JUGUETES, o todas). Se cargan una vez; si falla, el selector no se muestra y se ve todo el catálogo. */
   categorias: string[] = [];
-  /** Categoría del catálogo: «JUGUETES» de entrada (si existe); '' = todas. */
+  /** Categoría del catálogo; '' = ninguna elegida todavía (el catálogo se ve vacío). */
   categoria = '';
   /** El texto con el que se pidió la última página del catálogo (para no repetir la misma búsqueda). */
   private filtroPedido = '';
@@ -66,7 +64,7 @@ export class CampanasComponent implements OnInit, OnDestroy {
     this.pedirCatalogo$.pipe(
       switchMap(({ pagina, filtro, categoria }) =>
         // adminFiltrar: nombre o código de barras + categoría; sin más filtros trae también los productos sin stock o deshabilitados (un juguete puede estar agotado hoy y entrar a la campaña).
-        this.productos.adminFiltrar({ nombreOCodigo: filtro || undefined, categoria: categoria && categoria !== this.OTROS ? categoria : undefined, sinCategoria: categoria === this.OTROS ? true : undefined }, pagina, this.porPagina).pipe(
+        this.productos.adminFiltrar({ nombreOCodigo: filtro || undefined, categoria, stockPrimero: true }, pagina, this.porPagina).pipe(
           map(r => ({ pagina, r, error: null as HttpErrorResponse | null })),
           catchError((e: HttpErrorResponse) => of({ pagina, r: null, error: e })))),
       takeUntil(this.destroy$)
@@ -82,16 +80,14 @@ export class CampanasComponent implements OnInit, OnDestroy {
       }
       this.catalogo = (r?.t ?? []).map(p => ({
         id: p.idProducto, nombre: p.nombre, codigoBarras: p.codigoBarras ?? null, precioVenta: p.precioVenta, precioRebaja: +(p.precioRebaja ?? 0),
-        stock: p.stock, categoria: p.palabraClave?.nombre ?? (this.categoria && this.categoria !== this.OTROS ? this.categoria : null)
+        stock: p.stock, categoria: p.palabraClave?.nombre ?? this.categoria
       }));
       this.pagina = r?.pagina ?? pagina;
       this.totalPaginas = Math.max(1, r?.totalPaginas ?? 1);
       this.totalRegistros = r?.totalRegistros ?? this.catalogo.length;
     });
-    this.productos.categoriasAdmin().pipe(catchError(() => of([] as string[])), takeUntil(this.destroy$)).subscribe(cs => {
-      this.categorias = cs;
-      if (cs.includes('JUGUETES')) this.categoria = 'JUGUETES';
-    });
+    // El catálogo arranca VACÍO: no se elige ninguna categoría sola; se ve lo de la categoría que se elija.
+    this.productos.categoriasAdmin().pipe(catchError(() => of([] as string[])), takeUntil(this.destroy$)).subscribe(cs => this.categorias = cs);
   }
 
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
@@ -431,13 +427,24 @@ export class CampanasComponent implements OnInit, OnDestroy {
     this.avisoImportar = null;
     this.viajeElegido = '';
     this.filtro = '';
+    this.categoria = '';
+    this.viajeEnCatalogo = null;
+    this.vaciarCatalogo();
+  }
+
+  private vaciarCatalogo(): void {
     this.catalogo = [];
-    this.cargarCatalogo(1);
+    this.pagina = 1;
+    this.totalPaginas = 1;
+    this.totalRegistros = 0;
+    this.cargandoCatalogo = false;
+    this.errorCatalogo = null;
   }
 
   /** Cambió la categoría del catálogo: vuelve a la página 1 con ese filtro. */
   alCambiarCategoria(c: string): void {
     this.categoria = c;
+    this.viajeEnCatalogo = null;
     this.cargarCatalogo(1);
   }
 
@@ -447,6 +454,10 @@ export class CampanasComponent implements OnInit, OnDestroy {
   }
 
   cargarCatalogo(pagina: number): void {
+    // Escribir o elegir categoría saca el catálogo del modo «viaje». Sin categoría no se muestra nada.
+    this.viajeEnCatalogo = null;
+    this.filtroPedido = this.filtro.trim();
+    if (!this.categoria) { this.vaciarCatalogo(); return; }
     this.cargandoCatalogo = true;
     this.errorCatalogo = null;
     this.filtroPedido = this.filtro.trim();
@@ -454,7 +465,9 @@ export class CampanasComponent implements OnInit, OnDestroy {
   }
 
   irAPagina(p: number): void {
-    if (p >= 1 && p <= this.totalPaginas && p !== this.pagina) this.cargarCatalogo(p);
+    if (p < 1 || p > this.totalPaginas || p === this.pagina) return;
+    if (this.viajeEnCatalogo) { this.pagina = p; this.mostrarPaginaViaje(); return; }
+    this.cargarCatalogo(p);
   }
 
   estaAgregado(p: IProductoCatalogo): boolean {
@@ -464,7 +477,8 @@ export class CampanasComponent implements OnInit, OnDestroy {
   /** El precio de campaña empieza igual al normal; el administrador lo baja uno por uno. */
   agregarProducto(p: IProductoCatalogo): void {
     const c = this.edicion;
-    if (!c || this.estaAgregado(p)) return;
+    // Un juguete agotado no se agrega: al final no hay stock que vender.
+    if (!c || this.estaAgregado(p) || p.stock <= 0) return;
     // Llega con el precio de DESCUENTO que ya tiene el producto (su «Precio con descuento»); si no tiene, el de su campaña más reciente; si tampoco,
     // el precio de venta. Sin ninguno llega vacío (no en 0): así se ve que falta ponerlo. Siempre se puede cambiar.
     const previo = this.precioPrevio(p.id);
@@ -504,40 +518,48 @@ export class CampanasComponent implements OnInit, OnDestroy {
     this.fletes.listar().pipe(catchError(() => of([] as IViaje[])), takeUntil(this.destroy$)).subscribe(v => this.viajes = v.filter(x => x.productos?.length));
   }
 
+  /** Los juguetes del viaje que se está viendo en el catálogo (null = el catálogo muestra una categoría). */
+  viajeEnCatalogo: IProductoCatalogo[] | null = null;
+
+  private mostrarPaginaViaje(): void {
+    const todos = this.viajeEnCatalogo ?? [];
+    this.totalRegistros = todos.length;
+    this.totalPaginas = Math.max(1, Math.ceil(todos.length / this.porPagina));
+    this.pagina = Math.min(Math.max(1, this.pagina), this.totalPaginas);
+    this.catalogo = todos.slice((this.pagina - 1) * this.porPagina, this.pagina * this.porPagina);
+  }
+
   /**
-   * Mete a la campaña todos los productos del viaje elegido que todavía no están (nunca duplica). Cada uno llega con el mismo precio que
-   * recibiría si se agregara a mano desde el catálogo, y después se puede quitar o cambiar uno por uno.
+   * Trae al CATÁLOGO (no a la campaña) los juguetes del viaje elegido, con los de stock primero y los agotados al final. De ahí se agregan
+   * uno por uno (o los de la página) a la campaña. Del viaje solo entran los de categoría JUGUETES.
    */
   importarViaje(): void {
-    const c = this.edicion;
     const v = this.viajes.find(x => x.id === this.viajeElegido);
-    if (!c || !v || this.importando) return;
-    this.importando = true; this.avisoImportar = null;
-    const yaEstaban = v.productos.filter(p => c.productos.some(x => x.productoId === p.productoId)).length;
-    const faltan = v.productos.filter(p => !c.productos.some(x => x.productoId === p.productoId));
-    if (!faltan.length) { this.importando = false; this.avisoImportar = `Los ${yaEstaban} producto(s) de «${v.nombre}» ya estaban en la campaña.`; return; }
-    // Se trae el precio de venta y de descuento de cada producto (el viaje solo guarda costo y flete), de 4 en 4.
-    from(faltan).pipe(
-      mergeMap(fp => this.productos.adminFiltrar({ nombreOCodigo: (fp.codigoBarras || fp.nombre || '').trim() || undefined }, 1, 10).pipe(
-        map(r => ({ fp, hallado: (r?.t ?? []).find((x: any) => x.idProducto === fp.productoId) })),
-        catchError(() => of({ fp, hallado: undefined }))), 4),
+    if (!this.edicion || !v || this.importando) return;
+    this.importando = true; this.avisoImportar = null; this.errorCatalogo = null;
+    this.categoria = ''; this.filtro = ''; this.filtroPedido = '';
+    this.vaciarCatalogo();
+    // El viaje solo guarda costo y flete: precio, stock y categoría de cada producto se piden aparte, de 4 en 4.
+    from(v.productos).pipe(
+      mergeMap(fp => this.productos.adminFiltrar({ nombreOCodigo: (fp.codigoBarras || fp.nombre || '').trim() || undefined, categoria: 'JUGUETES' }, 1, 10).pipe(
+        map(r => (r?.t ?? []).find((x: any) => x.idProducto === fp.productoId)),
+        catchError(() => of(undefined))), 4),
       toArray(),
       takeUntil(this.destroy$)
     ).subscribe(res => {
-      let agregados = 0; let sinDatos = 0;
-      for (const { fp, hallado } of res) {
-        if (!this.edicion || this.edicion.productos.some(x => x.productoId === fp.productoId)) continue;
-        if (!hallado) { sinDatos++; continue; }
-        this.agregarProducto({
-          id: hallado.idProducto, nombre: hallado.nombre, codigoBarras: hallado.codigoBarras ?? null, precioVenta: hallado.precioVenta,
-          precioRebaja: +(hallado.precioRebaja ?? 0), stock: hallado.stock, categoria: hallado.palabraClave?.nombre ?? null
-        });
-        agregados++;
-      }
+      const juguetes: IProductoCatalogo[] = res.filter((h: any) => !!h).map((h: any) => ({
+        id: h.idProducto, nombre: h.nombre, codigoBarras: h.codigoBarras ?? null, precioVenta: h.precioVenta,
+        precioRebaja: +(h.precioRebaja ?? 0), stock: h.stock, categoria: h.palabraClave?.nombre ?? 'JUGUETES'
+      }));
+      juguetes.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
       this.importando = false;
-      this.avisoImportar = `Se agregaron ${agregados} producto(s) de «${v.nombre}»`
-        + (yaEstaban ? ` y se saltaron ${yaEstaban} que ya estaban` : '')
-        + (sinDatos ? `; ${sinDatos} no se pudieron traer (agrégalos a mano)` : '') + '. Puedes quitar o agregar los que quieras.';
+      if (!juguetes.length) { this.avisoImportar = `«${v.nombre}» no tiene juguetes.`; return; }
+      this.viajeEnCatalogo = juguetes;
+      this.pagina = 1;
+      this.mostrarPaginaViaje();
+      const noJuguetes = v.productos.length - juguetes.length;
+      this.avisoImportar = `Del viaje «${v.nombre}»: ${juguetes.length} juguete(s) en el catálogo para agregar a la campaña`
+        + (noJuguetes ? ` (${noJuguetes} producto(s) del viaje no son juguetes y no se muestran)` : '') + '.';
     });
   }
 
@@ -545,7 +567,7 @@ export class CampanasComponent implements OnInit, OnDestroy {
     this.catalogo.forEach(p => this.agregarProducto(p));
   }
 
-  get faltanDeLaPagina(): number { return this.catalogo.filter(p => !this.estaAgregado(p)).length; }
+  get faltanDeLaPagina(): number { return this.catalogo.filter(p => !this.estaAgregado(p) && p.stock > 0).length; }
 
   porIdDeCatalogo(_: number, p: IProductoCatalogo): number { return p.id; }
 

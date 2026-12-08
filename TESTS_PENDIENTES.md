@@ -1045,3 +1045,14 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 **Depende del back de producción:** endpoints `/v1/campanas/**`, `/v1/grupos-precio-cantidad/**` y `/v1/precio-cantidad/calcular`, `admin/categorias`, `categoria` en `buscar-filtrado`/`admin/filtrar`, `renglones` y `pedidoId` en `/v1/ventas/save` de contado, `acepta=…,uuid` en el canal del escáner, `precioNormal`/`conPrecioDeCampana`/`tieneJuguetesConPrecioDeCampana`/`tieneCodigoDeCampana` en el detalle del pedido, filas de submenu `productos/campanas` y `productos/grupos-precio`.
 **Debe comprobar:** como administrador, buscar por nombre o código de barras un artículo recién creado, sin foto, con 1 de stock: aparece apagado con «Sin foto: agrégala para poder rifarlo» y no se puede elegir; uno deshabilitado dice «Deshabilitado: no se puede rifar»; uno con stock 0 dice «Sin stock: no hay pieza que entregar»; uno con stock, habilitado y con foto se elige como siempre. Un usuario que no es administrador sigue viendo solo los artículos que sí se pueden rifar.
 **Debe comprobar:** en Rifas → Rifa del mes y Rifas → Boletos, como administrador, buscar por nombre o código de barras un artículo sin foto, deshabilitado o sin stock: aparece apagado con su motivo y no se puede elegir; uno que sí se puede rifar se elige igual que antes. Un usuario que no es administrador sigue viendo solo los que se pueden rifar.
+
+## 2026-12-08 — Campañas: catálogo vacío al inicio, importar al catálogo, agotados bloqueados, scroll
+**Dónde vive:** `campanas/campanas.component.*` (front) · `GET /v1/productos/admin/filtrar?stockPrimero=true` (`ProductosServiceImpl.filtrarProductosAdmin`, `IProductosRepository.buscarProductosAdminOrdenado`, back).
+**Debe comprobar:**
+- [ ] «Nueva campaña»: la lista de juguetes de la campaña y el catálogo salen vacíos; el catálogo dice «Elige una categoría…». Sin categoría elegida, escribir en el buscador no trae nada.
+- [ ] Elegir JUGUETES → solo juguetes, con los de stock > 0 primero y los agotados al final (en todas las páginas). El selector ya no tiene «Todas» ni «Otros».
+- [ ] Agotado en el catálogo: dice «Agotado: no se puede agregar», sin botón; «Agregar los N de esta página» no lo cuenta ni lo agrega.
+- [ ] En la campaña, un juguete agotado ya guardado tiene el «Precio de campaña» deshabilitado (el ✕ para quitarlo sigue).
+- [ ] «Importar» un viaje: llena el CATÁLOGO (no la campaña) solo con los juguetes del viaje, stock primero, paginado de 12; viaje sin juguetes → «no tiene juguetes»; los no juguetes del viaje se avisan en el texto. Cambiar la categoría o escribir en el buscador sale del modo viaje.
+- [ ] Ambas listas (campaña y catálogo) con scroll propio y las páginas «Anterior/Siguiente» siguen funcionando.
+- [ ] Back: `admin/filtrar` sin `stockPrimero` conserva el orden de siempre (otras pantallas); con `stockPrimero=true` y texto, la relevancia sigue dentro de cada grupo (con stock / agotados).

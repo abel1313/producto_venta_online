@@ -1100,3 +1100,13 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 ## 2026-12-08 — Mis pedidos: el panel de filtros siempre arranca cerrado
 **Dónde vive:** `MisPedidosComponent.filtrosAbiertos` / `alternarFiltros()` (`pedidos/mis-pedidos`). Ya no se guarda `mis-pedidos:filtros-abiertos` en localStorage.
 **Debe comprobar:** (admin) entrar a `/pedidos/mis-pedidos` → panel cerrado aunque antes se haya dejado abierto; con 2 filtros activos el botón dice «2 activos»; tocar «⚙️ Filtros» abre y cerrar lo esconde; recargar → vuelve cerrado y el contador se conserva si los filtros siguen activos.
+## 2026-12-08 — Campañas: catálogo vacío al inicio, importar al catálogo, agotados bloqueados, scroll
+**Dónde vive:** `campanas/campanas.component.*` (front) · `GET /v1/productos/admin/filtrar?stockPrimero=true` (`ProductosServiceImpl.filtrarProductosAdmin`, `IProductosRepository.buscarProductosAdminOrdenado`, back).
+**Debe comprobar:**
+- [ ] «Nueva campaña»: la lista de juguetes de la campaña y el catálogo salen vacíos; el catálogo dice «Elige una categoría…». Sin categoría elegida, escribir en el buscador no trae nada.
+- [ ] Elegir JUGUETES → solo juguetes, con los de stock > 0 primero y los agotados al final (en todas las páginas). El selector ya no tiene «Todas» ni «Otros».
+- [ ] Agotado en el catálogo: dice «Agotado: no se puede agregar», sin botón; «Agregar los N de esta página» no lo cuenta ni lo agrega.
+- [ ] En la campaña, un juguete agotado ya guardado tiene el «Precio de campaña» deshabilitado (el ✕ para quitarlo sigue).
+- [ ] «Importar» un viaje: llena el CATÁLOGO (no la campaña) solo con los juguetes del viaje, stock primero, paginado de 12; viaje sin juguetes → «no tiene juguetes»; los no juguetes del viaje se avisan en el texto. Cambiar la categoría o escribir en el buscador sale del modo viaje.
+- [ ] Ambas listas (campaña y catálogo) con scroll propio y las páginas «Anterior/Siguiente» siguen funcionando.
+- [ ] Back: `admin/filtrar` sin `stockPrimero` conserva el orden de siempre (otras pantallas); con `stockPrimero=true` y texto, la relevancia sigue dentro de cada grupo (con stock / agotados).

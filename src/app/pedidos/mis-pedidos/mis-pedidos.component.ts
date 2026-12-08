@@ -135,16 +135,12 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   /** "Escribe al menos 3 letras…": el texto corto no sale al back (regla de buscadores). */
   avisoBusqueda: string | null = null;
 
-  /** Los filtros ocupan media pantalla en celular: arrancan cerrados y cada navegador recuerda. */
-  filtrosAbiertos = MisPedidosComponent.leerFiltrosAbiertos();
-
-  private static leerFiltrosAbiertos(): boolean {
-    try { return localStorage.getItem('mis-pedidos:filtros-abiertos') === '1'; } catch { return false; }
-  }
+  /** Los filtros ocupan media pantalla: siempre arrancan cerrados al entrar (el botón sigue
+   *  mostrando cuántos filtros hay activos). */
+  filtrosAbiertos = false;
 
   alternarFiltros(): void {
     this.filtrosAbiertos = !this.filtrosAbiertos;
-    try { localStorage.setItem('mis-pedidos:filtros-abiertos', this.filtrosAbiertos ? '1' : '0'); } catch { /* sin almacenamiento */ }
   }
 
   /** Cada opción del panel pide su acción de Gestión de roles (Mis pedidos → Filtros). */

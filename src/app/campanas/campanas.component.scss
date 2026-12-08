@@ -81,7 +81,14 @@
 // (que puede tener cientos). Así no hay que bajar toda la lista para buscar un juguete por nombre o código de barras.
 @media (max-width: 900px) { .cp-columnas { grid-template-columns: minmax(0, 1fr); > .cp-catalogo { order: -1; } } }
 // Cada lista (juguetes de la campaña y catálogo) lleva su propio scroll, con las páginas de 12 arriba y abajo: no hay que recorrer toda la pantalla.
-.cp-productos__lista, .cp-catalogo__lista { max-height: min(70vh, 40rem); overflow-y: auto; overscroll-behavior: contain; padding-right: .25rem; }
+// Barra SIEMPRE visible (en Mac la barra normal se esconde hasta que se mueve el dedo y parece que no hay scroll). Colores del diseño.
+.cp-productos__lista, .cp-catalogo__lista {
+  max-height: min(70vh, 40rem); overflow-y: scroll; overscroll-behavior: contain; padding-right: .35rem;
+  scrollbar-width: thin; scrollbar-color: var(--app-text-muted) var(--app-tint);
+  &::-webkit-scrollbar { width: 10px; }
+  &::-webkit-scrollbar-track { background: var(--app-tint); border-radius: 8px; }
+  &::-webkit-scrollbar-thumb { background: var(--app-text-muted); border-radius: 8px; border: 2px solid var(--app-tint); }
+}
 @media (max-width: 900px) { .cp-productos__lista, .cp-catalogo__lista { max-height: 22rem; } }
 .cp-columnas > .cp-catalogo { border-top: 0; padding-top: 0; }
 .cp-columnas > .cp-productos, .cp-columnas > .cp-catalogo { align-content: start; }

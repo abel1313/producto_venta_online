@@ -1097,3 +1097,6 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 - [ ] productos/update: cambiar solo la categoría y guardar → regresa a productos/buscar; volver a entrar a otro producto no muestra datos ni categoría del anterior.
 - [ ] productos/update: salir con «Volver» sin guardar y entrar directo a la URL → redirige a productos/buscar (el servicio ya no guarda el producto anterior).
 - [ ] tienda/update: cambiar la categoría de un artículo y guardar → vuelve a tienda/buscar; abrir otro artículo no trae la categoría ni las fotos del anterior; con «Volver» tampoco queda el artículo guardado en el servicio.
+## 2026-12-08 — Mis pedidos: el panel de filtros siempre arranca cerrado
+**Dónde vive:** `MisPedidosComponent.filtrosAbiertos` / `alternarFiltros()` (`pedidos/mis-pedidos`). Ya no se guarda `mis-pedidos:filtros-abiertos` en localStorage.
+**Debe comprobar:** (admin) entrar a `/pedidos/mis-pedidos` → panel cerrado aunque antes se haya dejado abierto; con 2 filtros activos el botón dice «2 activos»; tocar «⚙️ Filtros» abre y cerrar lo esconde; recargar → vuelve cerrado y el contador se conserva si los filtros siguen activos.

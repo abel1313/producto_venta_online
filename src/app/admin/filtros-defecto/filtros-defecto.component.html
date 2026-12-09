@@ -1,0 +1,66 @@
+<div class="fd-page">
+  <div class="fd-card">
+
+    <div class="fd-card__header">
+      <span class="fd-card__icon">🔎</span>
+      <div>
+        <h3 class="fd-card__title">Filtros por defecto</h3>
+        <p class="fd-card__subtitle">Solo administradores</p>
+      </div>
+    </div>
+
+    <div class="fd-card__body">
+      <p class="fd-hint">
+        Elige qué filtros vienen puestos al abrir <strong>Tienda → Buscar</strong> y <strong>Productos → Buscar</strong>.
+        Marca <strong>Tienda</strong>, <strong>Productos</strong> o las dos para decir en cuál aplica.
+        Aplican a todos los que abren la pantalla (clientes y visitantes también). Si alguien ya guardó sus propios filtros, los suyos ganan.
+      </p>
+
+      <p class="fd-cargando" *ngIf="!cargado">Cargando…</p>
+
+      <ng-container *ngIf="cargado">
+        <!-- Filtros con valor -->
+        <div class="fd-tabla">
+          <div class="fd-fila fd-fila--head">
+            <span>Filtro</span><span>Valor</span><span class="fd-c">Tienda</span><span class="fd-c">Productos</span>
+          </div>
+
+          <div class="fd-fila" *ngFor="let x of filasSelect">
+            <span class="fd-nombre">{{ x.etiqueta }}<small *ngIf="x.soloTienda"> · solo Tienda</small></span>
+
+            <select class="fd-input" *ngIf="x.tipo === 'texto'" [(ngModel)]="x.valor" [name]="x.clave" [attr.aria-label]="'Valor de ' + x.etiqueta">
+              <option [ngValue]="null">— elegir —</option>
+              <option *ngFor="let o of x.opciones" [ngValue]="o">{{ o }}</option>
+            </select>
+            <input class="fd-input" *ngIf="x.tipo === 'numero'" type="number" min="0" step="any" [(ngModel)]="x.valor" [name]="x.clave"
+                   [attr.aria-label]="'Valor de ' + x.etiqueta" placeholder="$">
+
+            <label class="fd-c fd-check"><input type="checkbox" [(ngModel)]="x.tienda" [name]="x.clave + '-t'" [attr.aria-label]="x.etiqueta + ' en Tienda'"></label>
+            <label class="fd-c fd-check" [class.fd-check--off]="x.soloTienda"><input type="checkbox" [(ngModel)]="x.productos" [name]="x.clave + '-p'"
+                   [disabled]="x.soloTienda" [attr.aria-label]="x.etiqueta + ' en Productos'"></label>
+          </div>
+        </div>
+
+        <!-- Casillas del panel de filtros: no llevan valor, la casilla Tienda/Productos las deja marcadas -->
+        <p class="fd-sub">Casillas del panel de Filtros <small>(las ve el administrador; quedan marcadas al abrir)</small></p>
+        <div class="fd-tabla">
+          <div class="fd-fila fd-fila--head fd-fila--sinvalor">
+            <span>Casilla</span><span class="fd-c">Tienda</span><span class="fd-c">Productos</span>
+          </div>
+          <div class="fd-fila fd-fila--sinvalor" *ngFor="let x of filasCasillas">
+            <span class="fd-nombre">{{ x.etiqueta }}</span>
+            <label class="fd-c fd-check"><input type="checkbox" [(ngModel)]="x.tienda" [name]="x.clave + '-t'" [attr.aria-label]="x.etiqueta + ' en Tienda'"></label>
+            <label class="fd-c fd-check"><input type="checkbox" [(ngModel)]="x.productos" [name]="x.clave + '-p'" [attr.aria-label]="x.etiqueta + ' en Productos'"></label>
+          </div>
+        </div>
+
+        <div class="fd-acciones">
+          <button class="fd-btn fd-btn--save" [disabled]="guardando" (click)="guardar()">💾 Guardar filtros por defecto</button>
+          <button class="fd-btn fd-btn--ghost" [disabled]="guardando || !totalActivos" (click)="quitarTodos()">Quitar todos</button>
+          <span class="fd-total">{{ totalActivos }} filtro(s) puesto(s)</span>
+        </div>
+        <p class="fd-hint fd-hint--small">«Quitar todos» solo desmarca las casillas; no cambia nada hasta que guardes.</p>
+      </ng-container>
+    </div>
+  </div>
+</div>

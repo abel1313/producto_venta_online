@@ -12,6 +12,8 @@ export interface INegocioEstado {
   tiktokUrl?:    string | null;
   horaApertura?: string;   // "09:00"
   horaCierre?:   string;   // "21:00"
+  horaAperturaFinSemana?: string | null; // sábado y domingo; null = igual que entre semana
+  horaCierreFinSemana?:   string | null;
   umbralStockBajo?: number; // aviso diario por correo a los admin cuando una variante llega a esto o menos
   direccion?: string | null;
   latitud?:   number | null;
@@ -48,9 +50,60 @@ export interface IUbicacionRequest {
   longitud:  number | null;
 }
 
+/** Un filtro puesto por defecto: su valor y en cuál de las dos pantallas aplica. */
+export interface IFiltroDefecto {
+  valor:     string | number | boolean;
+  tienda:    boolean;
+  productos: boolean;
+}
+
+/** Clave = nombre del filtro (ver FILTROS_CONFIGURABLES). Sin filtros = objeto vacío. */
+export interface IFiltrosPorDefecto {
+  filtros: Record<string, IFiltroDefecto>;
+}
+
+export type PantallaBuscar = 'tienda' | 'productos';
+
+/** Valores por defecto que aplican a una pantalla, listos para restaurar: {filtroCategoria: 'JUGUETES', mostrarConStock: true...}. */
+export function valoresParaPantalla(f: IFiltrosPorDefecto | null | undefined, pantalla: PantallaBuscar): Record<string, string | number | boolean> {
+  const salida: Record<string, string | number | boolean> = {};
+  Object.entries(f?.filtros ?? {}).forEach(([clave, d]) => {
+    if (d && d[pantalla] && d.valor !== null && d.valor !== undefined && d.valor !== '') salida[clave] = d.valor;
+  });
+  return salida;
+}
+
+/** La opción de la lista que coincide con el valor sin importar mayúsculas (el back guarda los por defecto en MAYÚSCULAS, las listas pueden traer «Juguetes»). Devuelve la de la lista, o undefined. */
+export function opcionDeLista(valor: unknown, lista?: string[] | null): string | undefined {
+  if (typeof valor !== 'string' || !lista) return undefined;
+  const v = valor.trim().toUpperCase();
+  return lista.find(o => typeof o === 'string' && o.trim().toUpperCase() === v);
+}
+
+/**
+ * Mezcla lo que la persona ya tiene guardado con los filtros por defecto: LO GUARDADO MANDA y el por defecto solo llena lo vacío.
+ * - Filtros de valor (categoría, talla, color, marca, precios): entra el por defecto si el guardado está vacío.
+ * - Casillas `mostrar*`: las de por defecto entran solo si no hay NINGUNA casilla marcada (una casilla apagada no se distingue de "no elegida").
+ */
+export function mezclarConPorDefecto(guardado: Record<string, any> | null | undefined, porDefecto: Record<string, string | number | boolean>): Record<string, any> {
+  const salida: Record<string, any> = { ...(guardado ?? {}) };
+  const hayCasillaGuardada = Object.keys(salida).some(k => k.startsWith('mostrar') && !!salida[k]);
+  Object.entries(porDefecto).forEach(([clave, valor]) => {
+    if (clave.startsWith('mostrar')) {
+      if (!hayCasillaGuardada) salida[clave] = valor;
+    } else if (salida[clave] === undefined || salida[clave] === null || salida[clave] === '') {
+      salida[clave] = valor;
+    }
+  });
+  return salida;
+}
+
 export interface IHorarioRequest {
   horaApertura: string;
   horaCierre:   string;
+  /** "" en los dos = quitar el horario de fin de semana (vuelve a valer el de entre semana). */
+  horaAperturaFinSemana?: string;
+  horaCierreFinSemana?:   string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -126,6 +179,20 @@ export class NegocioService {
 
   actualizarUbicacion(data: IUbicacionRequest): Observable<any> {
     return this.http.put(`${this.url}/ubicacion`, data);
+  }
+
+  /** Lo lee cualquier sesión (el personal que abre tienda/buscar o productos/buscar). Sin nada guardado: `{ filtros: {} }`. */
+  getFiltrosPorDefecto(): Observable<IFiltrosPorDefecto> {
+    return this.http.get<any>(`${this.url}/filtros-por-defecto`).pipe(
+      map(r => ({ filtros: (r?.data ?? r)?.filtros ?? {} } as IFiltrosPorDefecto))
+    );
+  }
+
+  /** Solo admin. Reemplaza TODOS los filtros por defecto con lo que se manda (lo que falta se quita). */
+  actualizarFiltrosPorDefecto(data: IFiltrosPorDefecto): Observable<IFiltrosPorDefecto> {
+    return this.http.put<any>(`${this.url}/filtros-por-defecto`, data).pipe(
+      map(r => ({ filtros: (r?.data ?? r)?.filtros ?? {} } as IFiltrosPorDefecto))
+    );
   }
 
   actualizarUmbralStockBajo(data: IAlertaStockRequest): Observable<any> {

@@ -1,0 +1,186 @@
+<div class="wa">
+
+  <!-- ═════════ Lista de conversaciones ═════════ -->
+  <aside class="wa-lista" [class.wa-lista--oculta]="verChatEnMovil">
+    <header class="wa-lista__head">
+      <h2 class="wa-lista__titulo">WhatsApp</h2>
+      <p class="wa-lista__sub">Mensajes de tus clientes</p>
+      <label class="wa-sonido" title="Cuando una conversación pida a una persona, el sobre ✉️ parpadea; aquí eliges si además suena">
+        <input type="checkbox" [checked]="sonidoDelAviso" (change)="cambiarSonido($any($event.target).checked)" />
+        🔔 Sonido del aviso
+      </label>
+    </header>
+
+    <div *ngIf="errorLista" class="wa-aviso wa-aviso--error">
+      <span>{{ errorLista }}</span>
+      <button type="button" class="wa-link" (click)="reintentarLista()">Reintentar</button>
+    </div>
+
+    <div *ngIf="cargandoLista && !conversaciones.length" class="wa-vacio">Cargando conversaciones…</div>
+    <div *ngIf="!cargandoLista && !errorLista && !conversaciones.length" class="wa-vacio">
+      Todavía no hay conversaciones. Cuando un cliente escriba al número del negocio aparecerá aquí.
+    </div>
+
+    <ul class="wa-items">
+      <li *ngFor="let c of conversaciones; trackBy: trackConversacion">
+        <button type="button" class="wa-item"
+                [class.wa-item--activa]="activa?.id === c.id"
+                [class.wa-item--atencion]="c.requiereAtencion"
+                (click)="abrir(c)">
+          <span class="wa-avatar">{{ inicial(c) }}</span>
+          <span class="wa-item__cuerpo">
+            <span class="wa-item__fila">
+              <span class="wa-item__nombre">{{ titulo(c) }}</span>
+              <span class="wa-item__hora">{{ fechaLista(c.ultimaActividad) }}</span>
+            </span>
+            <span class="wa-item__fila">
+              <span class="wa-item__preview">{{ c.ultimoMensaje || '—' }}</span>
+              <span *ngIf="c.sinResponder > 0" class="wa-badge">{{ c.sinResponder }}</span>
+            </span>
+            <span class="wa-item__marcas">
+              <span *ngIf="c.requiereAtencion" class="wa-tag wa-tag--alerta">Requiere atención</span>
+              <span *ngIf="c.botPausado" class="wa-tag">Atiende una persona</span>
+              <span *ngIf="!c.ventanaAbierta" class="wa-tag wa-tag--gris">Ventana cerrada</span>
+            </span>
+          </span>
+        </button>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- ═════════ Conversación ═════════ -->
+  <section class="wa-chat" [class.wa-chat--visible]="verChatEnMovil">
+
+    <div *ngIf="!activa" class="wa-chat__vacio">
+      <div class="wa-chat__vacio-ico">💬</div>
+      <p>Elige una conversación de la lista para verla y contestar.</p>
+    </div>
+
+    <ng-container *ngIf="activa">
+      <header class="wa-chat__head">
+        <button type="button" class="wa-volver" (click)="volverALista()" aria-label="Volver a la lista">←</button>
+        <span class="wa-avatar">{{ inicial(activa) }}</span>
+        <div class="wa-chat__quien">
+          <strong>{{ titulo(activa) }}</strong>
+          <span>{{ telefono(activa) }}</span>
+        </div>
+        <span class="wa-ventana" [class.wa-ventana--cerrada]="!ventanaAbierta"
+              [class.wa-ventana--poco]="ventanaPorCerrar"
+              title="Con la ventana abierta puedes escribir libre; cerrada, solo plantillas aprobadas">
+          {{ restante }}
+        </span>
+      </header>
+
+      <div class="wa-acciones" *ngIf="puedeEscribir">
+        <span class="wa-estado">
+          <ng-container *ngIf="activa.botPausado">👤 Atiende una persona</ng-container>
+          <ng-container *ngIf="!activa.botPausado">🤖 Contesta el bot</ng-container>
+        </span>
+        <button type="button" class="pk-btn pk-btn--sm pk-btn--secondary" (click)="tomar()" [disabled]="trabajando">
+          Tomar
+        </button>
+        <button type="button" class="pk-btn pk-btn--sm pk-btn--secondary" (click)="devolverAlBot()" [disabled]="trabajando">
+          Devolver al bot
+        </button>
+        <button *ngIf="activa.requiereAtencion" type="button" class="pk-btn pk-btn--sm pk-btn--secondary"
+                (click)="marcarAtendida()" [disabled]="trabajando">
+          Marcar atendida
+        </button>
+      </div>
+
+      <div class="wa-mensajes" #mensajesContainer>
+        <div *ngIf="cargandoMensajes" class="wa-vacio">Cargando mensajes…</div>
+
+        <button *ngIf="hayMasAntiguos" type="button" class="wa-link wa-antiguos"
+                (click)="cargarAnteriores()" [disabled]="cargandoAntiguos">
+          {{ cargandoAntiguos ? 'Cargando…' : 'Ver mensajes anteriores' }}
+        </button>
+
+        <ng-container *ngFor="let m of mensajes; let i = index; trackBy: trackMensaje">
+          <div *ngIf="separadorDia(i) as dia" class="wa-dia"><span>{{ dia }}</span></div>
+
+          <div class="wa-fila" [class.wa-fila--sale]="m.direccion === 'SALIENTE'">
+            <div class="wa-burbuja"
+                 [class.wa-burbuja--sale]="m.direccion === 'SALIENTE'"
+                 [class.wa-burbuja--falla]="noSalio(m)">
+              <span *ngIf="m.direccion === 'SALIENTE' && etiquetaOrigen(m)" class="wa-burbuja__origen">
+                {{ etiquetaOrigen(m) }}
+              </span>
+              <p class="wa-burbuja__texto">{{ contenidoVisible(m) }}</p>
+              <p *ngIf="noSalio(m)" class="wa-burbuja__motivo">
+                <strong>{{ etiquetaNoSalio(m) }}</strong>
+                <ng-container *ngIf="m.motivo"> — {{ m.motivo }}</ng-container>
+                <ng-container *ngIf="m.codigoError"> (código {{ m.codigoError }})</ng-container>
+              </p>
+              <span class="wa-burbuja__pie">
+                {{ hora(m.fecha) }}
+                <span *ngIf="marca(m)" class="wa-marca" [class.wa-marca--leido]="m.estado === 'LEIDO'">{{ marca(m) }}</span>
+              </span>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- Ventana abierta: texto libre -->
+      <footer class="wa-redactar" *ngIf="puedeEscribir && ventanaAbierta">
+        <textarea class="pk-input wa-redactar__caja" rows="2" [(ngModel)]="texto"
+                  placeholder="Escribe tu respuesta… (Enter envía, Shift+Enter salta de línea)"
+                  maxlength="4096" (keydown)="onTecla($event)" [disabled]="enviando"></textarea>
+        <button type="button" class="pk-btn pk-btn--primary" (click)="enviar()" [disabled]="!puedeEnviarTexto">
+          {{ enviando ? 'Enviando…' : 'Enviar' }}
+        </button>
+      </footer>
+
+      <!-- Ventana cerrada: solo plantillas -->
+      <footer class="wa-plantilla" *ngIf="puedeEscribir && !ventanaAbierta">
+        <p class="wa-plantilla__aviso">
+          Pasaron más de 24 h desde el último mensaje del cliente: WhatsApp solo permite mandar una
+          <strong>plantilla aprobada</strong>. Si el cliente responde, la ventana se vuelve a abrir.
+        </p>
+
+        <button *ngIf="!plantillas" type="button" class="pk-btn pk-btn--secondary" (click)="cargarPlantillas()">
+          Ver plantillas
+        </button>
+        <div *ngIf="errorPlantillas" class="wa-aviso wa-aviso--error">{{ errorPlantillas }}</div>
+
+        <ng-container *ngIf="plantillas">
+          <div *ngIf="!plantillas.puedeEnviarPlantillas" class="wa-aviso wa-aviso--warn">
+            Todavía no se pueden enviar plantillas: falta el método de pago en Meta (o que las plantillas estén aprobadas).
+          </div>
+
+          <div class="pk-field">
+            <label class="pk-label" for="wa-pl">Plantilla</label>
+            <select id="wa-pl" class="pk-input" (change)="elegirPlantilla($any($event.target).value)">
+              <option value="" [selected]="!plantillaSel">Elige una plantilla…</option>
+              <option *ngFor="let p of plantillas.plantillas" [value]="p.nombre" [selected]="plantillaSel?.nombre === p.nombre">
+                {{ p.nombre }} ({{ p.categoria }})
+              </option>
+            </select>
+          </div>
+
+          <ng-container *ngIf="plantillaSel">
+            <div class="pk-field" *ngFor="let v of plantillaSel.variables; let i = index">
+              <label class="pk-label" [for]="'wa-v' + i">{{ '{{' + (i + 1) + '}}' }} · {{ v }}</label>
+              <input class="pk-input" [id]="'wa-v' + i" type="text" maxlength="60"
+                     [(ngModel)]="parametros[i]" [disabled]="enviando" />
+            </div>
+
+            <div class="wa-previa">
+              <span class="wa-previa__etiqueta">Así le llegará al cliente</span>
+              <p>{{ vistaPrevia }}</p>
+              <small *ngIf="plantillaSel.pie">{{ plantillaSel.pie }}</small>
+            </div>
+
+            <button type="button" class="pk-btn pk-btn--primary" (click)="enviarPlantilla()" [disabled]="!puedeEnviarPlantilla">
+              {{ enviando ? 'Enviando…' : 'Enviar plantilla' }}
+            </button>
+          </ng-container>
+        </ng-container>
+      </footer>
+
+      <footer class="wa-plantilla" *ngIf="!puedeEscribir">
+        <p class="wa-plantilla__aviso">Solo puedes consultar esta conversación: tu rol no tiene permiso de Editar en WhatsApp.</p>
+      </footer>
+    </ng-container>
+  </section>
+</div>

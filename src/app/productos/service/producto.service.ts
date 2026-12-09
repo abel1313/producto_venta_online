@@ -190,7 +190,7 @@ export class ProductoService {
     // = cualquiera), se combinan entre si con AND. nombreOCodigo se combina libremente con los 3.
     adminFiltrar(
         filtros: { nombreOCodigo?: string; conStock?: boolean; conImagenes?: boolean; habilitado?: boolean; codigoGenerado?: boolean;
-                   fechaDesde?: string; fechaHasta?: string; categoria?: string; sinCategoria?: boolean },
+                   fechaDesde?: string; fechaHasta?: string; categoria?: string; sinCategoria?: boolean; stockPrimero?: boolean },
         page: number, size: number
     ): Observable<IProductoPaginable<IProductoDTO[]>> {
         let params = new HttpParams()
@@ -209,6 +209,8 @@ export class ProductoService {
         if (filtros.categoria) params = params.set('categoria', filtros.categoria);
         // "Otros" = productos sin categoría (back entrega 5 de fletes).
         if (filtros.sinCategoria) params = params.set('sinCategoria', 'true');
+        // Los de stock > 0 primero y los agotados al final.
+        if (filtros.stockPrimero) params = params.set('stockPrimero', 'true');
 
         return this.http.get<IProductoPaginable<IProductoDTO[]>>(`${this.url}/admin/filtrar`, { params });
     }

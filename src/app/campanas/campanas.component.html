@@ -23,12 +23,12 @@
 
       <label class="pk-field">
         <span class="pk-label">Inicia</span>
-        <input class="pk-input" type="date" name="inicio" [(ngModel)]="c.fechaInicio">
+        <app-selector-fecha name="inicio" [(ngModel)]="c.fechaInicio" placeholder="Elige la fecha"></app-selector-fecha>
       </label>
 
       <label class="pk-field">
         <span class="pk-label">Termina <span class="cp-opcional">(incluido)</span></span>
-        <input class="pk-input" type="date" name="fin" [(ngModel)]="c.fechaFin">
+        <app-selector-fecha name="fin" [(ngModel)]="c.fechaFin" placeholder="Elige la fecha"></app-selector-fecha>
       </label>
 
       <label class="pk-field">
@@ -38,6 +38,27 @@
       </label>
     </div>
     <p class="pk-error" *ngIf="fechasAlReves">La fecha de inicio no puede ser después de la de fin.</p>
+
+    <label class="pk-field">
+      <span class="pk-label">Descripción <span class="cp-opcional">(opcional)</span></span>
+      <textarea class="pk-input" name="descripcion" rows="6" maxlength="3000" [(ngModel)]="c.descripcion"
+                placeholder="Explica la campaña con tus palabras: de qué trata, qué ganan los clientes, cómo participan, condiciones…"></textarea>
+      <span class="pk-hint">
+        Es lo que el bot de WhatsApp le dice al cliente para explicarle la campaña, <strong>tal como lo escribas</strong>: no agrega nada de su cuenta.
+        Aparte siempre dice el nombre, las fechas, la meta y los juguetes con su precio. {{ (c.descripcion || '').length }}/3000
+      </span>
+    </label>
+    <div class="cp-marcadores">
+      <span class="pk-hint cp-marcadores__explica">
+        <strong>¿Para qué sirven?</strong> Si escribes el monto o las fechas a mano y después cambias la meta o las fechas de la campaña,
+        el bot seguiría diciendo lo viejo. Con estos datos el bot pone siempre el valor actual. Toca uno para agregarlo al final del texto,
+        o escríbelo donde quieras. <em>Ejemplo: «Cuando tus compras sumen #META_MONTO ya cumpliste la meta»</em> → el cliente lee
+        «Cuando tus compras sumen $500.00 ya cumpliste la meta». Si no los usas, el texto se dice tal cual.
+      </span>
+      <button type="button" class="pk-btn pk-btn--chico" *ngFor="let m of marcadores" [title]="m.ayuda" (click)="insertarMarcador(c, m.clave)">
+        {{ m.clave }} <small>→ {{ m.ayuda }}</small>
+      </button>
+    </div>
 
     <div class="cp-columnas">
 
@@ -76,7 +97,7 @@
               </label>
               <label class="cp-fila__precio">
                 <span>Precio de campaña $</span>
-                <input class="pk-input" type="number" step="0.01" min="0.01" inputmode="decimal" [name]="'precio' + p.productoId" [(ngModel)]="p.precio" (change)="refrescarOrden()"
+                <input class="pk-input" type="number" step="0.01" min="0.01" inputmode="decimal" [name]="'precio' + p.productoId" [(ngModel)]="p.precio" (change)="refrescarOrden()" [disabled]="(p.stock ?? 1) <= 0"
                        [class.cp-invalido]="!precioValido(p)" [attr.aria-invalid]="!precioValido(p)">
               </label>
             </div>
@@ -91,10 +112,9 @@
       <!-- Catálogo -->
       <div class="cp-catalogo">
         <div class="cp-catalogo__cab">
-          <h4 class="cp-productos__titulo">Agregar juguetes: catálogo de productos <span class="cp-opcional">({{ totalRegistros }} en total)</span></h4>
+          <h4 class="cp-productos__titulo">Agregar juguetes: catálogo de productos <span class="cp-opcional">({{ totalRegistros }} {{ viajeEnCatalogo ? 'del viaje' : 'en total' }})</span></h4>
           <select class="pk-input" name="categoria" *ngIf="categorias.length" [ngModel]="categoria" (ngModelChange)="alCambiarCategoria($event)" aria-label="Categoría del catálogo">
-            <option value="">Todas las categorías</option>
-            <option [value]="OTROS">Otros (sin categoría)</option>
+            <option value="">Elige una categoría…</option>
             <option *ngFor="let cat of categorias" [value]="cat">{{ cat }}</option>
           </select>
           <input class="pk-input" name="filtro" [ngModel]="filtro" (ngModelChange)="alEscribir($event)" autocomplete="off"
@@ -117,7 +137,8 @@
 
         <p class="cp-vacio" *ngIf="cargandoCatalogo">Cargando productos…</p>
         <p class="pk-error" *ngIf="errorCatalogo">{{ errorCatalogo }}</p>
-        <p class="cp-vacio" *ngIf="!cargandoCatalogo && !errorCatalogo && !catalogo.length">No hay productos con ese filtro.</p>
+        <p class="cp-vacio" *ngIf="!cargandoCatalogo && !errorCatalogo && !importando && !catalogo.length && !categoria && !avisoImportar">Elige una categoría, busca por nombre o código, o importa los juguetes de un viaje: aquí aparecen para pasarlos a la campaña.</p>
+        <p class="cp-vacio" *ngIf="!cargandoCatalogo && !errorCatalogo && !catalogo.length && categoria">No hay productos con ese filtro.</p>
 
         <ng-container *ngIf="catalogo.length">
           <ng-container *ngTemplateOutlet="pie; context: { pagina: pagina, total: totalPaginas, resumen: totalRegistros + ' productos', ocupado: cargandoCatalogo, ir: irAPagina.bind(this) }"></ng-container>
@@ -132,7 +153,8 @@
               </small>
             </div>
             <span class="cp-catalogo__estado" *ngIf="estaAgregado(p)">✓ En la campaña</span>
-            <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" *ngIf="!estaAgregado(p)" (click)="agregarProducto(p)" [attr.aria-label]="'Agregar ' + p.nombre">＋ Agregar</button>
+            <span class="cp-catalogo__estado cp-catalogo__estado--otro" *ngIf="!estaAgregado(p) && p.stock <= 0">Agotado: no se puede agregar</span>
+            <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" *ngIf="!estaAgregado(p) && p.stock > 0" (click)="agregarProducto(p)" [attr.aria-label]="'Agregar ' + p.nombre">＋ Agregar</button>
           </li>
         </ul>
 

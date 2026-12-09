@@ -35,7 +35,7 @@
       <app-escaner-celular *ngIf="puedeEscanear" (codigo)="alRecibirCodigoDelCelular($event)"></app-escaner-celular>
     </div>
 
-    <!-- Categoría: por defecto JUGUETES; con texto en el buscador se busca en todas. Va dentro del panel de Filtros (antes de «Limpiar filtros»);
+    <!-- Categoría: los filtros por defecto se configuran en Sistema → Filtros por defecto; con texto en el buscador se busca en todas. Va dentro del panel de Filtros (antes de «Limpiar filtros»);
          quien no tiene filtros no ve ese panel, así que a esa persona se le muestra aquí, suelta. -->
     <ng-template #categoriaTpl>
       <div class="pl-categoria">

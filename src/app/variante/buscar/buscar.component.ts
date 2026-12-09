@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable, of, Subject } from 'rxjs';
-import { catchError, debounceTime, shareReplay, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, map, shareReplay, takeUntil } from 'rxjs/operators';
 import { IScannerControls } from '@zxing/browser';
 import { iniciarEscanerConAutofoco } from '../../shared/barcode-scanner.util';
 import { AuthService } from 'src/app/auth/auth.service';
@@ -13,6 +13,7 @@ import { IPreciosArticulo, VarianteService } from '../service/variante.service';
 import { CompartirService } from 'src/app/shared/compartir.service';
 import { PromocionService } from 'src/app/promociones/service/promocion.service';
 import { FavoritoService } from 'src/app/favoritos/service/favorito.service';
+import { NegocioService, mezclarConPorDefecto, opcionDeLista, valoresParaPantalla } from 'src/app/negocio/negocio.service';
 import { PreferenciaFiltroService } from 'src/app/shared/preferencia-filtro.service';
 
 @Component({
@@ -52,10 +53,8 @@ export class BuscarComponent implements OnInit, OnDestroy {
   filtroTalla = '';
   filtroColor = '';
   filtroMarca = '';
-  /** Categoría (en mayúsculas). Vacío = todas. JUGUETES por defecto SOLO para el personal con sesión (ver arrancarConFiltrosGuardados). */
+  /** Categoría (en mayúsculas). Vacío = todas. Los filtros por defecto configurados (Sistema → Filtros por defecto) aplican a todos (ver arrancarConFiltrosGuardados). */
   filtroCategoria = '';
-  /** La que se elige sola al entrar el personal: así los juguetes se ven primero. Clientes y visitantes arrancan en «Todas». */
-  private static readonly CATEGORIA_POR_DEFECTO = 'JUGUETES';
   filtroPrecioMin: number | null = null;
   filtroPrecioMax: number | null = null;
 
@@ -93,14 +92,6 @@ export class BuscarComponent implements OnInit, OnDestroy {
     return this.filtroCategoria || undefined;
   }
 
-  /**
-   * ¿JUGUETES por defecto? Solo el personal con sesión (el mismo criterio con el que se guardan sus filtros: con rol, sin ROLE_USUARIO y con la
-   * pantalla). Un cliente o un visitante anónimo arranca en «Todas» y no pierde catálogo (decisión del dueño para producción).
-   */
-  private get categoriaPorDefectoAplica(): boolean {
-    return !this.isAnonymous && this.preferenciaFiltro.puedeGuardar('tienda-buscar');
-  }
-
   /** id del modelo que se esta dando de baja, para no disparar dos veces. */
   dandoDeBajaId: number | null = null;
 
@@ -129,7 +120,8 @@ export class BuscarComponent implements OnInit, OnDestroy {
     private readonly compartirSvc: CompartirService,
     private readonly promoService: PromocionService,
     private readonly favoritoService: FavoritoService,
-    private readonly preferenciaFiltro: PreferenciaFiltroService
+    private readonly preferenciaFiltro: PreferenciaFiltroService,
+    private readonly negocioService: NegocioService
   ) {}
 
   /** Artículos cuya imagen no cargó: no se ofrece "Compartir imagen" (no hay nada que compartir). */
@@ -171,7 +163,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
 
     this.carritoVariante.carrito$.pipe(takeUntil(this.destroy$)).subscribe(d => { this.detalle = d; });
 
-    // Una sola petición a filtros-disponibles: la comparten el selector y el arranque (que espera las categorías para elegir JUGUETES).
+    // Una sola petición a filtros-disponibles: la comparten el selector y el arranque (que espera las categorías para validar los de por defecto).
     this.filtrosDisponibles$ = this.varianteService.filtrosDisponibles().pipe(catchError(() => of(null)), shareReplay(1));
     this.filtrosDisponibles$.pipe(takeUntil(this.destroy$)).subscribe(f => { this.filtrosDisponibles = f; });
 
@@ -242,22 +234,39 @@ export class BuscarComponent implements OnInit, OnDestroy {
    * como antes. Los filtros de admin solo se aplican si todavía tiene permiso de verlos.
    */
   private arrancarConFiltrosGuardados(): void {
-    // Se esperan las preferencias Y las categorías disponibles: JUGUETES solo se pone si existe y nadie eligió otra cosa antes.
+    // Se esperan las preferencias, las opciones disponibles Y los filtros por defecto configurados (Sistema → Filtros por defecto).
     forkJoin([
       this.preferenciaFiltro.obtener('tienda-buscar'),
-      this.filtrosDisponibles$ ?? this.varianteService.filtrosDisponibles().pipe(catchError(() => of(null)))
-    ]).pipe(takeUntil(this.destroy$)).subscribe(([f, disponibles]) => {
+      this.filtrosDisponibles$ ?? this.varianteService.filtrosDisponibles().pipe(catchError(() => of(null))),
+      this.filtrosPorDefecto$()
+    ]).pipe(takeUntil(this.destroy$)).subscribe(([f, disponibles, porDefecto]) => {
       if (disponibles) this.filtrosDisponibles = disponibles;
-      if (f) {
-        this.restaurarFiltros(f);
-        if (!this.puedeVerAlgunFiltro) this.apagarFiltrosAdmin();
-      }
-      // Solo cuenta una categoría guardada de verdad: «Todas» (vacía) no se recuerda y al recargar el personal vuelve a JUGUETES (regla 2026-11-10).
-      const yaEligio = !!f?.['filtroCategoria'];
-      const hayJuguetes = !!disponibles?.categorias?.includes(BuscarComponent.CATEGORIA_POR_DEFECTO);
-      if (!yaEligio && hayJuguetes && this.categoriaPorDefectoAplica) this.filtroCategoria = BuscarComponent.CATEGORIA_POR_DEFECTO;
+      // Lo guardado manda; el por defecto solo llena lo vacío (ej. la categoría si no tiene una guardada).
+      this.restaurarFiltros(mezclarConPorDefecto(f, this.validarPorDefecto(porDefecto, disponibles)));
+      // Las casillas del panel son del administrador: al cliente nunca se le ponen.
+      if (!this.puedeVerAlgunFiltro) this.apagarFiltrosAdmin();
       this.aplicarFiltros(1);
     });
+  }
+
+  /** Filtros por defecto configurados para esta pantalla. Si falla, sin ninguno. */
+  private filtrosPorDefecto$(): Observable<Record<string, string | number | boolean>> {
+    return this.negocioService.getFiltrosPorDefecto().pipe(
+      map(f => valoresParaPantalla(f, 'tienda')),
+      catchError(() => of({} as Record<string, string | number | boolean>)));
+  }
+
+  /** Talla, color, marca y categoría solo si esa opción existe hoy (una que se acabó se ignora). Si no se pudo leer la lista, se confía en el valor. */
+  private validarPorDefecto(v: Record<string, string | number | boolean>, d: IFiltrosDisponibles | null): Record<string, string | number | boolean> {
+    const salida = { ...v };
+    // Con la ortografía de la lista (ej. «Juguetes»), no la del guardado (MAYÚSCULAS). Sin lista (no cargó) se confía en el valor.
+    const poner = (clave: string, lista?: string[]) => {
+      if (!d || v[clave] === undefined) return;
+      const op = opcionDeLista(v[clave], lista);
+      if (op === undefined) delete salida[clave]; else salida[clave] = op;
+    };
+    poner('filtroTalla', d?.tallas); poner('filtroColor', d?.colores); poner('filtroMarca', d?.marcas); poner('filtroCategoria', d?.categorias);
+    return salida;
   }
 
   ngOnDestroy(): void {
@@ -423,6 +432,14 @@ export class BuscarComponent implements OnInit, OnDestroy {
   // admin), Tienda es publica: un visitante SIN sesion sigue viendo el boton siempre (isAnonymous
   // en la plantilla) -- este permiso solo aplica a cuentas CON sesion (cualquier rol, incluido
   // ROLE_ADMIN). Ver migration_accion_tienda_escanear.sql.
+  /**
+   * Escáner (📷 y 📱), foto del celular / «Agregar foto» por ahora SOLO el administrador (pedido del dueño 2026-11-04; más adelante
+   * se abren por permiso desde Gestión de roles). Antes el escáner lo veía hasta un visitante sin sesión.
+   */
+  get soloAdminPorAhora(): boolean {
+    return this.authService.isAdminService;
+  }
+
   get puedeEscanear(): boolean {
     return this.authService.tieneAccion('tienda/buscar', 'escanear-codigo');
   }
@@ -556,7 +573,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
       // término y página, y buscarPagina la reusaría tal cual.
       this.varianteService.invalidarCache();
       this.varianteService.setFiltrosCache(null);
-      // Regla del dueño (2026-11-10): «Todas» NO se recuerda entre recargas; sin otra categoría guardada, al recargar el personal abre en JUGUETES.
+      // Regla del dueño (2026-11-10): «Todas» NO se recuerda entre recargas; al recargar abre con los filtros por defecto configurados.
       this.preferenciaFiltro.borrar('tienda-buscar');
       // terminoParaBackend y no el termino crudo: un termino de 1-2 letras no sale a buscar.
       this.buscarPagina(this.terminoParaBackend, pagina);
@@ -876,14 +893,6 @@ export class BuscarComponent implements OnInit, OnDestroy {
 
   // ── Escáner de código de barras ────────────────────────────────────
 
-  /**
-   * Escáner (📷 y 📱) y «Agregar foto» desde las tarjetas: por ahora SOLO el administrador (pedido del dueño 2026-11-04; más adelante se
-   * abren por permiso desde Gestión de roles). Antes el escáner lo veía hasta un visitante sin sesión.
-   */
-  get soloAdminPorAhora(): boolean {
-    return this.authService.isAdminService;
-  }
-
   async iniciarEscaner(): Promise<void> {
     this.escaneando = true;
     await new Promise(r => setTimeout(r, 150));
@@ -990,7 +999,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
   confirmarDarDeBaja(v: IVarianteResumen): void {
     if (this.dandoDeBajaId) return;
     Swal.fire({
-      title: `¿Dar de baja ${[v.nombreProducto, v.talla, v.color].filter(Boolean).join(' · ') || 'este artículo'}?`,
+      titleText: `¿Dar de baja ${[v.nombreProducto, v.talla, v.color].filter(Boolean).join(' · ') || 'este artículo'}?`,
       html: 'Deja de mostrarse en la tienda y <b>pierde sus fotos</b>.<br>'
           + 'El historial de ventas y pedidos se conserva.',
       icon: 'warning',

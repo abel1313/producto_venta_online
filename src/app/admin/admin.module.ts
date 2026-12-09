@@ -8,20 +8,24 @@ import { PresentacionImagenesComponent } from './presentacion-imagenes/presentac
 import { DiagnosticoImagenesComponent } from './diagnostico-imagenes/diagnostico-imagenes.component';
 import { ReconciliacionImagenesComponent } from './reconciliacion-imagenes/reconciliacion-imagenes.component';
 import { ChatAdminComponent } from './chat-admin/chat-admin.component';
+import { WhatsappAdminComponent } from './whatsapp/whatsapp-admin.component';
 import { GestionPromocionesComponent } from './promociones/gestion-promociones.component';
 import { GestionCintaComponent } from './cinta/gestion-cinta.component';
 import { PublicarFacebookComponent } from './redes-sociales/publicar-facebook.component';
 import { GestionHashtagsComponent } from './hashtags/gestion-hashtags.component';
+import { FiltrosDefectoComponent } from './filtros-defecto/filtros-defecto.component';
 import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
   declarations: [
     CacheComponent,
     ConfigNegocioComponent,
+    FiltrosDefectoComponent,
     PresentacionImagenesComponent,
     DiagnosticoImagenesComponent,
     ReconciliacionImagenesComponent,
     ChatAdminComponent,
+    WhatsappAdminComponent,
     GestionPromocionesComponent,
     GestionCintaComponent,
     PublicarFacebookComponent,

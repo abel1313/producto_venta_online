@@ -17,6 +17,7 @@ import { ModeloParaArticulos } from 'src/app/shared/alta-articulos/alta-articulo
 import { ProductoService } from '../../service/producto.service';
 import { IProductoDTO, IProductoPaginable } from '../models';
 import { CompartirService } from 'src/app/shared/compartir.service';
+import { NegocioService, mezclarConPorDefecto, opcionDeLista, valoresParaPantalla } from 'src/app/negocio/negocio.service';
 import { PreferenciaFiltroService } from 'src/app/shared/preferencia-filtro.service';
 import { escaparHtml } from 'src/app/shared/escapar-html.util';
 @Component({
@@ -80,9 +81,8 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   /** Categorías (MAYÚSCULAS) para el selector; vacío = no se muestra. */
   categorias: string[] = [];
-  /** Categoría elegida. Vacío = todas. Por defecto JUGUETES la primera vez. */
+  /** Categoría elegida. Vacío = todas. Los filtros por defecto salen de Sistema → Filtros por defecto. */
   filtroCategoria = '';
-  private static readonly CATEGORIA_POR_DEFECTO = 'JUGUETES';
 
   constructor(
     public iconImagen: IconService,
@@ -92,7 +92,8 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     private readonly serviceCarrito: CarritoService,
     private readonly authService: AuthService,
     private readonly compartirSvc: CompartirService,
-    private readonly preferenciaFiltro: PreferenciaFiltroService
+    private readonly preferenciaFiltro: PreferenciaFiltroService,
+    private readonly negocioService: NegocioService
   ) {
 
       this.keyUpSubject
@@ -475,16 +476,19 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     } else {
       // Sin memoria (recién recargado u otra sesión): el personal arranca con sus filtros
       // guardados; para cualquier otro `obtener` responde null al instante.
-      // Se esperan las preferencias Y las categorías: JUGUETES solo se pone si existe y nadie eligió otra cosa antes.
+      // Se esperan las preferencias, las categorías Y los filtros por defecto configurados (Sistema → Filtros por defecto).
       forkJoin([
         this.preferenciaFiltro.obtener('productos-buscar'),
-        this.categorias$()
-      ]).pipe(takeUntil(this.destroy$)).subscribe(([f, categorias]) => {
+        this.categorias$(),
+        this.negocioService.getFiltrosPorDefecto().pipe(
+          map(c => valoresParaPantalla(c, 'productos')),
+          catchError(() => of({} as Record<string, string | number | boolean>)))
+      ]).pipe(takeUntil(this.destroy$)).subscribe(([f, categorias, porDefecto]) => {
         this.categorias = categorias;
-        if (f) this.restaurarFiltros(f);
-        // Solo cuenta una categoría guardada de verdad: «Todas» (vacía) no se recuerda y al recargar vuelve a JUGUETES (regla 2026-11-10).
-        const yaEligio = !!f?.['filtroCategoria'];
-        if (!yaEligio && this.categorias.includes(AllComponent.CATEGORIA_POR_DEFECTO)) this.filtroCategoria = AllComponent.CATEGORIA_POR_DEFECTO;
+        // Lo guardado manda; el por defecto solo llena lo vacío. La categoría solo si existe hoy en la lista.
+        const cat = opcionDeLista(porDefecto['filtroCategoria'], this.categorias);
+        if (cat === undefined) delete porDefecto['filtroCategoria']; else porDefecto['filtroCategoria'] = cat;
+        this.restaurarFiltros(mezclarConPorDefecto(f, porDefecto));
         if (this.hayFiltrosAdminActivos) this.aplicarFiltrosAdmin(1);
         else this.getData(1);
       });
@@ -654,7 +658,7 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     this.sinResultados = false;
     this.srvice.invalidarProdCache();
     this.srvice.setProdFiltrosCache(null);
-    // Queda en «Todas» en esta visita, pero «Todas» NO se recuerda: al recargar abre en JUGUETES si existe (regla del dueño 2026-11-10).
+    // Queda en «Todas» en esta visita, pero «Todas» NO se recuerda: al recargar abre con los filtros por defecto configurados (regla del dueño 2026-11-10).
     this.preferenciaFiltro.borrar('productos-buscar');
     this.paginaPrimera = 1;
     this.getData(1);

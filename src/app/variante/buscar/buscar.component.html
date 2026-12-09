@@ -66,7 +66,7 @@
           (click)="alternarFiltros()" [attr.aria-expanded]="filtrosAbiertos" aria-controls="vb-filtros-panel">
     <span>⚙️ Filtros</span>
     <span class="vb-filtros-toggle__cuenta" *ngIf="filtrosActivos > 0">{{ filtrosActivos }} {{ filtrosActivos === 1 ? 'activo' : 'activos' }}</span>
-    <!-- La categoría (JUGUETES por defecto para el personal) se ve aunque el panel esté cerrado: si no, la lista sale recortada sin explicación. -->
+    <!-- La categoría (más los filtros por defecto para el personal) se ve aunque el panel esté cerrado: si no, la lista sale recortada sin explicación. -->
     <span class="vb-filtros-toggle__cuenta" *ngIf="filtroCategoria">{{ filtroCategoria }}</span>
     <span class="vb-filtros-toggle__flecha" aria-hidden="true">▾</span>
   </button>

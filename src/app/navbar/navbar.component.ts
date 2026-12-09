@@ -28,7 +28,7 @@ const GROUP_ROUTES: { group: string; paths: string[] }[] = [
   { group: 'rifas',      paths: ['rifas/agregar', 'rifas/mes', 'rifas/buscar', 'rifas/boletos'] },
   { group: 'flores',     paths: ['flores/ramos', 'flores/configurar', 'flores/catalogos', 'flores/entregas', 'flores/ramos-admin', 'flores/frases'] },
   { group: 'marketing',  paths: ['promociones', 'admin/promociones', 'admin/cinta', 'admin/facebook', 'admin/hashtags'] },
-  { group: 'sistema',    paths: ['usuarios/buscar', 'admin/negocio', 'admin/chat', 'admin/presentacion', 'admin/diagnostico-imagenes', 'admin/reconciliacion-imagenes', 'admin/cache', 'gestion-menu', 'gestion-menu/roles'] },
+  { group: 'sistema',    paths: ['usuarios/buscar', 'admin/negocio', 'admin/filtros-defecto', 'admin/chat', 'admin/whatsapp', 'admin/presentacion', 'admin/diagnostico-imagenes', 'admin/reconciliacion-imagenes', 'admin/cache', 'gestion-menu', 'gestion-menu/roles'] },
 ];
 
 @Component({
@@ -162,6 +162,7 @@ export class NavbarComponent implements OnInit {
   // ¿El usuario tiene esta ruta puntual (item suelto dentro de un grupo mixto,
   // ej. "pedidos/historial-mp")?
   /** El Escáner del celular lo ve quien tiene sesión y puede escanear códigos (administrador, o la acción «escanear-codigo» de alguna pantalla). */
+
   get puedeEscanerCelular(): boolean {
     if (this.isAnonymous) return false;
     return this.authService.isAdminService

@@ -51,6 +51,8 @@ export interface ICampana {
   fechaInicio: string | null;
   fechaFin: string | null;
   metaMonto: number;
+  /** Lo que escribe el dueño para explicar la campaña. El bot de WhatsApp lo usa TAL CUAL y no agrega nada más. Vacío = sin descripción. */
+  descripcion?: string | null;
   /** Solo lectura: encendida. */
   activa?: boolean;
   /** Solo lectura: encendida y dentro de sus fechas hoy. */
@@ -80,7 +82,7 @@ export class CampanasService {
 
   private cuerpo(c: ICampana): unknown {
     return {
-      nombre: c.nombre.trim(), fechaInicio: c.fechaInicio, fechaFin: c.fechaFin, metaMonto: +c.metaMonto || 0,
+      nombre: c.nombre.trim(), fechaInicio: c.fechaInicio, fechaFin: c.fechaFin, metaMonto: +c.metaMonto || 0, descripcion: (c.descripcion ?? '').trim() || null,
       precios: c.productos.map(p => ({ productoId: p.productoId, precio: +p.precio }))
     };
   }

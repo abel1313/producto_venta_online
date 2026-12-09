@@ -144,6 +144,193 @@
 .db-card--red    { border-top: 4px solid var(--pk-danger); }
 
 /* ── Dark mode ──────────────────────────────────────────────────── */
+/* ── Gráficas ───────────────────────────────────────────────────── */
+.db-graficas {
+  max-width: 1200px;
+  margin: 0 auto 28px;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.db-graficas__error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--card-radius, 14px);
+  border: 1px solid var(--pk-danger);
+  color: var(--app-text);
+}
+
+.db-panel {
+  padding: 18px;
+  background: var(--card-bg, var(--card-body-bg));
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius, 14px);
+  box-shadow: var(--card-shadow);
+  color: var(--app-text);
+
+  &__cabeza { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  &__titulo { margin: 0; font-size: 1rem; font-weight: 700; }
+  &__vacio { margin: 0; padding: 24px 0; text-align: center; color: var(--app-text-muted); }
+  &__nota { margin: 10px 0 0; font-size: .78rem; color: var(--app-text-muted); }
+  &__resumen { margin: 0 0 10px; font-size: .9rem; color: var(--app-text); }
+}
+
+.db-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.db-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--app-border);
+  background: transparent;
+  color: var(--app-text-muted);
+  font-size: .82rem;
+  cursor: pointer;
+
+  &--on {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+    border-color: var(--btn-primary-border, var(--app-accent));
+  }
+}
+
+.db-forma {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+
+  &__grafica { position: relative; height: 260px; min-width: 0; }
+  &__tabla { min-width: 0; overflow-x: auto; }
+}
+
+.db-mensual { position: relative; height: 320px; min-width: 0; }
+
+.db-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .86rem;
+
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--app-hairline, var(--app-border)); text-align: left; white-space: nowrap; }
+  th { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--app-text-muted); font-weight: 600; }
+  tfoot td { font-weight: 700; border-bottom: 0; }
+  &__num { text-align: right; font-variant-numeric: tabular-nums; }
+}
+
+.db-punto {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+/* ── Mapa de calor: ventas por día de la semana y hora ─────────────── */
+.go-calor {
+  margin-top: 14px;
+  overflow-x: auto;
+  min-width: 0;
+
+  &__fila { display: flex; gap: 3px; margin-bottom: 3px; }
+  &__dia {
+    flex: 0 0 38px;
+    display: flex;
+    align-items: center;
+    font-size: .72rem;
+    color: var(--app-text-muted);
+  }
+  &__hora {
+    flex: 1 0 28px;
+    text-align: center;
+    font-size: .68rem;
+    color: var(--app-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  &__celda {
+    flex: 1 0 28px;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .7rem;
+    font-weight: 600;
+    border-radius: 5px;
+    border: 1px solid var(--app-hairline, var(--app-border));
+    color: var(--app-text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 760px) {
+  .db-forma { grid-template-columns: minmax(0, 1fr); }
+  .db-forma__grafica { height: 220px; }
+  .db-mensual { height: 260px; }
+}
+
+/* ── Paneles de operación (por cobrar, mercancía parada, pedidos) ─── */
+.go-resumen { font-weight: 700; color: var(--app-text); }
+.go-sub { margin: 0 0 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--app-text-muted); }
+.go-id { color: var(--app-text-muted); }
+
+.go-dos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.go-grafica { position: relative; height: 240px; min-width: 0; &--alta { height: 340px; margin-top: 12px; } }
+
+.go-dias {
+  display: inline-block;
+  min-width: 2.2rem;
+  padding: .05rem .5rem;
+  text-align: center;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid var(--app-border);
+
+  &--ok   { color: var(--pk-success); border-color: var(--pk-success); }
+  &--ojo  { color: var(--pk-warning); border-color: var(--pk-warning); }
+  &--mal  { color: var(--pk-danger);  border-color: var(--pk-danger); }
+}
+
+.go-kpis { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.go-kpi {
+  flex: 1;
+  min-width: 140px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--card-radius, 14px);
+
+  &__val { font-size: 1.35rem; font-weight: 700; color: var(--app-text); }
+  &__etq { font-size: .75rem; color: var(--app-text-muted); }
+}
+
+.go-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.go-etiqueta {
+  padding: .15rem .65rem;
+  font-size: .8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--app-border);
+  color: var(--app-text-muted);
+
+  &--mal { color: var(--pk-danger); border-color: var(--pk-danger); }
+}
+
+@media (max-width: 760px) {
+  .go-dos { grid-template-columns: minmax(0, 1fr); }
+  .go-grafica { height: 210px; &--alta { height: 300px; } }
+}
+
 :host-context(body.theme-dark) {
   .db-page { background: var(--page-bg); }
 
@@ -189,4 +376,17 @@
   .db-card__hint  { color: var(--app-text-muted, var(--app-text-faint)); }
 
   .db-loading { color: var(--app-text-muted, var(--app-text-faint)); }
+}
+
+// — Comparativo del mes y ganancia por producto —
+.rent-cambio { font-weight: 600; white-space: nowrap; }
+.rent-cambio--bien  { color: var(--pk-success); }
+.rent-cambio--mal   { color: var(--pk-danger); }
+.rent-cambio--neutro { color: var(--app-text-muted); font-weight: 400; }
+.rent-barra-celda { width: 28%; min-width: 60px; }
+.rent-barra {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--app-accent);
 }

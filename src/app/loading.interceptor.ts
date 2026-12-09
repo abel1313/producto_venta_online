@@ -33,8 +33,9 @@ export class LoadingInterceptor implements HttpInterceptor {
   // la cinta, no tiene por qué tapar la pantalla.
   // `/v1/campanas/activa` se pide en segundo plano al abrir Venta directa (para saber si hay campaña vigente): sin overlay.
   // `/v1/reportes/ventas/por-categoria/generados` se pregunta cada pocos segundos mientras se arma un Excel/PDF en segundo plano: sin overlay.
+  // `/v1/whatsapp/` lo consulta la pantalla Sistema > WhatsApp cada 4-5 s en segundo plano: con overlay la pantalla parpadearía sin parar.
   private readonly skipUrls = ['/chatbot/', '/v1/reportes/ventas/por-categoria/generados', '/v1/campanas/activa', '/v1/cinta/activos', '/redes-sociales/',
-                               '/publico/premio/', '/v1/preferencias-filtro/', '/v1/datos-legales', '/v1/escaner/'];
+                               '/publico/premio/', '/v1/preferencias-filtro/', '/v1/datos-legales', '/v1/escaner/', '/v1/whatsapp/'];
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     if (this.skipUrls.some(url => req.url.includes(url))) {

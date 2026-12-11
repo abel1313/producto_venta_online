@@ -378,9 +378,7 @@
             <i class="pi pi-undo"></i> Falta entregar
           </button>
           <button class="btn-card btn-corregir" *ngIf="puedeCorregirCobro(item)"
-                  [title]="entregadoDeCard(item) && esIrPagando(item)
-                    ? 'Para cambiar la forma de cobro primero toca «Falta entregar»'
-                    : 'Corregir la forma de cobro: Apartado, Ir pagando o Contado'"
+                  title="Abre el detalle para corregir la forma de cobro (Contado, Apartado o Ir pagando)"
                   (click)="irDetalle(item)">
             <i class="pi pi-sync"></i> Forma de cobro
           </button>

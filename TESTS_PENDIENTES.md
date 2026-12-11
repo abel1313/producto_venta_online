@@ -1121,4 +1121,4 @@ está «🔁 Cambiar forma de cobro». Solo front.
 - Admin con acciones `regresar-entrega` y pedido Entregado → sale «Falta entregar»; al confirmarlo la card pasa a «Falta entregar» (rojo).
 - Sin la acción `regresar-entrega`, o pedido cancelado, o pedido no entregado → el botón no sale.
 - Admin con `cambiar-tipo` y pedido no cancelado → sale «Forma de cobro» y abre el detalle; sin la acción o cancelado → no sale.
-- Pedido Ir pagando Entregado: en el detalle «Cambiar forma de cobro» está deshabilitado hasta tocar «Falta entregar».
+- Pedido Ir pagando con la entrega marcada (estado FIADO, `entregado`=1): «Cambiar forma de cobro» del detalle sí se puede abrir (no depende de la entrega).

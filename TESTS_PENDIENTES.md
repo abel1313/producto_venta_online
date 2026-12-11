@@ -1057,3 +1057,15 @@ está «🔁 Cambiar forma de cobro». Solo front.
 - Sin la acción `regresar-entrega`, o pedido cancelado, o pedido no entregado → el botón no sale.
 - Admin con `cambiar-tipo` y pedido no cancelado → sale «Forma de cobro» y abre el detalle; sin la acción o cancelado → no sale.
 - Pedido Ir pagando con la entrega marcada (estado FIADO, `entregado`=1): «Cambiar forma de cobro» del detalle sí se puede abrir (no depende de la entrega).
+
+## 2026-12-11 · Anular un pago en el detalle del pedido
+
+**Qué se hizo:** en `pedidos/detalle-pedido` cada pago de «📋 Pagos registrados» tiene «✖ Anular» (`anularPago`) que pide un motivo obligatorio y llama `AbonoService.anular`; nueva sección «🚫 Pagos anulados» (`pagosAnulados`); sale también en pedidos unidos. Al anular se emite `pagoAnulado` y Mis pedidos recarga la lista. Requiere el back con `migration_abono_anulado.sql`.
+
+**Debe comprobar:**
+- Admin con la acción `anular-abono` ve «✖ Anular»; sin ella (o no admin) no lo ve.
+- El modal no deja confirmar con el motivo vacío o en blanco («Escribe el motivo…»); con motivo, anula y muestra por pedido «Falta pagar $X · Entregado/Falta entregar».
+- Tras anular, el pago desaparece de «Pagos registrados», aparece en «Pagos anulados» con motivo, y la card de Mis pedidos muestra el saldo nuevo.
+- Pedido unido: el modal avisa que el pago del grupo se anula completo.
+- Error del back (pedido cancelado, ya anulado) → aviso con el mensaje del back, sin recargar de más.
+- Si el back no tiene la migración, el detalle sigue abriendo (la carga de anulados falla en silencio).

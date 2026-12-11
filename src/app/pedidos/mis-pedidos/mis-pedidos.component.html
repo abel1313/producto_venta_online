@@ -540,7 +540,7 @@
       (cerrar)="cerrarCobroCredito()" (cobrado)="alCobrarCredito()"></app-abonar-grupo>
 </ng-container>
 
-<app-detalle-pedido *ngIf="mostrarDetalle" [pedido]="item" [abrirCambioDeTipo]="abrirCambioDeTipo"
+<app-detalle-pedido *ngIf="mostrarDetalle" [pedido]="item" [abrirCambioDeTipo]="abrirCambioDeTipo" (pagoAnulado)="buscarPedidoAdmin(false)"
     (regresarProductos)="mostrarProductos($event)"
     (abrirPedido)="abrirOtroPedido($event)"
     (editarEntrega)="abrirEntregaDePedido($event)"></app-detalle-pedido>

@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ResponseGeneric } from 'src/shared/generic-response.mode';
-import { AbonoRequest, AbonoResponse, CancelarAbonoRequest, CancelarAbonoResponse, EstadoCuenta, PedidoPagado, ReporteCancelado, TransferirAbonoRequest, TransferirAbonoResponse } from '../models/abono.model';
+import { AbonoAnulado, AbonoRequest, AbonoResponse, AnularAbonoRespuesta, CancelarAbonoRequest, CancelarAbonoResponse, EstadoCuenta, PedidoPagado, ReporteCancelado, TransferirAbonoRequest, TransferirAbonoResponse } from '../models/abono.model';
 
 @Injectable({ providedIn: 'root' })
 export class AbonoService {
@@ -17,6 +17,16 @@ export class AbonoService {
 
   obtenerAbonos(pedidoId: number): Observable<ResponseGeneric<AbonoResponse[]>> {
     return this.http.get<ResponseGeneric<AbonoResponse[]>>(`${this.base}/${pedidoId}`);
+  }
+
+  /** Anula un pago dado por error (PUT /v1/abonos/pago/{abonoId}/anular). El motivo es obligatorio; un pago al grupo se anula completo. */
+  anular(abonoId: number, motivo: string): Observable<ResponseGeneric<AnularAbonoRespuesta>> {
+    return this.http.put<ResponseGeneric<AnularAbonoRespuesta>>(`${this.base}/pago/${abonoId}/anular`, { motivo });
+  }
+
+  /** Los pagos anulados de un pedido, con su motivo (el más reciente primero). */
+  anulados(pedidoId: number): Observable<ResponseGeneric<AbonoAnulado[]>> {
+    return this.http.get<ResponseGeneric<AbonoAnulado[]>>(`${this.base}/${pedidoId}/anulados`);
   }
 
   reporteEstadoCuenta(): Observable<ResponseGeneric<EstadoCuenta[]>> {

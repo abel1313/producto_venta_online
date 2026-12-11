@@ -737,6 +737,12 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   &:not(:disabled):hover { filter: brightness(0.94); }
 }
 
+.btn-corregir {
+  background: var(--pk-warning-soft, rgba(245, 158, 11, 0.14));
+  color: var(--pk-warning-to, #b45309);
+  &:not(:disabled):hover { filter: brightness(0.94); }
+}
+
 .btn-cancelar {
   background: var(--pk-danger-soft);
   color: var(--pk-danger-to);

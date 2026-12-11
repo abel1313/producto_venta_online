@@ -373,9 +373,16 @@
                   title="El cliente ya se lo llevó" (click)="entregar(item)">
             📦 Entregar
           </button>
-          <button class="btn-card btn-icon-only" *ngIf="puedeRegresarEntrega(item)"
-                  title='Regresar a "Falta entregar" (si se marcó por error)' (click)="regresarEntrega(item)">
-            <i class="pi pi-undo"></i>
+          <button class="btn-card btn-corregir" *ngIf="puedeRegresarEntrega(item)"
+                  title='Se marcó como entregado por error: regresarlo a "Falta entregar"' (click)="regresarEntrega(item)">
+            <i class="pi pi-undo"></i> Falta entregar
+          </button>
+          <button class="btn-card btn-corregir" *ngIf="puedeCorregirCobro(item)"
+                  [title]="entregadoDeCard(item) && esIrPagando(item)
+                    ? 'Para cambiar la forma de cobro primero toca «Falta entregar»'
+                    : 'Corregir la forma de cobro: Apartado, Ir pagando o Contado'"
+                  (click)="irDetalle(item)">
+            <i class="pi pi-sync"></i> Forma de cobro
           </button>
           <button class="btn-card btn-ticket btn-icon-only"
                   *ngIf="authService.tieneAccion('pedidos/mis-pedidos', 'imprimir-ticket')"

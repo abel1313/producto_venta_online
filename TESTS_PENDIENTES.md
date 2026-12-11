@@ -1110,3 +1110,15 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 - [ ] «Importar» un viaje: llena el CATÁLOGO (no la campaña) solo con los juguetes del viaje, stock primero, paginado de 12; viaje sin juguetes → «no tiene juguetes»; los no juguetes del viaje se avisan en el texto. Cambiar la categoría o escribir en el buscador sale del modo viaje.
 - [ ] Ambas listas (campaña y catálogo) con scroll propio y las páginas «Anterior/Siguiente» siguen funcionando.
 - [ ] Back: `admin/filtrar` sin `stockPrimero` conserva el orden de siempre (otras pantallas); con `stockPrimero=true` y texto, la relevancia sigue dentro de cada grupo (con stock / agotados).
+
+## 2026-12-11 · Mis pedidos: correcciones visibles en la card
+
+**Qué se hizo:** en la card de `pedidos/mis-pedidos` el ícono ↺ ahora es el botón con texto **«Falta entregar»**
+(`regresarEntrega`), y hay un botón nuevo **«Forma de cobro»** (`puedeCorregirCobro`) que abre el detalle donde
+está «🔁 Cambiar forma de cobro». Solo front.
+
+**Debe comprobar:**
+- Admin con acciones `regresar-entrega` y pedido Entregado → sale «Falta entregar»; al confirmarlo la card pasa a «Falta entregar» (rojo).
+- Sin la acción `regresar-entrega`, o pedido cancelado, o pedido no entregado → el botón no sale.
+- Admin con `cambiar-tipo` y pedido no cancelado → sale «Forma de cobro» y abre el detalle; sin la acción o cancelado → no sale.
+- Pedido Ir pagando Entregado: en el detalle «Cambiar forma de cobro» está deshabilitado hasta tocar «Falta entregar».

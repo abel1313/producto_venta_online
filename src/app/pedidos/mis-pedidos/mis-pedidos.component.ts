@@ -1585,7 +1585,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   /** Ir pagando (suelto o grupo) se puede entregar debiendo; lo demás, solo pagado (E8). */
-  private esIrPagando(item: IPedidoGenerico): boolean {
+  esIrPagando(item: IPedidoGenerico): boolean {
     const g = item.pedido.grupo;
     return (g?.tipoPedido ?? item.pedido.tipoPedido ?? '').toUpperCase() === 'FIADO';
   }
@@ -1604,6 +1604,12 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   puedeRegresarEntrega(item: IPedidoGenerico): boolean {
     return this.isAdminUser && this.authService.tieneAccion('pedidos/mis-pedidos', 'regresar-entrega')
       && this.pagoDeCard(item) !== 'CANCELADO' && this.entregadoDeCard(item);
+  }
+
+  /** 🔁 Forma de cobro en la card: abre el detalle, donde está el formulario para corregirla. */
+  puedeCorregirCobro(item: IPedidoGenerico): boolean {
+    return this.isAdminUser && this.authService.tieneAccion('pedidos/mis-pedidos', 'cambiar-tipo')
+      && this.pagoDeCard(item) !== 'CANCELADO';
   }
 
   /** Tras cobrar: preguntar solo si quedó pagado, no se lo ha llevado y se puede marcar. */

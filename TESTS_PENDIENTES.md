@@ -1045,3 +1045,15 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 **Depende del back de producción:** endpoints `/v1/campanas/**`, `/v1/grupos-precio-cantidad/**` y `/v1/precio-cantidad/calcular`, `admin/categorias`, `categoria` en `buscar-filtrado`/`admin/filtrar`, `renglones` y `pedidoId` en `/v1/ventas/save` de contado, `acepta=…,uuid` en el canal del escáner, `precioNormal`/`conPrecioDeCampana`/`tieneJuguetesConPrecioDeCampana`/`tieneCodigoDeCampana` en el detalle del pedido, filas de submenu `productos/campanas` y `productos/grupos-precio`.
 **Debe comprobar:** como administrador, buscar por nombre o código de barras un artículo recién creado, sin foto, con 1 de stock: aparece apagado con «Sin foto: agrégala para poder rifarlo» y no se puede elegir; uno deshabilitado dice «Deshabilitado: no se puede rifar»; uno con stock 0 dice «Sin stock: no hay pieza que entregar»; uno con stock, habilitado y con foto se elige como siempre. Un usuario que no es administrador sigue viendo solo los artículos que sí se pueden rifar.
 **Debe comprobar:** en Rifas → Rifa del mes y Rifas → Boletos, como administrador, buscar por nombre o código de barras un artículo sin foto, deshabilitado o sin stock: aparece apagado con su motivo y no se puede elegir; uno que sí se puede rifar se elige igual que antes. Un usuario que no es administrador sigue viendo solo los que se pueden rifar.
+
+## 2026-12-11 · Mis pedidos: correcciones visibles en la card
+
+**Qué se hizo:** en la card de `pedidos/mis-pedidos` el ícono ↺ ahora es el botón con texto **«Falta entregar»**
+(`regresarEntrega`), y hay un botón nuevo **«Forma de cobro»** (`puedeCorregirCobro`) que abre el detalle donde
+está «🔁 Cambiar forma de cobro». Solo front.
+
+**Debe comprobar:**
+- Admin con acciones `regresar-entrega` y pedido Entregado → sale «Falta entregar»; al confirmarlo la card pasa a «Falta entregar» (rojo).
+- Sin la acción `regresar-entrega`, o pedido cancelado, o pedido no entregado → el botón no sale.
+- Admin con `cambiar-tipo` y pedido no cancelado → sale «Forma de cobro» y abre el detalle; sin la acción o cancelado → no sale.
+- Pedido Ir pagando Entregado: en el detalle «Cambiar forma de cobro» está deshabilitado hasta tocar «Falta entregar».

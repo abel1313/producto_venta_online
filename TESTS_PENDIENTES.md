@@ -1103,3 +1103,59 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 **Depende del back de producción:** endpoints `/v1/campanas/**`, `/v1/grupos-precio-cantidad/**` y `/v1/precio-cantidad/calcular`, `admin/categorias`, `categoria` en `buscar-filtrado`/`admin/filtrar`, `renglones` y `pedidoId` en `/v1/ventas/save` de contado, `acepta=…,uuid` en el canal del escáner, `precioNormal`/`conPrecioDeCampana`/`tieneJuguetesConPrecioDeCampana`/`tieneCodigoDeCampana` en el detalle del pedido, filas de submenu `productos/campanas` y `productos/grupos-precio`.
 **Debe comprobar:** como administrador, buscar por nombre o código de barras un artículo recién creado, sin foto, con 1 de stock: aparece apagado con «Sin foto: agrégala para poder rifarlo» y no se puede elegir; uno deshabilitado dice «Deshabilitado: no se puede rifar»; uno con stock 0 dice «Sin stock: no hay pieza que entregar»; uno con stock, habilitado y con foto se elige como siempre. Un usuario que no es administrador sigue viendo solo los artículos que sí se pueden rifar.
 **Debe comprobar:** en Rifas → Rifa del mes y Rifas → Boletos, como administrador, buscar por nombre o código de barras un artículo sin foto, deshabilitado o sin stock: aparece apagado con su motivo y no se puede elegir; uno que sí se puede rifar se elige igual que antes. Un usuario que no es administrador sigue viendo solo los que se pueden rifar.
+
+## 2026-12-02 — Agregar artículos: con 1 libre, el artículo nace con stock 1
+**Dónde:** `shared/alta-articulos/alta-articulos.component.ts`, `nuevoFormulario()` (lo usa productos/agregar al guardar, productos/buscar y tienda).
+**Debe comprobar:**
+- [ ] Producto con stock 1 y 0 en artículos (libre = 1) → el artículo 1 trae Stock = 1 y «Guardar 1 artículo» queda habilitado sin escribir en «Mismo stock para todos» ni pulsar Aplicar.
+- [ ] Libre = 3, «¿Cuántos artículos?» = 1 → el stock del artículo viene vacío y Guardar deshabilitado hasta escribirlo.
+- [ ] Libre = 3 con «Mismo stock» = 2 + Aplicar → los artículos nuevos siguen naciendo con 2.
+- [ ] Libre = 0 → aviso «no queda stock libre», sin formularios.
+
+## 2026-12-02 — Los formularios se limpian después de guardar (productos/agregar, productos/update, tienda/update)
+**Dónde:** `productos/producto/add/add.component.ts` `resetForm()` (lo usan productos/agregar y productos/update); `productos/producto/update/update.component.ts` `ngOnDestroy()`; `variante/update-variante/update-variante.component.ts` `actualizar()` y `ngOnDestroy()`.
+**Causa:** `resetForm()` solo vaciaba los campos del formulario; la categoría (`palabraClaveSeleccionada`), el cálculo de precio pendiente y los viajes se quedaban. Al salir de las pantallas de edición, el producto/artículo editado seguía guardado en `ProductoService.productoUpdate` / `VarianteService.varianteUpdate`.
+**Debe comprobar:**
+- [ ] productos/agregar: guardar un producto con categoría «JUGUETES» y cerrar «Agregar artículos» → la caja de Categoría queda vacía y el siguiente producto se guarda sin categoría (`palabraClaveId: null`).
+- [ ] productos/agregar: usar la calculadora de precio, guardar, y luego guardar otro producto sin calcular → no se manda el cálculo del primero.
+- [ ] productos/update: cambiar solo la categoría y guardar → regresa a productos/buscar; volver a entrar a otro producto no muestra datos ni categoría del anterior.
+- [ ] productos/update: salir con «Volver» sin guardar y entrar directo a la URL → redirige a productos/buscar (el servicio ya no guarda el producto anterior).
+- [ ] tienda/update: cambiar la categoría de un artículo y guardar → vuelve a tienda/buscar; abrir otro artículo no trae la categoría ni las fotos del anterior; con «Volver» tampoco queda el artículo guardado en el servicio.
+## 2026-12-08 — Mis pedidos: el panel de filtros siempre arranca cerrado
+**Dónde vive:** `MisPedidosComponent.filtrosAbiertos` / `alternarFiltros()` (`pedidos/mis-pedidos`). Ya no se guarda `mis-pedidos:filtros-abiertos` en localStorage.
+**Debe comprobar:** (admin) entrar a `/pedidos/mis-pedidos` → panel cerrado aunque antes se haya dejado abierto; con 2 filtros activos el botón dice «2 activos»; tocar «⚙️ Filtros» abre y cerrar lo esconde; recargar → vuelve cerrado y el contador se conserva si los filtros siguen activos.
+## 2026-12-08 — Campañas: catálogo vacío al inicio, importar al catálogo, agotados bloqueados, scroll
+**Dónde vive:** `campanas/campanas.component.*` (front) · `GET /v1/productos/admin/filtrar?stockPrimero=true` (`ProductosServiceImpl.filtrarProductosAdmin`, `IProductosRepository.buscarProductosAdminOrdenado`, back).
+**Debe comprobar:**
+- [ ] «Nueva campaña»: la lista de juguetes de la campaña y el catálogo salen vacíos; el catálogo dice «Elige una categoría…». Sin categoría elegida, escribir en el buscador no trae nada.
+- [ ] Elegir JUGUETES → solo juguetes, con los de stock > 0 primero y los agotados al final (en todas las páginas). El selector ya no tiene «Todas» ni «Otros».
+- [ ] Agotado en el catálogo: dice «Agotado: no se puede agregar», sin botón; «Agregar los N de esta página» no lo cuenta ni lo agrega.
+- [ ] En la campaña, un juguete agotado ya guardado tiene el «Precio de campaña» deshabilitado (el ✕ para quitarlo sigue).
+- [ ] «Importar» un viaje: llena el CATÁLOGO (no la campaña) solo con los juguetes del viaje, stock primero, paginado de 12; viaje sin juguetes → «no tiene juguetes»; los no juguetes del viaje se avisan en el texto. Cambiar la categoría o escribir en el buscador sale del modo viaje.
+- [ ] Ambas listas (campaña y catálogo) con scroll propio y las páginas «Anterior/Siguiente» siguen funcionando.
+- [ ] Back: `admin/filtrar` sin `stockPrimero` conserva el orden de siempre (otras pantallas); con `stockPrimero=true` y texto, la relevancia sigue dentro de cada grupo (con stock / agotados).
+
+## 2026-12-11 · Mis pedidos: correcciones visibles en la card
+
+**Qué se hizo:** en la card de `pedidos/mis-pedidos` el ícono ↺ ahora es el botón con texto **«Falta entregar»**
+(`regresarEntrega`), y hay un botón nuevo **«Forma de cobro»** (`puedeCorregirCobro`) que abre el detalle donde
+está «🔁 Cambiar forma de cobro». Solo front.
+
+**Debe comprobar:**
+- Admin con acciones `regresar-entrega` y pedido Entregado → sale «Falta entregar»; al confirmarlo la card pasa a «Falta entregar» (rojo).
+- Sin la acción `regresar-entrega`, o pedido cancelado, o pedido no entregado → el botón no sale.
+- Admin con `cambiar-tipo` y pedido no cancelado → sale «Forma de cobro» y abre el detalle; sin la acción o cancelado → no sale.
+- Pedido Ir pagando con la entrega marcada (estado FIADO, `entregado`=1): «Cambiar forma de cobro» del detalle sí se puede abrir (no depende de la entrega).
+
+## 2026-12-11 · Anular un pago en el detalle del pedido
+
+**Qué se hizo:** en `pedidos/detalle-pedido` cada pago de «📋 Pagos registrados» tiene «✖ Anular» (`anularPago`) que pide un motivo obligatorio y llama `AbonoService.anular`; nueva sección «🚫 Pagos anulados» (`pagosAnulados`); sale también en pedidos unidos. Al anular se emite `pagoAnulado` y Mis pedidos recarga la lista. Requiere el back con `migration_abono_anulado.sql`.
+
+**Debe comprobar:**
+- Admin con la acción `anular-abono` ve «✖ Anular»; sin ella (o no admin) no lo ve.
+- El modal no deja confirmar con el motivo vacío o en blanco («Escribe el motivo…»); con motivo, anula y muestra por pedido «Falta pagar $X · Entregado/Falta entregar».
+- Tras anular, el pago desaparece de «Pagos registrados», aparece en «Pagos anulados» con motivo, y la card de Mis pedidos muestra el saldo nuevo.
+- Pedido unido: el modal avisa que el pago del grupo se anula completo.
+- Error del back (pedido cancelado, ya anulado) → aviso con el mensaje del back, sin recargar de más.
+- Si el back no tiene la migración, el detalle sigue abriendo (la carga de anulados falla en silencio).
+

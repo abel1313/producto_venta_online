@@ -1099,3 +1099,24 @@
 .dp-datos__mostrar small { flex-basis: 100%; color: var(--card-text-muted); }
 .dp-datos__opcion--off { opacity: .55; }
 .dp-datos__mostrar input[type=radio] { accent-color: var(--app-accent); }
+
+.dp-abono-historial__anular {
+  margin-left: auto;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--pk-danger-to, #dc2626);
+  border-radius: 999px;
+  background: var(--pk-danger-soft, rgba(239, 68, 68, 0.1));
+  color: var(--pk-danger-to, #dc2626);
+  font-size: 0.78rem;
+  cursor: pointer;
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.dp-abono-historial--anulados {
+  opacity: 0.85;
+}
+
+.dp-abono-historial__item--anulado {
+  text-decoration: none;
+  .dp-abono-historial__monto { text-decoration: line-through; }
+}

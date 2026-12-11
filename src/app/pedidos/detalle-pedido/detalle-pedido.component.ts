@@ -10,7 +10,7 @@ import { environment } from 'src/environments/environment';
 import { PedidosService } from '../pedidos.service';
 import { GrupoPedidoService } from '../grupo-pedido.service';
 import { AbonoService } from 'src/app/abonos/service/abono.service';
-import { AbonoRequest, MetodoPago, PedidoDetalleItem, PedidoDetalleResponse } from 'src/app/abonos/models/abono.model';
+import { AbonoAnulado, AbonoDetalleItem, AbonoRequest, MetodoPago, PedidoDetalleItem, PedidoDetalleResponse } from 'src/app/abonos/models/abono.model';
 import { AuthService } from 'src/app/auth/auth.service';
 import { NegocioService } from 'src/app/negocio/negocio.service';
 import { FloresService } from 'src/app/flores/service/flores.service';
@@ -58,6 +58,8 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
   @Output() regresarProductos = new EventEmitter<boolean>();
   /** Abrir otro pedido del grupo: la lista lo busca por número y abre su detalle. */
   @Output() abrirPedido = new EventEmitter<number>();
+  /** Se anuló un pago: la lista de pedidos de atrás tiene que recargarse. */
+  @Output() pagoAnulado = new EventEmitter<void>();
   /** Pide a la lista abrir el modal de entrega (dónde, lugar, fecha, mapa) de ese pedido: el mismo del botón «Dirección» de la card. */
   @Output() editarEntrega = new EventEmitter<number>();
   /** Abrir el detalle ya en «🔁 Cambiar forma de cobro» con ese tipo elegido (Mis pedidos → Liquidar Apartado → «Cámbialo a Ir pagando»). */
@@ -603,6 +605,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
   /** Vuelve a pedir el detalle del pedido (la lista lo usa después de guardar la entrega desde su modal). */
   cargarDetalleCompleto(): void {
     this.cargandoDetalle = true;
+    this.cargarPagosAnulados();
     this.pedidosService.getDetallePedido(this.pedido.pedido.id).subscribe({
       next: r => {
         this.detalle = r?.data ?? null;
@@ -616,6 +619,63 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
         }
       },
       error: () => { this.cargandoDetalle = false; }
+    });
+  }
+
+  // ── Anular un pago (2026-12-11) ──────────────────────────────────────────────────
+  /** Los pagos que se anularon en este pedido, con su motivo. */
+  pagosAnulados: AbonoAnulado[] = [];
+  anulandoPago = false;
+
+  get puedeAnularPago(): boolean {
+    return this.isAdmin && this.authService.tieneAccion('pedidos/mis-pedidos', 'anular-abono');
+  }
+
+  private cargarPagosAnulados(): void {
+    if (!this.isAdmin) { this.pagosAnulados = []; return; }
+    this.abonoService.anulados(this.pedido.pedido.id).subscribe({
+      next: r => this.pagosAnulados = r?.data ?? [],
+      error: () => this.pagosAnulados = []      // sin permiso o sin migración: el detalle sigue igual
+    });
+  }
+
+  /** Anula un pago dado por error. Sin motivo no se deja: queda en el historial de pagos anulados. */
+  async anularPago(a: AbonoDetalleItem): Promise<void> {
+    if (this.anulandoPago || !this.puedeAnularPago) return;
+    const esDelGrupo = !!this.grupo || (a.nota ?? '').startsWith('Abono del grupo');
+    const monto = a.monto.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+    const r = await Swal.fire({
+      icon: 'warning',
+      title: 'Anular este pago',
+      html: `<p style="margin:0 0 .5rem">Pago de <b>${escaparHtml(monto)}</b> del ${escaparHtml(a.fechaPago ?? '')}.</p>`
+        + `<p style="font-size:.85rem;margin:0 0 .5rem">${esDelGrupo
+            ? 'Es un pago del grupo: se anula <b>completo</b> (todas sus partes) y el grupo vuelve a deber ese dinero.'
+            : 'El pedido vuelve a deber ese dinero. Si ya estaba pagado, regresa a «Falta pagar».'}</p>`,
+      input: 'textarea',
+      inputLabel: '¿Por qué se anula? (obligatorio)',
+      inputPlaceholder: 'Ej. me equivoqué de cliente, no había pagado, era transferencia…',
+      inputAttributes: { maxlength: '200' },
+      showCancelButton: true,
+      confirmButtonText: 'Anular el pago',
+      cancelButtonText: 'No anular',
+      inputValidator: v => (v ?? '').trim() ? null : 'Escribe el motivo: sin él no se puede anular el pago'
+    });
+    if (!r.isConfirmed) return;
+    this.anulandoPago = true;
+    this.abonoService.anular(a.id, String(r.value).trim()).subscribe({
+      next: res => {
+        this.anulandoPago = false;
+        const filas = (res?.data?.pedidos ?? []).map(p =>
+          `Pedido #${p.pedidoId}: ${p.estadoPedido === 'PAGADO' ? 'Pagado' : 'Falta pagar $' + p.saldo.toFixed(2)}`
+          + (p.entregado ? ' · Entregado' : ' · Falta entregar')).join('<br>');
+        this.cargarDetalleCompleto();
+        this.pagoAnulado.emit();
+        Swal.fire({ icon: 'success', title: res?.data?.mensaje ?? 'Pago anulado', html: filas, confirmButtonText: 'Listo' });
+      },
+      error: err => {
+        this.anulandoPago = false;
+        this.avisarError(err, 'No se pudo anular el pago.');
+      }
     });
   }
 

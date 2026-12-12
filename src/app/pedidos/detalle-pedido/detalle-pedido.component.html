@@ -90,6 +90,29 @@
     </div>
   </div>
 
+  <!-- ── ESTADO DEL PEDIDO: pago y entrega son dos cosas aparte; aquí salen todas las opciones de cada una,
+       y la que no se puede dice por qué (reglas: skill reglas-pedidos). -->
+  <div class="dp-estado" *ngIf="isAdmin && detalle && !estaCancelado">
+    <h4 class="dp-estado__titulo">Estado del pedido</h4>
+    <div class="dp-estado__fila">
+      <span class="dp-estado__campo">Pago</span>
+      <span class="dp-estado__chip" [class.dp-estado__chip--on]="!pagoOk">Falta pagar</span>
+      <span class="dp-estado__chip" [class.dp-estado__chip--on]="pagoOk">Pagado</span>
+      <button type="button" class="dp-estado__btn" *ngIf="!pagoOk && puedeAbonar && !yaLiquidado" (click)="abrirFormAbono()">
+        💳 Pasar a Pagado (registrar pago)
+      </button>
+      <span class="dp-estado__nota">{{ notaPago }}</span>
+    </div>
+    <div class="dp-estado__fila">
+      <span class="dp-estado__campo">Entrega</span>
+      <span class="dp-estado__chip" [class.dp-estado__chip--on]="entregadoDetalle !== true">Falta entregar</span>
+      <span class="dp-estado__chip" [class.dp-estado__chip--on]="entregadoDetalle === true">Entregado</span>
+      <button type="button" class="dp-estado__btn" *ngIf="puedeEntregarDetalle" (click)="entregarDetalle()">📦 Pasar a Entregado</button>
+      <button type="button" class="dp-estado__btn" *ngIf="puedeRegresarEntregaDetalle" (click)="regresarEntregaDetalle()">↩️ Pasar a Falta entregar</button>
+      <span class="dp-estado__nota">{{ notaEntrega }}</span>
+    </div>
+  </div>
+
   <!-- ── CAMBIAR LA FORMA DE COBRO ───────────────────────────────────────────────
        El caso real: se apartó un pedido y al ir a entregarlo el cliente decidió pagarlo
        completo. Antes la única salida era cancelar y rehacer el pedido entero, que además

@@ -1134,3 +1134,12 @@ está «🔁 Cambiar forma de cobro». Solo front.
 - Pedido unido: el modal avisa que el pago del grupo se anula completo.
 - Error del back (pedido cancelado, ya anulado) → aviso con el mensaje del back, sin recargar de más.
 - Si el back no tiene la migración, el detalle sigue abriendo (la carga de anulados falla en silencio).
+
+## 2026-12-12 — Detalle del pedido: panel «Estado del pedido» (pago y entrega)
+**Dónde:** `detalle-pedido.component` (`.dp-estado`, getters `notaPago`, `notaEntrega`, `pagoOk`).
+**Debe comprobar:**
+- Apartado sin pagar, sin entregar → Pago «Falta pagar» activo, botón «Pasar a Pagado» (abre registrar pago); Entrega «Falta entregar» activo, sin botón y con la nota «Solo se entrega un pedido ya pagado…».
+- Ir pagando sin pagar → aparece «📦 Pasar a Entregado» (se puede entregar debiendo).
+- Crédito pagado → «Pagado» activo y nota que manda a anular un pago; contado pagado → nota que manda a «Cambiar forma de cobro».
+- Entregado → «↩️ Pasar a Falta entregar» (solo con permiso `regresar-entrega`).
+- Pedido cancelado o usuario no admin → el panel no sale.

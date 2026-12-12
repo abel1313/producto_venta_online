@@ -1120,3 +1120,12 @@
   text-decoration: none;
   .dp-abono-historial__monto { text-decoration: line-through; }
 }
+
+.dp-estado { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--pk-border, rgba(128,128,128,.3)); border-radius: 12px; }
+.dp-estado__titulo { margin: 0 0 8px; font-size: 1rem; }
+.dp-estado__fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.dp-estado__campo { min-width: 64px; font-weight: 600; }
+.dp-estado__chip { padding: 3px 10px; border-radius: 999px; border: 1px dashed var(--pk-border, rgba(128,128,128,.4)); opacity: .55; font-size: .85rem; }
+.dp-estado__chip--on { opacity: 1; border-style: solid; font-weight: 600; background: var(--pk-warning-soft, rgba(240,170,40,.2)); }
+.dp-estado__btn { padding: 4px 12px; border-radius: 8px; border: 1px solid var(--pk-border, rgba(128,128,128,.4)); background: transparent; color: inherit; cursor: pointer; }
+.dp-estado__nota { flex-basis: 100%; font-size: .8rem; opacity: .8; }

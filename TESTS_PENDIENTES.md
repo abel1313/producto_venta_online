@@ -9,7 +9,7 @@ Formato de cada entrada:
 ```
 
 ### 2026-12-12 — Correcciones de las pruebas QA de login, registro y ronda exploratoria
-**Dónde:** `login/verificar-correo` (`ngOnInit`, `reenviarCodigo`, `alCambiarCodigo`, `codigoSolicitado`, `avisoMsg`); `usuarios/add-usuarios` (`agregarValidacionesDelRegistro`, liga «Iniciar sesión»); `validador/validador.ts` (`sinSoloEspacios`, `PATRON_USUARIO_SIN_SIGNOS`, `PATRON_CORREO_CON_DOMINIO`); `login/login-form` (maxlength del usuario); `chatbot` (`largoMaximoDelMensaje`, error 400); `ProductoService.getDataNombreCodigoBarra` (recorte a 100); `app-routing` (`demo-tablas` con `AdminGuardGuard`); `variante/buscar` (`buscando` empieza en true, «Cargando productos…»).
+**Dónde:** `login/verificar-correo` (`ngOnInit`, `reenviarCodigo`, `alCambiarCodigo`, `codigoSolicitado`, `avisoMsg`); `usuarios/add-usuarios` (`agregarValidacionesDelRegistro`, liga «Iniciar sesión»); `validador/validador.ts` (`sinSoloEspacios`, `PATRON_USUARIO_SIN_SIGNOS`, `PATRON_CORREO_CON_DOMINIO`); `login/login-form` (maxlength del usuario); `chatbot` (`largoMaximoDelMensaje`, error 400); `ProductoService.getDataNombreCodigoBarra` (recorte a 100); `app-routing` (`demo-tablas` con `AdminGuardGuard`); `variante/buscar` (`buscando` empieza en true, «Cargando productos…»); imágenes de respaldo `alFallarImagen` en login y registro; `olvide-password.volverACambiarCorreo`; `.split-page` de login y registro (lugar del menú lateral); botón deshabilitado en modo oscuro; ruta `''` y aviso de `rifas/ruleta-publica`.
 **Debe comprobar:**
 - R-01: abrir `/login/verificar-correo?u=<usuario>` en una pestaña nueva → NO manda código solo; dice «Toca Enviar código…» y el botón dice «Enviar código». Al tocarlo → aviso verde «…te enviamos un código…» y contador de 60 s. Desde el registro o el login sin verificar → ya viene con el contador y sin volver a mandar.
 - R-10: «Reenviar código» → aviso verde «…te enviamos un código nuevo. El anterior ya no sirve.» y la caja del código se vacía.
@@ -22,6 +22,11 @@ Formato de cada entrada:
 - X4: buscar con 150 caracteres en un buscador de productos → la petición lleva solo los primeros 100 (ver en la pestaña Red) y no sale error 400.
 - H-08: `/demo-tablas` sin sesión → manda a `/login`; con cliente → a `/tienda/buscar`; con admin → abre.
 - R-06: entrar a `/tienda/buscar` con la red lenta → «Cargando productos…» y ya no «No se encontraron productos» antes de que lleguen.
+- H-01: en `/login` y `/usuarios/registrar`, si la imagen de presentación de la API no carga (URL rota o micro caído) → ese lugar muestra la imagen de respaldo y no el ícono roto con «imagen 1/2/3». Si sí carga → se ve la de la API.
+- H-02: `/login/olvide-password` → mandar código → escribir algo en el código y la contraseña → «← Cambiar correo» → «Enviar código» otra vez → el paso 2 sale vacío y sin mensajes rojos.
+- H-04: en computadora (más de 768 px de ancho), en `/login` y `/usuarios/registrar` el menú lateral se ve completo a la izquierda, sus botones (🏠, 🔑, 🌙) se pueden tocar y al pasar el mouse se abre encima de la pantalla; las imágenes ya no quedan debajo del menú. En celular se ve igual que antes.
+- H-05: en modo oscuro, «Entrar» del login y «Registrarse» deshabilitados → texto gris apagado, no blanco en negritas. Al llenar el formulario → vuelven a su color normal.
+- H-09: `/ruleta` sin número → «Por ahora no hay una ruleta para mostrar…»; `/ruleta/<id de una rifa real>` → la ruleta como antes; `/ruleta/abc` → el mismo aviso.
 
 ### 2026-12-03 — Filtros por defecto: guardar limpia la memoria de Tienda/Productos
 **Dónde:** `admin/filtros-defecto` (`guardar`, rama `next`)

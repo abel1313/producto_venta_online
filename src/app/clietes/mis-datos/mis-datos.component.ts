@@ -51,10 +51,11 @@ export class MisDatosComponent implements OnInit {
     this.formDatosCliente = this.fb.group({
       // Con espacios (QA 2026-10-14): antes el patrón era solo letras pegadas y "María José" o
       // "De la Cruz" salían en rojo con "Campo requerido" aunque estuvieran llenos.
-      nombrePersona: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE)]],
-      segundoNombre: ['', [Validators.pattern(PATRON_NOMBRE)]],
-      apeidoPaterno: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE)]],
-      apeidoMaterno: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE)]],
+      nombrePersona: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE), Validators.maxLength(100)]],
+      // maxLength(100) (QA 2026-12-12): antes dejaba escribir 300 letras y lo frenaba el back al guardar.
+      segundoNombre: ['', [Validators.pattern(PATRON_NOMBRE), Validators.maxLength(100)]],
+      apeidoPaterno: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE), Validators.maxLength(100)]],
+      apeidoMaterno: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE), Validators.maxLength(100)]],
       fechaNacimiento: [null, [Validators.required]],
       sexo: [''],
       correoElectronico: ['', [Validators.required, Validators.email]],

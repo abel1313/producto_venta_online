@@ -530,7 +530,19 @@ export class ConfigurarRamoComponent implements OnInit, OnDestroy {
   }
 
   validarCantidad(): void {
-    if (!this.tipoSeleccionadoId || !this.cantidadDeseada || this.cantidadDeseada <= 0) return;
+    if (!this.tipoSeleccionadoId) return;
+    // QA 2026-12-12 (S-07): con 0, negativos o decimales «Validar» no hacía nada y no decía por qué.
+    if (!this.cantidadDeseada || this.cantidadDeseada <= 0 || !Number.isInteger(this.cantidadDeseada)) {
+      Swal.fire({ icon: 'warning', title: 'Revisa la cantidad', text: 'Escribe una cantidad de flores mayor a 0, sin decimales.' });
+      return;
+    }
+    // Y con 999999 decía «Cantidad aceptada» aunque no hubiera tantas. Al editar un ramo ya vendido
+    // no se revisa aquí: sus flores ya están apartadas y el stock no las cuenta.
+    const floresDisponibles = this.coloresDisponibles.reduce((suma, color) => suma + (color.stock ?? 0), 0);
+    if (!this.modoEdicion && this.coloresDisponibles.length && this.cantidadDeseada > floresDisponibles) {
+      Swal.fire({ icon: 'warning', title: 'No hay tantas flores', text: `Por ahora solo hay ${floresDisponibles} flores de esta especie. Escribe una cantidad menor.` });
+      return;
+    }
     this.validandoCantidad = true;
     this.resultadoValidacion = null;
     this.cantidadConfirmada = null;

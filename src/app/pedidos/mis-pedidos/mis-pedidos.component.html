@@ -219,7 +219,9 @@
               🔗 {{ g.otrosPedidos.length + 1 }} pedidos
             </span>
             <span class="tipo-badge tipo-badge--pendiente" *ngIf="esPedidoEnLinea(item)"
-                  title="Lo pidió el cliente desde su cuenta y nadie lo ha cobrado ni apartado. Si te pide que se lo apartes, ábrelo y usa 🔁 Cambiar forma de cobro.">
+                  [title]="isAdminUser
+                    ? 'Lo pidió el cliente desde su cuenta y nadie lo ha cobrado ni apartado. Si te pide que se lo apartes, ábrelo y usa 🔁 Cambiar forma de cobro.'
+                    : 'Tu pedido está registrado y falta pagarlo. Si quieres apartarlo, pídelo en la tienda.'">
               🕓 Pendiente
             </span>
             <span class="tipo-badge tipo-badge--apartado"
@@ -426,11 +428,18 @@
     <a routerLink="/clientes/mis-datos" [queryParams]="{ volver: '/pedidos/mis-pedidos' }" class="btn-entrega">Completar mis datos</a>
   </div>
 
+  <!-- Mientras llega la lista (QA 2026-12-12, S-05): antes salía «Sin pedidos» aunque sí tuviera. -->
+  <div class="mp-empty" *ngIf="pedidoGenerico.length === 0 && !sinPerfilCliente && cargando">
+    <i class="pi pi-spin pi-spinner mp-empty__icon"></i>
+    <p class="mp-empty__title">Cargando tus pedidos…</p>
+  </div>
+
   <!-- Estado vacío -->
-  <div class="mp-empty" *ngIf="pedidoGenerico.length === 0 && !sinPerfilCliente">
+  <div class="mp-empty" *ngIf="pedidoGenerico.length === 0 && !sinPerfilCliente && !cargando">
     <i class="pi pi-inbox mp-empty__icon"></i>
     <p class="mp-empty__title">Sin pedidos</p>
-    <p class="mp-empty__sub">Aún no tienes pedidos registrados. Tus compras aparecerán aquí.</p>
+    <p class="mp-empty__sub" *ngIf="!(buscarProd || '').trim()">Aún no tienes pedidos registrados. Tus compras aparecerán aquí.</p>
+    <p class="mp-empty__sub" *ngIf="(buscarProd || '').trim()">No encontramos ese pedido entre los tuyos.</p>
   </div>
 
 </div>

@@ -104,7 +104,7 @@ export class VerificarCorreoComponent implements OnInit, OnDestroy {
               const token: string = res?.response?.accessToken ?? res?.accessToken ?? res?.token ?? '';
               const debeCambiar: boolean = res?.debeCambiarPassword ?? false;
               if (token) {
-                this.carritoVariante.limpiar();
+                this.carritoVariante.limpiarAlEntrar();
                 this.carritoService.limpiarCarrito();
                 this.authStorage.setAccessToken(token);
                 this.authService.setRolesFromToken(token);

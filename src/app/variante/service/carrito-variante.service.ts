@@ -3,11 +3,20 @@ import { BehaviorSubject } from 'rxjs';
 import { IDetalleVariante } from '../models/detalle-variante.model';
 import { IVarianteResumen } from '../models/variante.model';
 import { IItemPromoCarrito, IPromocion } from 'src/app/promociones/models/promocion.model';
+import { AuthenticateService } from 'src/app/auth.service';
 
 const LS_KEY = 'carritoVariante';
+/**
+ * '1' mientras todo lo que hay en el carrito se agregó SIN sesión; '0' en cuanto algo se agrega con sesión.
+ * Al entrar se conserva solo el carrito armado sin sesión (QA 2026-12-12): un visitante que armó su
+ * carrito, se registró o entró, ya no lo pierde. Un carrito de otra cuenta se sigue tirando al entrar.
+ */
+const LS_KEY_ARMADO_SIN_SESION = 'carritoVariante.armadoSinSesion';
 
 @Injectable({ providedIn: 'root' })
 export class CarritoVarianteService {
+
+  constructor(private readonly sesionActual: AuthenticateService) {}
 
   // ── Variantes (con localStorage) ────────────────────────────────────
   private _carrito = new BehaviorSubject<IDetalleVariante[]>(this.leerStorage());
@@ -194,7 +203,21 @@ export class CarritoVarianteService {
   limpiar(): void {
     this._carrito.next([]);
     localStorage.removeItem(LS_KEY);
+    localStorage.removeItem(LS_KEY_ARMADO_SIN_SESION);
     this._promos.next([]);
+  }
+
+  /**
+   * Al iniciar sesión: si el carrito se armó sin sesión se queda (es del visitante que acaba de
+   * entrar); si no, se vacía, porque puede ser de otra cuenta que usó este navegador.
+   */
+  limpiarAlEntrar(): void {
+    const armadoSinSesion = localStorage.getItem(LS_KEY_ARMADO_SIN_SESION) === '1';
+    if (armadoSinSesion && this._carrito.getValue().length) {
+      localStorage.setItem(LS_KEY_ARMADO_SIN_SESION, '0');
+      return;
+    }
+    this.limpiar();
   }
 
   // En localStorage solo va lo que se ve en la tabla: si la línea usa el descuento, ese precio ya
@@ -202,6 +225,11 @@ export class CarritoVarianteService {
   private emitir(items: IDetalleVariante[]): void {
     this._carrito.next(items);
     localStorage.setItem(LS_KEY, JSON.stringify(items));
+    if (this.sesionActual.getAccessToken()) {
+      localStorage.setItem(LS_KEY_ARMADO_SIN_SESION, '0');
+    } else if (localStorage.getItem(LS_KEY_ARMADO_SIN_SESION) !== '0') {
+      localStorage.setItem(LS_KEY_ARMADO_SIN_SESION, '1');
+    }
   }
 
   private leerStorage(): IDetalleVariante[] {

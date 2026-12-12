@@ -100,7 +100,12 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     this.authService.userRoles$.subscribe(roles => {
       this.isAdminUser = roles.includes('ROLE_ADMIN');
     });
-    this.authService.userId$.subscribe(id => { this.idUsuario = id; });
+    this.authService.userId$.subscribe(id => {
+      const recienEntro = !this.idUsuario && !!id;
+      this.idUsuario = id;
+      // Sin sesión no se piden los precios de grupo; en cuanto hay sesión se piden.
+      if (recienEntro) this.actualizarPreciosDeGrupo();
+    });
 
     this.lugarEntregaService.getAll().subscribe({
       next: data => {
@@ -164,6 +169,10 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
 
   private actualizarPreciosDeGrupo(): void {
     const consulta = ++this.consultaPrecios;
+    // QA 2026-12-12: el cálculo del precio de grupo pide sesión en el back. Sin sesión respondía 401
+    // y la app sacaba al visitante al login sin decir por qué, antes de que viera el aviso de
+    // «Para generar un pedido es necesario registrarse». Sin sesión el carrito usa el precio normal.
+    if (!this.idUsuario) return;
     const porProducto = new Map<number, number>();
     this.carrito.forEach(i => {
       const p = i.productoId ?? 0;

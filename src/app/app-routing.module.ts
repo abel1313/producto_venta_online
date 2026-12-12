@@ -187,17 +187,20 @@ const routes: Routes = [
     canActivate: [AuthGuard, CarritoGuard]
   },
   {
-    // El CELULAR de la cuenta: cámara siempre lista que manda los códigos de barras a la computadora (mismo usuario). Solo con sesión.
+    // El CELULAR de la cuenta: cámara siempre lista que manda los códigos de barras a la computadora (mismo usuario).
+    // Desde 2026-12-12 pide la pantalla 'escaner-celular' (solo ROLE_ADMIN; se da a otro rol en Gestión de roles).
+    // Antes bastaba la sesión y cualquier cliente con cuenta podía abrirla.
     path: 'escaner-celular',
     loadChildren: () => import('./escaner-celular/escaner-celular.module').then(m => m.EscanerCelularModule),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard, PantallaGuard]
   },
   {
     // Igual que el Escáner, pero para el QR del código de cliente de una campaña (cámara o foto): llega al campo «Código del cliente» de Venta directa.
+    // La cuida la misma pantalla 'escaner-celular'.
     path: 'escaner-qr',
-    data: { modo: 'qr' },
+    data: { modo: 'qr', pantalla: 'escaner-celular' },
     loadChildren: () => import('./escaner-celular/escaner-celular.module').then(m => m.EscanerCelularModule),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard, PantallaGuard]
   },
   {
     path: 'home', component: HomeComponent,

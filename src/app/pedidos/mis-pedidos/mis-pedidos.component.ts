@@ -1353,7 +1353,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
         this.page++;
         this.cargando = false;
       },
-      err => console.error(err)
+      err => { this.cargando = false; console.error(err); }
     );
   }
 

@@ -410,6 +410,25 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     return (this.detalle?.tipoPedido ?? this.pedido?.pedido?.tipoPedido) === 'FIADO';
   }
 
+  get pagoOk(): boolean { return this.pagadoDetalle; }
+
+  /** Qué hacer para mover el pago a la otra opción (o por qué no se puede). */
+  get notaPago(): string {
+    if (this.pagadoDetalle) {
+      if (this.esCredito) return 'Para regresarlo a «Falta pagar», anula un pago en «Pagos registrados» (pide motivo).';
+      return 'Se cobró de contado: para regresarlo a «Falta pagar» usa «🔁 Cambiar forma de cobro» (Apartado o Ir pagando).';
+    }
+    if (this.esCredito) return this.esApartado ? 'Un Apartado se paga completo de una vez.' : '';
+    return this.esPedidoEnLinea ? 'Lo pidió el cliente desde su cuenta: cóbralo desde la tarjeta en Mis pedidos.' : '';
+  }
+
+  get notaEntrega(): string {
+    if (this.entregadoDetalle === true) return this.puedeRegresarEntregaDetalle ? 'Si se marcó por error, regrésalo.' : 'No tienes permiso para regresar la entrega.';
+    if (this.puedeEntregarDetalle) return '';
+    if (!this.authService.tieneAccion('pedidos/mis-pedidos', 'entregar')) return 'No tienes permiso para marcar entregas.';
+    return 'Solo se entrega un pedido ya pagado. Solo «Ir pagando» puede entregarse debiendo. Págalo primero.';
+  }
+
   get puedeEntregarDetalle(): boolean {
     return this.isAdmin && !this.estaCancelado && this.entregadoDetalle === false
       && this.authService.tieneAccion('pedidos/mis-pedidos', 'entregar')

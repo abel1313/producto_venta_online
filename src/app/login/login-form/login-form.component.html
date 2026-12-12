@@ -57,8 +57,10 @@
           <label class="field-label" for="username">Usuario</label>
           <div class="input-wrap">
             <i class="pi pi-user input-icon"></i>
+            <!-- X12 (QA 2026-12-12): sin tope se podía pegar un texto de cualquier largo. El
+                 usuario (o correo) más largo que acepta el registro es de 150. -->
             <input id="username" class="field-input" formControlName="userName"
-                   type="text" placeholder="Ingresa tu usuario" autocomplete="username">
+                   type="text" placeholder="Ingresa tu usuario" autocomplete="username" maxlength="150">
           </div>
         </div>
 

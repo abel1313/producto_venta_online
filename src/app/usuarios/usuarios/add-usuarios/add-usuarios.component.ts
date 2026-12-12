@@ -4,7 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { AccederService } from 'src/app/login/acceder.service';
-import { passwordFuerte, passwordsIguales } from 'src/app/validador/validador';
+import { passwordFuerte, passwordsIguales, sinSoloEspacios, PATRON_USUARIO_SIN_SIGNOS, PATRON_CORREO_CON_DOMINIO } from 'src/app/validador/validador';
 import Swal from 'sweetalert2';
 import { IUsuarioDto } from '../models/usuario.dto';
 import { AuthService } from 'src/app/auth/auth.service';
@@ -159,6 +159,7 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     if (!this.esActualizar) {
+      this.agregarValidacionesDelRegistro();
       this.negocioService.getContactosPublicos().subscribe({
         next: c => { this.contactos = c; },
         error: () => {}
@@ -346,6 +347,32 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
           text: "Ocurrio un error al registrarse"
         });
       });
+  }
+
+  /**
+   * Mismas reglas que `RegistroRequest` en el back, para que el error salga al escribir y no
+   * hasta mandar (QA 2026-12-12: R-04, R-09, B2.4, H-03, X13). Solo en el registro público: al
+   * actualizar un usuario que ya existe no se exigen, para no trabar cuentas viejas.
+   */
+  private agregarValidacionesDelRegistro(): void {
+    const campoUsuario = this.formRegistro.get('userName');
+    campoUsuario?.setValidators([
+      Validators.required,
+      Validators.minLength(3),
+      Validators.maxLength(100),
+      sinSoloEspacios,
+      Validators.pattern(PATRON_USUARIO_SIN_SIGNOS)
+    ]);
+    campoUsuario?.updateValueAndValidity({ emitEvent: false });
+
+    const campoCorreo = this.formRegistro.get('email');
+    campoCorreo?.setValidators([
+      Validators.required,
+      Validators.email,
+      Validators.maxLength(150),
+      Validators.pattern(PATRON_CORREO_CON_DOMINIO)
+    ]);
+    campoCorreo?.updateValueAndValidity({ emitEvent: false });
   }
 
   irAlLogin() {

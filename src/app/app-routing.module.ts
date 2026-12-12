@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AuthGuard } from './auth.guard';
+import { AdminGuardGuard } from './guard/admin-guard.guard';
 import { PaginaNoDisponibleComponent } from './pagina-no-disponible/pagina-no-disponible.component';
 import { HomeComponent } from './home/home.component';
 import { CarritoGuard } from './guards/carrito.guard';
@@ -227,8 +228,11 @@ const routes: Routes = [
     path: 'tiktok/callback', component: TiktokCallbackComponent
   },
   {
+    // H-08 (QA 2026-12-12): era una página de pruebas de desarrollo abierta a cualquier visitante.
+    // Se deja solo para el admin.
     path: 'demo-tablas',
-    component: DemoTablasComponent
+    component: DemoTablasComponent,
+    canActivate: [AdminGuardGuard]
   },
 
   {

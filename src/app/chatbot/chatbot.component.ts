@@ -143,6 +143,13 @@ export class ChatbotComponent implements OnInit, AfterViewChecked, OnDestroy {
 
   // ── Envío ─────────────────────────────────────────────────────────
 
+  /**
+   * X17 (QA 2026-12-12): el back rechaza con 400 los mensajes de más de 1000 caracteres
+   * (`ChatbotRequest.mensaje`, `@Size(max = 1000)`) y la pantalla decía «No pude conectar», como
+   * si se hubiera caído el servidor. Ahora la caja no deja pasar de 1000 y avisa al acercarse.
+   */
+  readonly largoMaximoDelMensaje = 1000;
+
   enviar(): void {
     const texto = this.inputTexto.trim();
     if (!texto || this.cargando || this.inputBloqueado) return;
@@ -179,9 +186,12 @@ export class ChatbotComponent implements OnInit, AfterViewChecked, OnDestroy {
           this.aplicarCooldown(res.segundosEspera, res.bloqueado);
         }
       },
-      error: () => {
+      error: (err) => {
         this.mensajes = this.mensajes.filter(m => m.rol !== 'typing');
-        this.mensajes.push({ rol: 'assistant', contenido: '❌ No pude conectar. Intenta de nuevo.' });
+        const mensajeDeError = err?.status === 400
+          ? '❌ No pude leer tu mensaje. Revisa que no pase de ' + this.largoMaximoDelMensaje + ' caracteres e intenta de nuevo.'
+          : '❌ No pude conectar. Intenta de nuevo.';
+        this.mensajes.push({ rol: 'assistant', contenido: mensajeDeError });
         this.cargando      = false;
         this.pendingScroll = true;
       }

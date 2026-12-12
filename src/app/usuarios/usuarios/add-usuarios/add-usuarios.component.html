@@ -64,7 +64,10 @@
           <div *ngIf="formRegistro.get('userName')?.invalid && formRegistro.get('userName')?.touched" class="field-error">
             <i class="pi pi-exclamation-circle"></i>
             <span *ngIf="formRegistro.get('userName')?.errors?.['required']">Campo requerido</span>
-            <span *ngIf="formRegistro.get('userName')?.errors?.['minlength']">Mínimo 4 caracteres</span>
+            <span *ngIf="formRegistro.get('userName')?.errors?.['minlength']">Mínimo 3 caracteres</span>
+            <span *ngIf="formRegistro.get('userName')?.errors?.['maxlength']">Máximo 100 caracteres</span>
+            <span *ngIf="formRegistro.get('userName')?.errors?.['soloEspacios']">No puede ser solo espacios</span>
+            <span *ngIf="formRegistro.get('userName')?.errors?.['pattern']">No puede llevar los signos &lt; &gt; " ' &amp; `</span>
           </div>
         </div>
 
@@ -81,7 +84,8 @@
           <div *ngIf="formRegistro.get('email')?.invalid && formRegistro.get('email')?.touched" class="field-error">
             <i class="pi pi-exclamation-circle"></i>
             <span *ngIf="formRegistro.get('email')?.errors?.['required']">Campo requerido</span>
-            <span *ngIf="formRegistro.get('email')?.errors?.['email']">Formato inválido</span>
+            <span *ngIf="formRegistro.get('email')?.errors?.['email'] || formRegistro.get('email')?.errors?.['pattern']">Formato inválido, por ejemplo nombre&#64;correo.com</span>
+            <span *ngIf="formRegistro.get('email')?.errors?.['maxlength']">Máximo 150 caracteres</span>
           </div>
         </div>
 
@@ -307,7 +311,8 @@
 
         <p class="footer-link" *ngIf="!authService.isAdminService">
           ¿Ya tienes cuenta?
-          <a (click)="irAlLogin()">Iniciar sesión</a>
+          <!-- H-11 (QA 2026-12-12): sin routerLink era un <a> sin href; no se alcanzaba con Tab. -->
+          <a routerLink="/login">Iniciar sesión</a>
         </p>
 
       </form>

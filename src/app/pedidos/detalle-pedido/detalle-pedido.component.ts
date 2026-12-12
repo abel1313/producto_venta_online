@@ -410,12 +410,27 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     return (this.detalle?.tipoPedido ?? this.pedido?.pedido?.tipoPedido) === 'FIADO';
   }
 
+  /** Pagado a crédito con pagos registrados: se puede regresar a «Falta pagar» anulando (pide motivo). */
+  get puedePasarAFaltaPagar(): boolean {
+    return this.pagadoDetalle && this.esCredito && this.puedeAnularPago && (this.detalle?.abonos?.length ?? 0) > 0;
+  }
+
+  pasarAFaltaPagar(): void {
+    const abonos = this.detalle?.abonos ?? [];
+    if (abonos.length === 1) { this.anularPago(abonos[0]); return; }
+    document.querySelector('.dp-abono-historial')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    Swal.fire({ icon: 'info', title: 'Elige qué pago anular',
+      text: 'Este pedido tiene varios pagos. Toca «✖ Anular» en el que se registró por error (en «Pagos registrados»).' });
+  }
+
   get pagoOk(): boolean { return this.pagadoDetalle; }
 
   /** Qué hacer para mover el pago a la otra opción (o por qué no se puede). */
   get notaPago(): string {
     if (this.pagadoDetalle) {
-      if (this.esCredito) return 'Para regresarlo a «Falta pagar», anula un pago en «Pagos registrados» (pide motivo).';
+      if (this.esCredito) return (this.detalle?.abonos?.length ?? 0) > 0
+        ? 'Para regresarlo a «Falta pagar» se anula el pago (pide motivo); queda registrado en «Pagos anulados».'
+        : 'Este pedido quedó pagado sin pagos registrados: no hay un pago que anular. Si fue un error, avísame para corregirlo.';
       return 'Se cobró de contado: para regresarlo a «Falta pagar» usa «🔁 Cambiar forma de cobro» (Apartado o Ir pagando).';
     }
     if (this.esCredito) return this.esApartado ? 'Un Apartado se paga completo de una vez.' : '';

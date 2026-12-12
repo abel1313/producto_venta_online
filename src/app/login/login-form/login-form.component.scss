@@ -30,6 +30,14 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   overflow: hidden;
 
+  // H-04 (pruebas QA 2026-12-12): en computadora la pantalla empieza donde termina el menú
+  // lateral (70px, igual que .page-content) y queda debajo de él (el menú usa z-index 999),
+  // para que se vean y se puedan tocar sus botones, y al abrirse con el mouse quede encima.
+  @media (min-width: 769px) {
+    left: 70px;
+    z-index: 998;
+  }
+
   @media (max-width: 768px) {
     flex-direction: column;
     overflow-y: auto;
@@ -430,6 +438,13 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 // ── TEMA OSCURO ───────────────────────────────────────────────────────────
 :host-context(body.theme-dark), :host-context([data-theme="dark"]) {
   .split-images { background: #12162E; }
+
+  // H-05 (pruebas QA 2026-12-12): en modo oscuro el estilo global de styles.scss pone el
+  // botón deshabilitado en fondo oscuro, pero el texto seguía blanco y en negritas y parecía
+  // activo. Se apaga el texto igual que el resto de los botones deshabilitados.
+  .btn-login:disabled {
+    span, .pi { color: var(--app-text-muted, #6C7499); }
+  }
 
   .split-form {
     // Respaldo por si el navegador no soporta WebGL — el shader de la malla

@@ -47,7 +47,9 @@ export class BuscarComponent implements OnInit, OnDestroy {
   paginaActual    = 1;
   totalPaginas    = 0;
   terminoBusqueda = '';
-  buscando        = false;
+  // R-06 (QA 2026-12-12): empezaba en false y, mientras llegaba la primera página, se veía
+  // «No se encontraron productos». Empieza en true: cada camino de carga lo apaga al responder.
+  buscando        = true;
   sinResultados   = false;
   // Cada checkbox es independiente (no excluyente entre si). Si ambos de un par estan marcados
   // (o ninguno), no se filtra por esa dimension (se traen ambos casos) — solo cuando queda

@@ -118,10 +118,17 @@ export class LoginFormComponent implements OnInit, AfterViewInit, OnDestroy {
     './../../../assets/imagenes/imagene3.jpeg',
   ];
 
+  /** Lugares (1, 2 o 3) cuya imagen de la API no cargó: muestran la de respaldo (H-01). */
+  private readonly lugaresConImagenRota = new Set<number>();
+
   imgSrc(orden: number): string {
     const img = this.imagenesV2.find(i => i.orden === orden && i.activo);
-    if (img) return this.presentacion.getImagenUrlV2(img);
+    if (img && !this.lugaresConImagenRota.has(orden)) return this.presentacion.getImagenUrlV2(img);
     return this.FALLBACK[orden - 1];
+  }
+
+  alFallarImagen(orden: number): void {
+    this.lugaresConImagenRota.add(orden);
   }
 
   imgDesc(orden: number): string {

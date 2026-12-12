@@ -91,9 +91,14 @@
 
     <div *ngIf="inputBloqueado" class="cb-cooldown">{{ labelEspera }}</div>
 
+    <div *ngIf="inputTexto.length >= largoMaximoDelMensaje - 100" class="cb-cooldown">
+      {{ inputTexto.length }} de {{ largoMaximoDelMensaje }} caracteres
+    </div>
+
     <div class="cb-input-wrap" [class.cb-input-wrap--blocked]="inputBloqueado">
       <textarea class="cb-input"
                 [(ngModel)]="inputTexto"
+                [attr.maxlength]="largoMaximoDelMensaje"
                 (keydown)="onKeyDown($event)"
                 [placeholder]="inputBloqueado ? labelEspera : 'Escribe tu mensaje…'"
                 rows="1"

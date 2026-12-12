@@ -191,6 +191,12 @@
   <!-- Grid de cards ──────────────────────────────────────────────── -->
   <div class="vb-grid-wrap">
 
+  <!-- Primera carga -->
+  <div *ngIf="buscando && variantes.length === 0" class="vb-empty">
+    <span class="vb-empty__icon">⏳</span>
+    <p class="mb-0">Cargando productos…</p>
+  </div>
+
   <!-- Sin resultados -->
   <div *ngIf="!buscando && (variantes.length === 0 || sinResultados)" class="vb-empty">
     <span class="vb-empty__icon">🗂️</span>

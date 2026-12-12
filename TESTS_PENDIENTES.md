@@ -1078,3 +1078,11 @@ está «🔁 Cambiar forma de cobro». Solo front.
 - Crédito pagado → «Pagado» activo y nota que manda a anular un pago; contado pagado → nota que manda a «Cambiar forma de cobro».
 - Entregado → «↩️ Pasar a Falta entregar» (solo con permiso `regresar-entrega`).
 - Pedido cancelado o usuario no admin → el panel no sale.
+
+## 2026-12-12 — Panel «Estado del pedido»: botón «Pasar a Falta pagar»
+**Dónde:** `detalle-pedido.component` (`puedePasarAFaltaPagar`, `pasarAFaltaPagar`).
+**Debe comprobar:**
+- Apartado pagado con 1 pago → el botón pide motivo; sin motivo no anula; con motivo queda «Falta pagar» y, si estaba entregado, «Falta entregar».
+- Ir pagando pagado con varios pagos → el botón avisa que elijas cuál y baja a «Pagos registrados».
+- Pagado sin ningún pago registrado → no sale el botón y la nota lo dice.
+- Sin permiso `anular-abono` → no sale el botón.

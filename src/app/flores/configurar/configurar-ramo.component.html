@@ -84,7 +84,7 @@
         <div class="cr-validacion" *ngIf="cantidadConfirmada"
              [class.cr-validacion--ok]="!cantidadConAviso"
              [class.cr-validacion--aviso]="cantidadConAviso">
-          {{ cantidadConAviso ? '⚠️' : '✅' }} {{ cantidadConfirmada }} flores — {{ mensajeCantidad }}
+          {{ cantidadConAviso ? '⚠️' : '✅' }} {{ textoDeFlores(cantidadConfirmada) }} — {{ mensajeCantidad }}
         </div>
 
         <!-- El back AVISA, no prohíbe: su mensaje dice "puede no quedar bien formado", y de hecho
@@ -122,7 +122,7 @@
     <div class="cr-step" *ngIf="cantidadConfirmada">
       <div class="cr-step__num">3</div>
       <div class="cr-step__body">
-        <label class="cr-label">Reparte tus {{ cantidadConfirmada }} flores entre colores</label>
+        <label class="cr-label">Reparte tus {{ textoDeFlores(cantidadConfirmada) }} entre colores</label>
         <p class="cr-hint" *ngIf="cargandoColores">Cargando colores…</p>
         <p class="cr-hint" *ngIf="!cargandoColores && coloresDisponibles.length === 0">
           Esta especie todavía no tiene colores disponibles.
@@ -151,7 +151,7 @@
            [class.cr-restante--ok]="restante === 0"
            [class.cr-restante--warn]="restante !== 0">
           {{ restante === 0 ? '✅ Ya repartiste todas tus flores' :
-             (restante > 0 ? 'Faltan ' + restante + ' flores por repartir' : 'Te pasaste por ' + (-restante) + ' flores') }}
+             (restante > 0 ? (restante === 1 ? 'Falta 1 flor por repartir' : 'Faltan ' + restante + ' flores por repartir') : 'Te pasaste por ' + textoDeFlores(-restante)) }}
         </p>
       </div>
     </div>
@@ -194,7 +194,7 @@
     <!-- Paso 5 — listón. Oculto al editar: `editar-ramo` no lo cambia (una frase nueva reabre la
          aprobación de precio), así que mostrarlo haría creer que se guardó algo que no. -->
     <div class="cr-step" *ngIf="repartoCompleto && !modoEdicion">
-      <div class="cr-step__num">5</div>
+      <div class="cr-step__num">{{ numeroDePasoListon }}</div>
       <div class="cr-step__body">
         <label class="cr-label">¿Lleva listón con frase? (opcional)</label>
         <div class="cr-liston-opciones">
@@ -228,7 +228,7 @@
 
     <!-- Paso 6 — entrega -->
     <div class="cr-step" *ngIf="repartoCompleto">
-      <div class="cr-step__num">{{ modoEdicion ? 5 : 6 }}</div>
+      <div class="cr-step__num">{{ numeroDePasoEntrega }}</div>
       <div class="cr-step__body">
         <label class="cr-label">{{ modoEdicion ? '¿Para cuándo queda?' : '¿Dónde y cuándo lo quieres?' }}</label>
 
@@ -288,7 +288,7 @@
           <!-- El plazo puede venir de un tamaño mayor (37 se arma como 48). Decirlo evita que
                parezca un error cuando la fecha no cuadra con el número que escribió. -->
           <p class="cr-hint" *ngIf="cantidadConfirmada && fechas.cantidadAplicada !== cantidadConfirmada">
-            Se usa el plazo del ramo de {{ fechas.cantidadAplicada }} flores, que es el tamaño en el
+            Se usa el plazo del ramo de {{ textoDeFlores(fechas.cantidadAplicada) }}, que es el tamaño en el
             que entra el tuyo.
           </p>
 
@@ -338,7 +338,7 @@
              para el cliente. Si se mostrara aparte, o peor, si no se sumara aquí, las líneas no
              darían el total y el cliente notaría el descuadre. Ver `subtotalFlores`. -->
         <div class="cr-linea">
-          <span>{{ calculo.cantidadFinal }} flores</span>
+          <span>{{ textoDeFlores(calculo.cantidadFinal) }}</span>
           <span>${{ subtotalFlores | number:'1.2-2' }}</span>
         </div>
         <div class="cr-linea" *ngFor="let a of calculo.accesoriosCalculados">

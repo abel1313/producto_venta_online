@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { DetallePedidoComponent } from '../detalle-pedido/detalle-pedido.component';
 import { Subject, of } from 'rxjs';
-import { catchError, debounceTime, switchMap, take, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, switchMap, take, takeUntil } from 'rxjs/operators';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PedidosService } from '../pedidos.service';
@@ -53,6 +53,9 @@ L.Icon.Default.mergeOptions({
 // ubicación guardada. Es el mismo punto que el back usó de ejemplo en su documentación, y
 // corresponde a la zona real donde el negocio entrega.
 const CENTRO_MAPA_DEFAULT: L.LatLngTuple = [18.916234, -100.143567];
+
+/** El id del pedido en el servidor es un int: más de 9 dígitos ya no cabe (QA 2026-12-13, M4-7). */
+const MAXIMO_DIGITOS_NUMERO_DE_PEDIDO = 9;
 
 @Component({
   selector: 'app-mis-pedidos',
@@ -380,6 +383,8 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   /** Cada tecla del buscador pasa por aquí; se busca 400 ms después de la última. */
   private readonly texto$ = new Subject<void>();
+  /** Lo que escribe el cliente en el buscador; se busca 400 ms después de la última tecla. */
+  private readonly textoCliente$ = new Subject<string>();
   /** Lo último que se buscó: una tecla que no cambia el texto (flechas, Tab) no vuelve a buscar. */
   private ultimoTextoAdmin = '';
   /**
@@ -392,6 +397,11 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  private prepararBusquedaCliente(): void {
+    this.textoCliente$.pipe(debounceTime(400), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe(numeroEscrito => this.buscarComoCliente(numeroEscrito));
   }
 
   private prepararBusquedaAdmin(): void {
@@ -460,6 +470,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
         });
       }
     } else {
+      this.prepararBusquedaCliente();
       // ⚠️ Antes esto usaba `getDataOneCliente(idUsuario)`, que pega a
       // `/v1/clientes/buscarPorIdCliente/{id}` — ese endpoint espera el id de **cliente**, no el
       // de usuario, y respondía "No autorizado". Como la llamada **no tenía manejo de error**, la
@@ -1370,17 +1381,29 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     if (this.isAdminUser) {
       this.texto$.next();
     } else {
-      // El cliente busca solo por número de pedido, con cualquier cantidad de dígitos (#1 ya se
-      // encuentra). Si escribe letras, el aviso va debajo del buscador, no en una ventana por tecla.
-      if (this.buscarProd.trim() === '') {
-        this.avisoBusqueda = null;
-        this.cargarMasPedidos();
-      } else if (/^\d+$/.test(this.buscarProd.trim()) && Number(this.buscarProd) > 0) {
-        this.avisoBusqueda = null;
-        this.buscarClientePorId(Number(this.buscarProd));
-      } else {
-        this.avisoBusqueda = 'Escribe solo el número de tu pedido (por ejemplo 15).';
-      }
+      // QA 2026-12-13 (M4-7): antes se buscaba en cada tecla (11 dígitos = 11 búsquedas). Ahora
+      // espera a que el cliente deje de escribir, como ya lo hace la búsqueda del administrador.
+      this.textoCliente$.next(texto.trim());
+    }
+  }
+
+  /**
+   * El cliente busca solo por número de pedido, con cualquier cantidad de dígitos (#1 ya se
+   * encuentra). Si escribe letras, el aviso va debajo del buscador, no en una ventana por tecla.
+   */
+  private buscarComoCliente(numeroEscrito: string): void {
+    if (numeroEscrito === '') {
+      this.avisoBusqueda = null;
+      this.cargarMasPedidos();
+    } else if (!/^\d+$/.test(numeroEscrito) || Number(numeroEscrito) <= 0) {
+      this.avisoBusqueda = 'Escribe solo el número de tu pedido (por ejemplo 15).';
+    } else if (numeroEscrito.length > MAXIMO_DIGITOS_NUMERO_DE_PEDIDO) {
+      // Un número tan largo no es un pedido: no se le pregunta al servidor (respondía con error).
+      this.avisoBusqueda = null;
+      this.pedidoGenerico = [];
+    } else {
+      this.avisoBusqueda = null;
+      this.buscarClientePorId(Number(numeroEscrito));
     }
   }
 

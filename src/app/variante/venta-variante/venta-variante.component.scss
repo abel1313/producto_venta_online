@@ -139,3 +139,10 @@
 
 // Precio por cantidad (grupos de precio): el precio normal tachado, con los tokens del diseño.
 .vv-grupo { color: var(--pk-success); font-size: .72rem; s { color: var(--app-text-muted); } }
+
+// QA 2026-12-13 (M3-9): en computadora los botones redondos de redes y del chat van fijos a la
+// derecha (right 24px, 52px de ancho) y tapaban «Generar pedido». Se deja ese espacio libre.
+// En celular esos botones se esconden detrás de un solo botón, así que no hace falta.
+@media (min-width: 577px) {
+  .vv-acciones { padding-right: 84px; }
+}

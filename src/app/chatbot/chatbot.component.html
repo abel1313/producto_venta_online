@@ -32,7 +32,7 @@
             <div *ngIf="m.rol === 'typing'" class="cb-typing">
               <span></span><span></span><span></span>
             </div>
-            <p *ngIf="m.rol !== 'typing'" class="cb-burbuja__text"><ng-container *ngFor="let parte of partes(m.contenido)"><button *ngIf="parte.codigo" type="button" class="cb-codigo" title="Clic para copiar" (click)="copiar(parte.texto)">{{ copiado === parte.texto ? 'Copiado ✓' : parte.texto }}</button><ng-container *ngIf="!parte.codigo">{{ parte.texto }}</ng-container></ng-container></p>
+            <p *ngIf="m.rol !== 'typing'" class="cb-burbuja__text"><ng-container *ngFor="let parte of partes(m.contenido)"><button *ngIf="parte.codigo" type="button" class="cb-codigo" title="Clic para copiar" (click)="copiar(parte.texto)">{{ copiado === parte.texto ? 'Copiado ✓' : parte.texto }}</button><ng-container *ngIf="!parte.codigo && !parte.negrita">{{ parte.texto }}</ng-container><strong *ngIf="!parte.codigo && parte.negrita">{{ parte.texto }}</strong></ng-container></p>
           </div>
         </div>
 

@@ -262,17 +262,30 @@ export class ChatbotComponent implements OnInit, AfterViewChecked, OnDestroy {
 
   /** Código de barras que se acaba de copiar (para mostrar «Copiado ✓» un momento). */
   copiado = '';
-  private readonly cachePartes = new Map<string, { texto: string; codigo: boolean }[]>();
+  private readonly cachePartes = new Map<string, { texto: string; codigo: boolean; negrita: boolean }[]>();
 
   /** Parte el texto de una respuesta: los números de 8 a 14 dígitos (códigos de barras) salen aparte, para copiarlos con un clic. */
-  partes(contenido: string): { texto: string; codigo: boolean }[] {
+  partes(contenido: string): { texto: string; codigo: boolean; negrita: boolean }[] {
     const texto = contenido ?? '';
     let partes = this.cachePartes.get(texto);
     if (!partes) {
-      partes = texto.split(/(\b\d{8,14}\b)/).filter(t => t !== '').map(t => ({ texto: t, codigo: /^\d{8,14}$/.test(t) }));
+      partes = this.separarNegritas(texto).flatMap(tramo =>
+        tramo.texto.split(/(\b\d{8,14}\b)/).filter(t => t !== '')
+          .map(t => ({ texto: t, codigo: /^\d{8,14}$/.test(t), negrita: tramo.negrita })));
       this.cachePartes.set(texto, partes);
     }
     return partes;
+  }
+
+  /**
+   * QA 2026-12-13 (M8-4): el asistente marca negritas con **así** y en la burbuja se veían los
+   * asteriscos. Se parte el texto en tramos normales y en negrita (sin innerHTML: se sigue
+   * pintando como texto, así nada de lo que conteste el asistente se vuelve HTML).
+   */
+  private separarNegritas(texto: string): { texto: string; negrita: boolean }[] {
+    return texto.split(/\*\*([^*]+)\*\*/)
+      .map((tramo, posicion) => ({ texto: tramo, negrita: posicion % 2 === 1 }))
+      .filter(tramo => tramo.texto !== '');
   }
 
   copiar(codigo: string): void {

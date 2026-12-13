@@ -811,3 +811,13 @@ $shadow: 0 4px 24px color-mix(in srgb, var(--app-text) 10%, transparent);
     color: var(--btn-primary-text);
   }
 }
+
+/* QA 2026-12-13 (M2-8): la liga pedía un artículo que ya no está. */
+.dv-aviso-otro {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff4e5;
+  color: #8a4b00;
+  font-size: 0.9rem;
+}

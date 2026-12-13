@@ -1,6 +1,9 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
+/** Dónde se guarda el tema que el cliente eligió con el botón ☀️ / 🌙 (QA 2026-12-13, M10-2). */
+const CLAVE_TEMA_ELEGIDO = 'tema_elegido';
+
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private _isDark = new BehaviorSubject<boolean>(false);
@@ -8,15 +11,39 @@ export class ThemeService {
 
   get isDark(): boolean { return this._isDark.getValue(); }
 
-  /** Llama una vez al iniciar la app — detecta la hora y aplica el tema automático. */
+  /**
+   * Llama una vez al iniciar la app. Si el cliente ya eligió un tema, se respeta; si nunca ha
+   * elegido, se escoge por la hora (antes siempre era por la hora y lo elegido se perdía al recargar).
+   */
   init(): void {
-    const hour = new Date().getHours();
-    // 6:00 – 18:59 → claro | 19:00 – 5:59 → oscuro
-    const autoDark = hour < 6 || hour >= 19;
-    this.apply(autoDark);
+    const temaElegido = this.leerTemaElegido();
+    this.apply(temaElegido !== null ? temaElegido === 'oscuro' : this.oscuroPorLaHora());
   }
 
-  toggle(): void { this.apply(!this._isDark.getValue()); }
+  toggle(): void {
+    const oscuro = !this._isDark.getValue();
+    this.guardarTemaElegido(oscuro);
+    this.apply(oscuro);
+  }
+
+  /** 6:00 – 18:59 → claro | 19:00 – 5:59 → oscuro. */
+  private oscuroPorLaHora(): boolean {
+    const hora = new Date().getHours();
+    return hora < 6 || hora >= 19;
+  }
+
+  private leerTemaElegido(): 'claro' | 'oscuro' | null {
+    try {
+      const guardado = localStorage.getItem(CLAVE_TEMA_ELEGIDO);
+      return guardado === 'claro' || guardado === 'oscuro' ? guardado : null;
+    } catch {
+      return null;   // navegador sin almacenamiento (modo privado estricto): se usa la hora
+    }
+  }
+
+  private guardarTemaElegido(oscuro: boolean): void {
+    try { localStorage.setItem(CLAVE_TEMA_ELEGIDO, oscuro ? 'oscuro' : 'claro'); } catch { /* sin almacenamiento */ }
+  }
 
   private apply(dark: boolean): void {
     this._isDark.next(dark);

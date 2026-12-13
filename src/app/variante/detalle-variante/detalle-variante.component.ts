@@ -285,6 +285,9 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
       contenidoNeto: this.varianteSeleccionada!.contenidoNeto,
       precio:        this.varianteSeleccionada!.precio,
       codigoBarras:  this.varianteSeleccionada!.codigoBarras,
+      // Re-prueba QA 2026-12-13: sin esto, el botón 🖼 del carrito salía apagado para lo
+      // agregado desde el detalle. Solo la liga de la foto: el base64 llenaría el localStorage.
+      imagenUrl:     this.displayImages[0]?.urlImagen ?? null,
     };
   }
 

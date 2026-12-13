@@ -8,6 +8,12 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-13 — Foto en el carrito para lo agregado desde el detalle
+**Dónde:** `variante/detalle-variante` (`toResumen` manda `imagenUrl` de la primera foto).
+**Debe comprobar:**
+- Agregar al carrito desde el detalle de un artículo con fotos → en el carrito el botón 🖼 está prendido y abre la primera foto.
+- Artículo sin fotos (o cuyas fotos solo traen base64) → el botón 🖼 sigue apagado, sin error.
+
 ### 2026-12-13 — Re-prueba QA del menú del cliente (segunda vuelta)
 **Dónde:** `variante/buscar` (`yaTodoEnCarrito`, `textoDeStock`, renglón «Creado» con `puedeFiltroFecha`); `variante/detalle-variante` (`cargaInicialCompletada` pública, `toResumen` con `nombreProducto` y `productoId`); `flores/configurar` (texto para 1 flor).
 **Debe comprobar:**

@@ -8,6 +8,15 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-13 — Re-prueba QA del menú del cliente (segunda vuelta)
+**Dónde:** `variante/buscar` (`yaTodoEnCarrito`, `textoDeStock`, renglón «Creado» con `puedeFiltroFecha`); `variante/detalle-variante` (`cargaInicialCompletada` pública, `toResumen` con `nombreProducto` y `productoId`); `flores/configurar` (texto para 1 flor).
+**Debe comprobar:**
+- «Creado»: el cliente no lo ve en las tarjetas de la Tienda (aunque tenga `tienda/buscar`); el admin con la acción `filtro-fecha-creacion` sí lo ve.
+- Tarjeta de la Tienda con todas sus piezas ya en el carrito → la etiqueta dice «Ya está en tu carrito» (no «Agotado») y el botón «🛒 En tu carrito» está apagado con la ayuda «Ya tienes todas en tu carrito». Con stock 0 → «Agotado» como antes. Con 3 y 1 en el carrito → «2 unidades».
+- Agregar al carrito desde el detalle del artículo → en el carrito sale el nombre del producto, no «Artículo #<id>».
+- Detalle de un artículo: mientras llegan las fotos dice «Cargando imágenes…»; si al terminar no hay fotos, o el servidor falla, dice «Sin imágenes disponibles».
+- Arma tu ramo con 1 flor → «Elige el color de tu flor» (no «Reparte tus 1 flor»); con 5 → «Reparte tus 5 flores entre colores».
+
 ### 2026-12-13 — Correcciones de las pruebas QA menú por menú del cliente
 **Dónde:** `navbar` («Inicio», contraste del carrito en oscuro); `variante/buscar` (`avisoRangoPrecio`, «unidad», «Creado» solo admin); `variante/detalle-variante` (`avisoOtroArticulo`, error 400, título, «Ya tienes todas en tu carrito»); `variante/venta-variante` (columna Artículo, código y stock solo admin, `resumenDelPedidoParaConfirmar`, espacio para los botones flotantes); `CarritoVarianteService.agregar` (`nombreProducto`); `clietes/mis-datos` (`cpCodigoQueFallo`); `pedidos/mis-pedidos` (`textoCliente$`, `buscarComoCliente`, `MAXIMO_DIGITOS_NUMERO_DE_PEDIDO`); `favoritos` (`textoDeStock`); `chatbot` (`separarNegritas`); `qr-ventas-jade` (`revisarArticulo`, `enlaceDeArticulo`); `ThemeService` (`tema_elegido`); `clietes/mi-perfil` (validador sin solo espacios, `cerrarSesionPorUsuarioNuevo`); `clietes/mensaje-de-error-del-servidor.ts`; `flores/configurar` (`textoDeFlores`, `numeroDePasoListon`, `numeroDePasoEntrega`); `PantallaGuard` (aviso al regresar).
 **Debe comprobar:**

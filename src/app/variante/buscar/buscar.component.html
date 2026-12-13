@@ -249,7 +249,7 @@
           </div>
         </div>
         <span [class]="stockClase(stockDisponible(v))" style="align-self: flex-start; font-size: 0.75rem;">
-          {{ stockDisponible(v) === 0 ? 'Agotado' : stockDisponible(v) + (stockDisponible(v) === 1 ? ' unidad' : ' unidades') }}
+          {{ textoDeStock(v) }}
         </span>
       </div>
 
@@ -312,8 +312,10 @@
             <span class="vb-card__detail-val">{{ v.descripcion }}</span>
           </div>
           <!-- Puede venir null en variantes creadas antes de la migración del back — no mostrar
-               la fila en ese caso, en vez de un "Invalid Date". -->
-          <div class="vb-card__detail-row" *ngIf="esVistaAdmin && v.fechaCreacion">
+               la fila en ese caso, en vez de un "Invalid Date". Solo la ve quien puede filtrar
+               por fecha de creación: esVistaAdmin también da true para el cliente (él también
+               tiene la pantalla tienda/buscar), por eso no servía (re-prueba QA 2026-12-13). -->
+          <div class="vb-card__detail-row" *ngIf="puedeFiltroFecha && v.fechaCreacion">
             <span class="vb-card__detail-label">Creado</span>
             <span class="vb-card__detail-val">{{ v.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</span>
           </div>
@@ -330,9 +332,9 @@
       <div class="vb-card__footer">
         <button *ngIf="isAnonymous || puedeAgregarCarrito" class="vb-btn-card vb-btn-card--add"
           [disabled]="stockAgotado(v)" (click)="agregarCarrito(v)"
-          title="{{ stockAgotado(v) ? 'Sin stock' : 'Agregar al carrito' }}">
-          <span>{{ stockAgotado(v) ? '🚫' : '➕' }}</span>
-          <span class="vb-btn-card__label">{{ stockAgotado(v) ? 'Sin stock' : 'Agregar' }}</span>
+          title="{{ yaTodoEnCarrito(v) ? 'Ya tienes todas en tu carrito' : (stockAgotado(v) ? 'Sin stock' : 'Agregar al carrito') }}">
+          <span>{{ yaTodoEnCarrito(v) ? '🛒' : (stockAgotado(v) ? '🚫' : '➕') }}</span>
+          <span class="vb-btn-card__label">{{ yaTodoEnCarrito(v) ? 'En tu carrito' : (stockAgotado(v) ? 'Sin stock' : 'Agregar') }}</span>
         </button>
 
         <button *ngIf="isAnonymous || puedeQuitarCarrito" class="vb-btn-card vb-btn-card--remove"

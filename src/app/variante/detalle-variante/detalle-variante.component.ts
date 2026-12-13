@@ -28,7 +28,7 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
 
   displayImages: IVarianteImagenDto[] = [];
   private paginasCargadas = new Set<number>();
-  private cargaInicialCompletada = false;
+  cargaInicialCompletada = false;
   totalPaginas = 0;
 
   // ── Eliminación de imágenes (solo admin) ──────────────────────────
@@ -198,7 +198,9 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
         this.totalPaginas  = res.totalPaginas;
         this.paginasCargadas.add(1);
         this.cargaInicialCompletada = true;
-      }
+      },
+      // Sin esto, si falla la carga se quedaría diciendo «Cargando imágenes…» para siempre.
+      error: () => { this.cargaInicialCompletada = true; }
     });
 
     // Reseñas — el resumen (estrellitas) se carga siempre; el listado completo solo si el
@@ -270,6 +272,10 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
   private toResumen(): IVarianteResumen {
     return {
       id:            this.varianteSeleccionada!.id,
+      // Re-prueba QA 2026-12-13: sin estos dos, lo agregado desde el detalle salía en el
+      // carrito como «Artículo #42» en vez de con su nombre.
+      nombreProducto: this.varianteSeleccionada!.nombreProducto ?? null,
+      productoId:    this.productoId,
       talla:         this.varianteSeleccionada!.talla,
       color:         this.varianteSeleccionada!.color,
       marca:         this.varianteSeleccionada!.marca,

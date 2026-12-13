@@ -113,7 +113,8 @@
     <ng-template #sinImagenes>
       <div class="dv-no-img">
         <i class="pi pi-image dv-no-img__icon"></i>
-        <p>Sin imágenes disponibles</p>
+        <!-- Re-prueba QA 2026-12-13: mientras llegan las fotos decía «Sin imágenes» unos segundos. -->
+        <p>{{ cargaInicialCompletada ? 'Sin imágenes disponibles' : 'Cargando imágenes…' }}</p>
       </div>
     </ng-template>
 

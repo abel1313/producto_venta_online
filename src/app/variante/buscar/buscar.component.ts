@@ -888,6 +888,20 @@ export class BuscarComponent implements OnInit, OnDestroy {
     return Math.max(0, (v.stock ?? 0) - this.cantidadEnCarrito(v));
   }
 
+  /** Hay piezas, pero todas ya están en el carrito (re-prueba QA 2026-12-13: decía «Agotado»). */
+  yaTodoEnCarrito(v: IVarianteResumen): boolean {
+    const stock = v.stock ?? 0;
+    return stock > 0 && this.cantidadEnCarrito(v) >= stock;
+  }
+
+  /** Etiqueta de existencias de la tarjeta: lo que aún se puede agregar. */
+  textoDeStock(v: IVarianteResumen): string {
+    if (this.yaTodoEnCarrito(v)) return 'Ya está en tu carrito';
+    const disponibles = this.stockDisponible(v);
+    if (disponibles === 0) return 'Agotado';
+    return disponibles + (disponibles === 1 ? ' unidad' : ' unidades');
+  }
+
   stockAgotado(v: IVarianteResumen): boolean {
     const stock = v.stock ?? 0;
     return stock === 0 || this.cantidadEnCarrito(v) >= stock;

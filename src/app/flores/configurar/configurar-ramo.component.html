@@ -122,7 +122,7 @@
     <div class="cr-step" *ngIf="cantidadConfirmada">
       <div class="cr-step__num">3</div>
       <div class="cr-step__body">
-        <label class="cr-label">Reparte tus {{ textoDeFlores(cantidadConfirmada) }} entre colores</label>
+        <label class="cr-label">{{ cantidadConfirmada === 1 ? 'Elige el color de tu flor' : 'Reparte tus ' + textoDeFlores(cantidadConfirmada) + ' entre colores' }}</label>
         <p class="cr-hint" *ngIf="cargandoColores">Cargando colores…</p>
         <p class="cr-hint" *ngIf="!cargandoColores && coloresDisponibles.length === 0">
           Esta especie todavía no tiene colores disponibles.

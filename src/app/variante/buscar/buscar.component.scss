@@ -969,6 +969,7 @@ $transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   &__icon {
     font-size: 3.5rem;
     display: block;
+    line-height: 1.2; /* QA 2026-12-13: el emoji grande se encimaba con el texto de abajo */
     margin-bottom: 14px;
   }
 }
@@ -1351,4 +1352,12 @@ $transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     background: var(--pk-success-soft);
     color: var(--app-accent-text);
   }
+}
+
+/* QA 2026-12-13 (M2-5): aviso de rango de precio al revés o negativo. */
+.vb-pub-precio__aviso {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8rem;
+  color: #c0392b;
 }

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivate, Router, UrlTree } from '@angular/router';
+import Swal from 'sweetalert2';
 import { AuthenticateService } from '../auth.service';
 
 // Reemplaza a AdminGuardGuard en las rutas del catálogo de pantallas (Fase 1 de
@@ -51,6 +52,11 @@ export class PantallaGuard implements CanActivate {
     const tieneAcceso = pantallas.some(p => p === segmento || p.startsWith(segmento + '/'));
 
     if (tieneAcceso) return true;
+    // QA 2026-12-13 (M4-5): antes lo regresaba a la Tienda sin decir por qué.
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'info', timer: 3000, showConfirmButton: false,
+      title: 'Esa pantalla no está disponible para tu cuenta.'
+    });
     return this.router.parseUrl('/tienda/buscar');
   }
 }

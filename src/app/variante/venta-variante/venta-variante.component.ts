@@ -308,6 +308,22 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
 
   // ── Generar pedido ─────────────────────────────────────────────────
 
+  /**
+   * QA 2026-12-13 (M3-8): el aviso de confirmar solo decía cuántos artículos y el total. Ahora lista
+   * qué se pide y dónde se entrega. Todo va escapado porque el aviso se arma como HTML.
+   */
+  private resumenDelPedidoParaConfirmar(): string {
+    const renglonesDeArticulos = this.carrito.slice(0, 5).map(articulo => {
+      const nombre = articulo.nombreProducto || `Artículo #${articulo.varianteId}`;
+      const detalle = [articulo.talla, articulo.color].filter(Boolean).join(' · ');
+      return `<li>${articulo.cantidad} × ${escaparHtml(nombre)}${detalle ? ' (' + escaparHtml(detalle) + ')' : ''}</li>`;
+    });
+    if (this.carrito.length > 5) renglonesDeArticulos.push(`<li>y ${this.carrito.length - 5} más…</li>`);
+    const lugarElegido = this.lugares.find(lugar => lugar.id === this.lugarEntregaId)?.nombre;
+    const renglonDeEntrega = `<p class="small mb-1">Entrega: ${escaparHtml(lugarElegido || 'sin especificar')}</p>`;
+    return `<ul class="text-start small mb-1">${renglonesDeArticulos.join('')}</ul>${renglonDeEntrega}`;
+  }
+
   generarPedido(): void {
     if (!this.carrito.length) {
       Swal.fire({ icon: 'warning', title: 'Carrito vacío', text: 'Agrega artículos antes de generar el pedido.' });
@@ -422,6 +438,7 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
       icon: 'question',
       html: `
         <p>${this.carrito.length} artículo(s) — ${this.totalUnidades} unidad(es)</p>
+        ${this.resumenDelPedidoParaConfirmar()}
         <p class="fw-bold fs-5">Total: ${total}</p>
       `,
       showCancelButton: true,

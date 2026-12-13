@@ -1,5 +1,7 @@
 export interface IDetalleVariante {
   varianteId: number;
+  /** Nombre del producto, para que el carrito diga qué artículo es (QA 2026-12-13, M3-2). */
+  nombreProducto?: string | null;
   productoId?: number | null;
   talla?: string | null;
   color?: string | null;

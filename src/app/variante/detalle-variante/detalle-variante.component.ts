@@ -77,6 +77,9 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
   cargandoResenas = false;
   get miResena(): IResena | null { return this.resenas.find(r => r.esPropia) ?? null; }
 
+  /** Se pidió un artículo que ya no está en este producto y se muestra otro. */
+  avisoOtroArticulo = '';
+
   /** Falla al resolver la ficha. Antes se tragaba en silencio y la pantalla quedaba en blanco. */
   errorCarga: string | null = null;
 
@@ -143,9 +146,12 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: variantes => {
         this.variantes = variantes;
-        const preseleccionada = varianteIdParam
-          ? variantes.find(v => v.id === +varianteIdParam) ?? variantes[0]
-          : variantes[0];
+        const pedida = varianteIdParam ? variantes.find(v => v.id === +varianteIdParam) : undefined;
+        const preseleccionada = pedida ?? variantes[0];
+        // QA 2026-12-13 (M2-8): antes cambiaba a otro artículo sin decir nada.
+        this.avisoOtroArticulo = !!varianteIdParam && !pedida && !!preseleccionada
+          ? 'El artículo de esta liga ya no está disponible. Te mostramos otro del mismo producto.'
+          : '';
         if (preseleccionada) this.seleccionar(preseleccionada);
         else this.marcarNoDisponible('Este producto ya no está disponible.');
       },
@@ -157,8 +163,12 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
           this.marcarNoDisponible('Este producto ya no está disponible.');
           return;
         }
+        // 400 = la liga trae letras u otro valor que no es un número (QA 2026-12-13, M2-8): el
+        // mensaje del back es técnico ("El parámetro productoId tiene un valor inválido").
         this.errorCarga = (err?.status === 401 || err?.status === 403)
           ? 'No pudimos abrir este producto desde un enlace directo. Búscalo en la tienda para verlo.'
+          : err?.status === 400
+          ? 'No encontramos ese artículo. Búscalo en la tienda.'
           : (err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo cargar el producto.');
       }
     });

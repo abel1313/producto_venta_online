@@ -8,6 +8,7 @@ import { ICliente } from '../mis-datos/models/index.model';
 import { SesionService } from 'src/app/shared/sesion.service';
 import { UsuarioService } from 'src/app/shared/usuario.service';
 import Swal from 'sweetalert2';
+import { mensajeDeErrorDelServidor } from '../mensaje-de-error-del-servidor';
 
 @Component({
   selector: 'app-mi-perfil',
@@ -15,7 +16,10 @@ import Swal from 'sweetalert2';
   styleUrls: ['./mi-perfil.component.scss']
 })
 export class MiPerfilComponent implements OnInit, OnDestroy {
-  usernameCtrl   = new FormControl('', Validators.required);
+  // Validators.pattern(/\S/): solo espacios cuenta como vacío (QA 2026-12-13, M11-5).
+  usernameCtrl   = new FormControl('', [Validators.required, Validators.pattern(/\S/)]);
+  /** El usuario con el que entró: si lo cambia, la sesión ya no sirve (M11-6). */
+  private usernameOriginal = '';
   emailCtrl      = new FormControl('', [Validators.email]);
   passActualCtrl = new FormControl('');
   passNuevaCtrl  = new FormControl('');
@@ -53,6 +57,7 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.authService.userName$.pipe(take(1)).subscribe(name => {
       this.usernameCtrl.setValue(name || '');
+      this.usernameOriginal = (name || '').trim();
     });
     this.acceder.obtenerMiPerfil().subscribe({
       next: (res) => {
@@ -149,7 +154,10 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
   guardarPerfil(): void {
     const username = this.usernameCtrl.value?.trim() || '';
     const email    = this.emailCtrl.value?.trim()    || '';
-    if (!username) return;
+    if (!username) {
+      this.usernameCtrl.markAsTouched();   // así sale «Escribe tu nombre de usuario»
+      return;
+    }
 
     const emailCambia = email && email !== this.emailOriginal;
 
@@ -166,12 +174,30 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
     this.acceder.miPerfil(username).subscribe({
       next: () => {
         this.guardandoPerfil = false;
+        if (username !== this.usernameOriginal) {
+          this.cerrarSesionPorUsuarioNuevo(username);
+          return;
+        }
         Swal.fire({ icon: 'success', title: '¡Perfil actualizado!', text: 'Tus datos fueron guardados.', timer: 2000, showConfirmButton: false });
       },
       error: (err: any) => {
         this.guardandoPerfil = false;
-        this.errorPerfil = err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo actualizar el perfil.';
+        this.errorPerfil = mensajeDeErrorDelServidor(err, 'No se pudo actualizar el perfil.');
       }
+    });
+  }
+
+  /**
+   * QA 2026-12-13 (M11-6): la sesión va amarrada al nombre de usuario. Al cambiarlo, lo siguiente
+   * que hiciera el cliente fallaba; ahora se cierra la sesión y se le pide entrar con el nuevo,
+   * igual que al cambiar la contraseña.
+   */
+  private cerrarSesionPorUsuarioNuevo(usernameNuevo: string): void {
+    this.sesion.cerrarSesionLocal();
+    Swal.fire({
+      icon: 'success',
+      title: '¡Usuario cambiado!',
+      text: `Vuelve a iniciar sesión con tu usuario nuevo: ${usernameNuevo}`
     });
   }
 
@@ -313,7 +339,7 @@ export class MiPerfilComponent implements OnInit, OnDestroy {
       },
       error: (err: any) => {
         this.guardandoPass = false;
-        const msg = err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo cambiar la contraseña.';
+        const msg = mensajeDeErrorDelServidor(err, 'No se pudo cambiar la contraseña.');
         Swal.fire({ icon: 'error', title: 'Error', text: msg });
       }
     });

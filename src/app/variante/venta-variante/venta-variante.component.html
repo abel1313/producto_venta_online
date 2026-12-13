@@ -20,12 +20,13 @@
 
     <ng-template pTemplate="header">
       <tr>
-        <th>Código de barras</th>
+        <th>Artículo</th>
+        <th *ngIf="isAdminUser">Código de barras</th>
         <th *ngIf="mostrarTalla">Talla</th>
         <th *ngIf="mostrarColor">Color</th>
         <th *ngIf="mostrarMarca">Marca</th>
         <th *ngIf="mostrarPresentacion">Presentación</th>
-        <th>Stock orig.</th>
+        <th *ngIf="isAdminUser">Stock orig.</th>
         <th>Precio/pza</th>
         <th *ngIf="isAdminUser">Otro precio</th>
         <th>Cantidad</th>
@@ -36,12 +37,13 @@
 
     <ng-template pTemplate="body" let-item>
       <tr>
-        <td><small>{{ item.codigoBarras || '—' }}</small></td>
+        <td>{{ item.nombreProducto || ('Artículo #' + item.varianteId) }}</td>
+        <td *ngIf="isAdminUser"><small>{{ item.codigoBarras || '—' }}</small></td>
         <td *ngIf="mostrarTalla">{{ item.talla || '—' }}</td>
         <td *ngIf="mostrarColor">{{ item.color || '—' }}</td>
         <td *ngIf="mostrarMarca">{{ item.marca || '—' }}</td>
         <td *ngIf="mostrarPresentacion">{{ item.presentacion || '—' }}</td>
-        <td>{{ item.stock }}</td>
+        <td *ngIf="isAdminUser">{{ item.stock }}</td>
         <td>
           {{ precioUnitarioDe(item) | currency:'$' }}
           <small class="vv-grupo d-block" *ngIf="conPrecioDeGrupo(item)" [title]="'Grupo «' + item.grupoNombre + '»'">
@@ -87,7 +89,7 @@
 
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td [attr.colspan]="(mostrarTalla ? 1 : 0) + (mostrarColor ? 1 : 0) + (mostrarMarca ? 1 : 0) + (mostrarPresentacion ? 1 : 0) + (isAdminUser ? 8 : 7)" class="text-center text-muted py-4">
+        <td [attr.colspan]="(mostrarTalla ? 1 : 0) + (mostrarColor ? 1 : 0) + (mostrarMarca ? 1 : 0) + (mostrarPresentacion ? 1 : 0) + (isAdminUser ? 8 : 5)" class="text-center text-muted py-4">
           El carrito está vacío — agrega artículos desde <a routerLink="/tienda/buscar">buscar</a>.
         </td>
       </tr>
@@ -161,7 +163,7 @@
 
   <!-- Total + botones -->
   <div class="row mt-2 mb-2 px-3">
-    <div class="col d-flex justify-content-end gap-2 flex-wrap">
+    <div class="col d-flex justify-content-end gap-2 flex-wrap vv-acciones">
       <button type="button" class="btn btn-outline-secondary btn-sm"
         [disabled]="carritoVacio" (click)="limpiar()">
         🗑 Limpiar carrito

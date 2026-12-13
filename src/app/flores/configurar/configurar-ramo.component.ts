@@ -633,6 +633,24 @@ export class ConfigurarRamoComponent implements OnInit, OnDestroy {
     return (this.cantidadConfirmada ?? 0) - this.totalRepartido;
   }
 
+  /** «1 flor» / «20 flores» (QA 2026-12-13, M5-10: decía «1 flores»). */
+  textoDeFlores(cantidad: number | null | undefined): string {
+    const flores = cantidad ?? 0;
+    return flores === 1 ? '1 flor' : `${flores} flores`;
+  }
+
+  /**
+   * Los pasos se numeran según los que se ven (QA 2026-12-13, M5-10): sin accesorios el paso 4 no
+   * sale y la lista brincaba del 3 al 5; al editar tampoco sale el listón.
+   */
+  get numeroDePasoListon(): number {
+    return this.seleccionAccesorios.length > 0 ? 5 : 4;
+  }
+
+  get numeroDePasoEntrega(): number {
+    return this.numeroDePasoListon + (this.modoEdicion ? 0 : 1);
+  }
+
   get repartoCompleto(): boolean {
     return this.cantidadConfirmada != null && this.restante === 0 && this.totalRepartido > 0;
   }

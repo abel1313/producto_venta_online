@@ -8,6 +8,31 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-13 — Correcciones de las pruebas QA menú por menú del cliente
+**Dónde:** `navbar` («Inicio», contraste del carrito en oscuro); `variante/buscar` (`avisoRangoPrecio`, «unidad», «Creado» solo admin); `variante/detalle-variante` (`avisoOtroArticulo`, error 400, título, «Ya tienes todas en tu carrito»); `variante/venta-variante` (columna Artículo, código y stock solo admin, `resumenDelPedidoParaConfirmar`, espacio para los botones flotantes); `CarritoVarianteService.agregar` (`nombreProducto`); `clietes/mis-datos` (`cpCodigoQueFallo`); `pedidos/mis-pedidos` (`textoCliente$`, `buscarComoCliente`, `MAXIMO_DIGITOS_NUMERO_DE_PEDIDO`); `favoritos` (`textoDeStock`); `chatbot` (`separarNegritas`); `qr-ventas-jade` (`revisarArticulo`, `enlaceDeArticulo`); `ThemeService` (`tema_elegido`); `clietes/mi-perfil` (validador sin solo espacios, `cerrarSesionPorUsuarioNuevo`); `clietes/mensaje-de-error-del-servidor.ts`; `flores/configurar` (`textoDeFlores`, `numeroDePasoListon`, `numeroDePasoEntrega`); `PantallaGuard` (aviso al regresar).
+**Debe comprobar:**
+- M1-7: el primer renglón del menú lateral dice «Inicio».
+- M1-6: en modo oscuro, con algo en el carrito, el ícono del carrito del menú se ve claro y el contador se lee (fondo claro, número oscuro). En modo claro se ve igual que antes.
+- M2-5: en Tienda, precio mínimo 500 y máximo 100 → «El precio mínimo no puede ser mayor que el máximo.» y no busca; mínimo -5 → «Los precios no pueden ser negativos.»; 100 y 500 → busca normal.
+- M2-11: una tarjeta con 1 pieza dice «1 unidad»; con 3, «3 unidades». El cliente no ve «Creado»; el admin sí.
+- M2-8: `/tienda/detalle/<id que no es de ese producto>?productoId=<id real>` → muestra otro artículo del producto y el aviso «El artículo de esta liga ya no está disponible…». `/tienda/detalle/abc` (el back responde 400) → «No encontramos ese artículo. Búscalo en la tienda.».
+- M2-9: en el detalle, con todas las piezas ya en el carrito → el botón dice «Ya tienes todas en tu carrito» y está apagado; con stock 0 → «Sin stock».
+- M3-2: el carrito del cliente tiene columna «Artículo» con el nombre del producto y NO tiene «Código de barras» ni «Stock orig.»; el admin sí ve las dos. Un carrito viejo guardado sin nombre → «Artículo #<id>». Carrito vacío → el aviso ocupa todo el ancho de la tabla.
+- M3-8: «Generar pedido» → el aviso lista hasta 5 renglones «2 × Nombre (talla · color)», «y N más…» si hay más, y «Entrega: <lugar elegido>» o «sin especificar». Un nombre con `<b>` se ve como texto, no en negritas.
+- M3-9: en computadora (1440 px), el botón de TikTok y los demás redondos ya no tapan «Generar pedido». En celular se ve igual que antes.
+- M3-7: en Mis datos, un CP que el servicio no encuentra o no contesta → sale el aviso y NO aparece a la vez «Buscando el municipio…», ni siquiera al salir del campo. Cambiar el CP y volver a escribir el mismo → sí lo vuelve a buscar.
+- M4-7: como cliente, escribir «12345» rápido en Mis pedidos → una sola búsqueda al dejar de escribir (ver en la pestaña Red). «99999999999» (11 dígitos) → no se pregunta al servidor y sale «No encontramos ese pedido entre los tuyos». Letras → «Escribe solo el número…». Borrar todo → vuelve la lista. El admin busca igual que antes.
+- M4-5: cliente abre `/pedidos/historial-mp` → regresa a la Tienda con el aviso «Esa pantalla no está disponible para tu cuenta.».
+- M7-5: en Favoritos, un artículo con 1 pieza que ya está en el carrito → «Ya está en tu carrito» y el botón «🛒 Ya está en tu carrito» apagado; con stock 0 → «Agotado» y «🚫 Sin stock»; con 3 y 1 en el carrito → «2 unidades».
+- M8-4: respuesta del asistente con «**Termo**» → «Termo» en negritas, sin asteriscos. «**<img src=x>**» → se ve el texto, no una imagen. Un código de barras dentro de las negritas sigue siendo botón de copiar.
+- M9-4: en QR → Artículo, «99999999» → «Buscando el artículo…» y luego «No encontramos el artículo #99999999…», sin QR. Un número real → «✅ <nombre>» y el QR lleva `?productoId=`. Si el servidor no contesta → deja hacer el QR con el aviso «No pudimos revisar si el artículo existe…».
+- M9-5: la ayuda dice que el número va al final de la dirección del artículo.
+- M10-2: elegir modo claro de noche y recargar → sigue claro; elegir oscuro de día y recargar → sigue oscuro. Sin haber elegido nunca (borrar `tema_elegido` de localStorage) → por la hora, como antes.
+- M11-5: en Mi perfil, usuario con solo espacios → «Escribe tu nombre de usuario» y no se manda nada.
+- M11-6: cambiar el usuario en Mi perfil → se cierra la sesión y sale «Vuelve a iniciar sesión con tu usuario nuevo: <usuario>». Guardar sin cambiar el usuario → «¡Perfil actualizado!» y la sesión sigue.
+- Mensajes del servidor como texto: Cambiar contraseña con la actual mal → sale el mensaje del servidor («La contraseña actual es incorrecta» o similar), no «No se pudo cambiar la contraseña.». Mi perfil con un usuario ya usado → «Ese nombre de usuario ya está en uso». Si el servidor manda una página HTML o un texto de más de 300 letras → sale el aviso genérico.
+- M5-10: en Arma tu ramo sin accesorios los pasos van 1, 2, 3, 4 (listón), 5 (entrega); con accesorios 1…6; al editar sin listón, la entrega es el 4 o el 5. Con 1 flor → «1 flor», «Falta 1 flor por repartir» y «Reparte tus 1 flor entre colores».
+
 ### 2026-12-12 — Correcciones de las pruebas QA de login, registro y ronda exploratoria
 **Dónde:** `login/verificar-correo` (`ngOnInit`, `reenviarCodigo`, `alCambiarCodigo`, `codigoSolicitado`, `avisoMsg`); `usuarios/add-usuarios` (`agregarValidacionesDelRegistro`, liga «Iniciar sesión»); `validador/validador.ts` (`sinSoloEspacios`, `PATRON_USUARIO_SIN_SIGNOS`, `PATRON_CORREO_CON_DOMINIO`); `login/login-form` (maxlength del usuario); `chatbot` (`largoMaximoDelMensaje`, error 400); `ProductoService.getDataNombreCodigoBarra` (recorte a 100); `app-routing` (`demo-tablas` con `AdminGuardGuard`); `variante/buscar` (`buscando` empieza en true, «Cargando productos…»); imágenes de respaldo `alFallarImagen` en login y registro; `olvide-password.volverACambiarCorreo`; `.split-page` de login y registro (lugar del menú lateral); botón deshabilitado en modo oscuro; ruta `''` y aviso de `rifas/ruleta-publica`.
 **Debe comprobar:**

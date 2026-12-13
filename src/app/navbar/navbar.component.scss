@@ -498,3 +498,16 @@
     }
   }
 }
+
+/* QA 2026-12-13 (M1-6): en modo oscuro el ícono del carrito (PNG negro) no se veía sobre el
+   fondo oscuro, y el contador quedaba con letra verde sobre rosa con algunos temas. El ícono se
+   aclara y el contador usa el color de texto del tema como fondo, que siempre contrasta con el
+   menú. */
+:host-context(body.theme-dark), :host-context([data-theme="dark"]) {
+  .sb-cart-btn--primary .sb-cart-icon { filter: invert(1); }
+
+  .sb-badge {
+    background: var(--app-text);
+    color: var(--sb-footer-bg, var(--sb-bg));
+  }
+}

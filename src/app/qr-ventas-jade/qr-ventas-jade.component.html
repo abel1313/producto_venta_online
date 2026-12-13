@@ -15,8 +15,13 @@
       <ng-container [ngSwitch]="tipo">
         <ng-container *ngSwitchCase="'articulo'">
           <label class="qr-label" for="qrArticulo">Número del artículo</label>
-          <input id="qrArticulo" class="qr-input" inputmode="numeric" autocomplete="off" placeholder="Ej. 1523" [(ngModel)]="articuloId">
-          <small class="qr-hint">Lo ves en la tarjeta del artículo, en Tienda → Buscar.</small>
+          <input id="qrArticulo" class="qr-input" inputmode="numeric" autocomplete="off" placeholder="Ej. 1523"
+                 [ngModel]="articuloId" (ngModelChange)="alCambiarNumeroDeArticulo($event)">
+          <!-- QA 2026-12-13 (M9-5): antes decía que el número sale en la tarjeta de la Tienda, y ahí no sale. -->
+          <small class="qr-hint">Abre el artículo en la Tienda: el número es el que va al final de la dirección (…/tienda/detalle/<b>1523</b>).</small>
+          <p class="qr-articulo" *ngIf="revisionDeArticulo?.estado === 'existe' && revisionDeArticulo?.numero === articuloId.trim()">
+            ✅ {{ revisionDeArticulo?.nombre || ('Artículo #' + articuloId.trim()) }}
+          </p>
         </ng-container>
 
         <ng-container *ngSwitchCase="'red'">

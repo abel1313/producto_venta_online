@@ -149,6 +149,7 @@
              [(ngModel)]="filtroPrecioMax" (ngModelChange)="onPrecioChange()"
              [max]="filtrosDisponibles.precioMax ?? null" />
     </div>
+    <p *ngIf="avisoRangoPrecio" class="vb-pub-precio__aviso" role="alert">{{ avisoRangoPrecio }}</p>
     <button class="vb-filtro-btn" *ngIf="hayFiltrosPublicosActivos" (click)="limpiarFiltrosPublicos()">✕ Limpiar</button>  </div>
   </div>
   </ng-container>
@@ -248,7 +249,7 @@
           </div>
         </div>
         <span [class]="stockClase(stockDisponible(v))" style="align-self: flex-start; font-size: 0.75rem;">
-          {{ stockDisponible(v) === 0 ? 'Agotado' : stockDisponible(v) + ' unidades' }}
+          {{ stockDisponible(v) === 0 ? 'Agotado' : stockDisponible(v) + (stockDisponible(v) === 1 ? ' unidad' : ' unidades') }}
         </span>
       </div>
 
@@ -312,7 +313,7 @@
           </div>
           <!-- Puede venir null en variantes creadas antes de la migración del back — no mostrar
                la fila en ese caso, en vez de un "Invalid Date". -->
-          <div class="vb-card__detail-row" *ngIf="v.fechaCreacion">
+          <div class="vb-card__detail-row" *ngIf="esVistaAdmin && v.fechaCreacion">
             <span class="vb-card__detail-label">Creado</span>
             <span class="vb-card__detail-val">{{ v.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</span>
           </div>

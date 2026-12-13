@@ -585,6 +585,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
    * - sin filtros → la lista normal.
    */
   private aplicarFiltros(pagina: number): void {
+    if (this.avisoRangoPrecio) return;
     if (this.hayFiltrosAdminActivos || (this.puedeVerAlgunFiltro && this.hayFiltrosPublicosActivos)) {
       this.aplicarFiltrosAdmin(pagina);
     } else if (this.hayFiltrosPublicosActivos) {
@@ -674,6 +675,19 @@ export class BuscarComponent implements OnInit, OnDestroy {
   onFiltroPublicoChange(): void {
     this.seleccionados.clear();
     this.aplicarFiltros(1);
+  }
+
+  /** QA 2026-12-13 (M2-5): un rango al revés o negativo no se manda; se dice por qué. */
+  get avisoRangoPrecio(): string {
+    const minimo = this.filtroPrecioMin;
+    const maximo = this.filtroPrecioMax;
+    if ((minimo !== null && minimo < 0) || (maximo !== null && maximo < 0)) {
+      return 'Los precios no pueden ser negativos.';
+    }
+    if (minimo !== null && maximo !== null && minimo > maximo) {
+      return 'El precio mínimo no puede ser mayor que el máximo.';
+    }
+    return '';
   }
 
   /** $ mín / $ máx: espera a que termines de escribir. */

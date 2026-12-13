@@ -56,6 +56,7 @@ export class CarritoVarianteService {
       const precio = v.precio ?? 0;
       actual.push({
         varianteId:   v.id,
+        nombreProducto: v.nombreProducto ?? null,
         productoId:   v.productoId ?? null,
         talla:        v.talla,
         color:        v.color,

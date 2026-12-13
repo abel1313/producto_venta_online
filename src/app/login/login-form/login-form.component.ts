@@ -281,7 +281,7 @@ export class LoginFormComponent implements OnInit, AfterViewInit, OnDestroy {
         // `passwordTemporal` es el campo interno de la entidad Usuario y nunca viaja al front.
         const debeCambiar: boolean = res?.debeCambiarPassword ?? false;
         if (token) {
-          this.carritoVariante.limpiar();
+          this.carritoVariante.limpiarAlEntrar();
           this.carritoService.limpiarCarrito();
           this.auth.setAccessToken(token);
           this.authService.setRolesFromToken(token);

@@ -21,14 +21,16 @@ import { AdminGuardGuard } from '../guard/admin-guard.guard';
 // mismo caso que "usuarios/update": se llega por un botón desde "buscar", no tiene fila propia
 // en el catálogo submenu, así que PantallaGuard bloquearía a todos, incluido ROLE_ADMIN.
 const routes: Routes = [
-  { path: 'agregar',           component: ClientesAddComponent,      canActivate: [AuthGuard] },
+  // Dar de alta un cliente es del administrador (QA 2026-12-12): lo cuida la pantalla 'clientes/buscar'.
+  // El cliente con cuenta edita sus propios datos en 'mis-datos'.
+  { path: 'agregar',           component: ClientesAddComponent,      canActivate: [AuthGuard, PantallaGuard], data: { pantalla: 'clientes/buscar' } },
   { path: 'mis-datos',         component: MisDatosComponent,         canActivate: [AuthGuard] },
   { path: 'cambiar-password',  component: CambiarPasswordComponent,  canActivate: [AuthGuard] },
   { path: 'mi-perfil',         component: MiPerfilComponent,         canActivate: [AuthGuard] },
   { path: 'agregar-compra',    component: AgregarCompraComponent,    canActivate: [AuthGuard] },
   { path: 'buscar',            component: ClientesBuscarComponent,   canActivate: [AuthGuard, PantallaGuard] },
   { path: 'mostrar/:id',       component: ClientesMostrarComponent,  canActivate: [AuthGuard, AdminGuardGuard] },
-  { path: '', redirectTo: 'agregar', pathMatch: 'full' }
+  { path: '', redirectTo: 'mis-datos', pathMatch: 'full' }
 ];
 
 @NgModule({

@@ -49,7 +49,12 @@ export class PantallaGuard implements CanActivate {
       .map(r => r.routeConfig?.path)
       .filter((p): p is string => !!p)
       .join('/');
-    const tieneAcceso = pantallas.some(p => p === segmento || p.startsWith(segmento + '/'));
+    // QA 2026-12-14 (hueco 1 de Perfiles y menús): puesto en el módulo completo (ej. "productos"),
+    // basta con tener CUALQUIER pantalla de abajo ("productos/buscar") para abrir TODAS las demás
+    // ("productos/agregar") escribiendo la dirección. Las rutas hijas que son una pantalla del menú
+    // ponen `data: { pantallaExacta: true }` y entonces se pide esa pantalla exacta, no el prefijo.
+    const exacta = route.data?.['pantallaExacta'] === true;
+    const tieneAcceso = pantallas.some(p => p === segmento || (!exacta && p.startsWith(segmento + '/')));
 
     if (tieneAcceso) return true;
     // QA 2026-12-13 (M4-5): antes lo regresaba a la Tienda sin decir por qué.

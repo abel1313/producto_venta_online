@@ -50,6 +50,9 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
   excepciones: IExcepcionSubmenu[] = [];
   cargandoExcepciones = false;
   guardandoExcepcionSubmenuId: number | null = null;
+  // ✏️ Editar por persona (2026-12-14): mismas 3 posiciones que las de Ver, pero para Editar.
+  excepcionesEditar: IExcepcionSubmenu[] = [];
+  guardandoEditarSubmenuId: number | null = null;
   grupoExcepcionAbierto: number | 'sin-grupo' | null = null;
   private readonly FALLBACK = [
     './../../../assets/imagenes/imagene1.jpeg',
@@ -768,6 +771,7 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
           next: excepciones => { this.excepciones = excepciones; this.cargandoExcepciones = false; },
           error: () => { this.cargandoExcepciones = false; }
         });
+        this.cargarExcepcionesEditar(usuarioId);
       });
     });
   }
@@ -782,7 +786,7 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   contarExcepcionesGrupo(g: GrupoSubmenusExcepcion): number {
-    const idsConExcepcion = new Set(this.excepciones.map(e => e.submenu.id));
+    const idsConExcepcion = new Set([...this.excepciones, ...this.excepcionesEditar].map(e => e.submenu.id));
     return g.submenus.filter(s => idsConExcepcion.has(s.id)).length;
   }
 
@@ -813,6 +817,48 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
       error: (err: any) => {
         this.guardandoExcepcionSubmenuId = null;
         Swal.fire({ icon: 'error', title: 'Error', text: err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo actualizar la excepción.' });
+      }
+    });
+  }
+
+  // ── ✏️ Editar por persona (2026-12-14, falla 1.3.4 de QA) ──────────────────────────────
+  // Encima de lo que su perfil deja editar: "suma" = puede editar esa pantalla aunque su perfil
+  // no lo dé; "quita" = ya no puede editarla aunque su perfil sí. Solo cuenta en pantallas que ve.
+
+  private cargarExcepcionesEditar(usuarioId: number): void {
+    this.usuario.listarExcepcionesEditar(usuarioId).subscribe({
+      next: excepcionesDeEditar => { this.excepcionesEditar = excepcionesDeEditar; },
+      error: () => { this.excepcionesEditar = []; }
+    });
+  }
+
+  estadoEditar(submenu: ISubmenu): EstadoExcepcion {
+    const excepcionDeEditar = this.excepcionesEditar.find(ex => ex.submenu.id === submenu.id);
+    if (!excepcionDeEditar) return 'ninguno';
+    return excepcionDeEditar.concedido ? 'suma' : 'quita';
+  }
+
+  // Clic = ciclo de 3 estados: según su perfil -> "puede editar" -> "no puede editar" -> según su perfil.
+  ciclarEditar(submenu: ISubmenu): void {
+    if (!this.updateUser.id) return;
+    const usuarioId = this.updateUser.id;
+    const estado = this.estadoEditar(submenu);
+    this.guardandoEditarSubmenuId = submenu.id;
+
+    const cambioDeEditar$: Observable<unknown> = estado === 'ninguno'
+      ? this.usuario.agregarExcepcionEditar(usuarioId, submenu.id, true)
+      : estado === 'suma'
+        ? this.usuario.agregarExcepcionEditar(usuarioId, submenu.id, false)
+        : this.usuario.quitarExcepcionEditar(usuarioId, submenu.id);
+
+    cambioDeEditar$.subscribe({
+      next: () => {
+        this.guardandoEditarSubmenuId = null;
+        this.cargarExcepcionesEditar(usuarioId);
+      },
+      error: (err: any) => {
+        this.guardandoEditarSubmenuId = null;
+        Swal.fire({ icon: 'error', title: 'Error', text: err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo cambiar el permiso de editar.' });
       }
     });
   }

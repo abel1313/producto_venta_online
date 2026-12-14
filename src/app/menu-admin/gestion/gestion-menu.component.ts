@@ -3,6 +3,8 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { IMenu, ISubmenu } from '../models/menu.model';
 import { MenuAdminService } from '../service/menu.service';
+import { Router } from '@angular/router';
+import { rutaExisteEnLaApp } from 'src/app/shared/rutas-de-la-app';
 
 // Admin de Menu/Submenu -- ver PLAN_PERMISOS_PANTALLAS.md (repo compartido, Fase 1). Reemplaza
 // el array fijo GROUP_ROUTES de navbar.component.ts por un catálogo editable: "Menu" es el
@@ -34,8 +36,15 @@ export class GestionMenuComponent implements OnInit {
 
   constructor(
     private readonly svc: MenuAdminService,
-    private readonly fb: FormBuilder
+    private readonly fb: FormBuilder,
+    private readonly router: Router
   ) {}
+
+  // Falla 1.1.3 de QA (2026-12-14): una pantalla dada de alta con una ruta que la app no tiene
+  // no puede abrir nada. Se avisa en la tabla y al guardar, sin impedirlo.
+  rutaExiste(ruta: string): boolean {
+    return rutaExisteEnLaApp(this.router.config, ruta);
+  }
 
   ngOnInit(): void {
     this.menuForm = this.fb.group({
@@ -203,7 +212,15 @@ export class GestionMenuComponent implements OnInit {
         this.cancelarEdicionSubmenu();
         if (this.viendoSinGrupo) this.seleccionarSinGrupo();
         else if (this.menuSeleccionado) this.cargarSubmenusDeMenu(this.menuSeleccionado.id);
-        Swal.fire({ icon: 'success', title: 'Guardado', timer: 1200, showConfirmButton: false });
+        if (this.rutaExiste(body.ruta)) {
+          Swal.fire({ icon: 'success', title: 'Guardado', timer: 1200, showConfirmButton: false });
+        } else {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Guardado, pero la ruta no existe en la tienda',
+            text: `La app no tiene ninguna pantalla en "/${body.ruta}", así que no saldrá en el menú y no abriría nada. Revisa que la ruta esté bien escrita.`
+          });
+        }
       },
       error: err => {
         this.guardandoSubmenu = false;

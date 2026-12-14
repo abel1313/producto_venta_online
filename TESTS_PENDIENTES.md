@@ -8,6 +8,19 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-14 — Perfiles y menús: fallas 1.1.3, 1.2.3, 1.2.6 y 1.3.4 de QA
+**Dónde:** `navbar` (`cargarMenusExtra`, `armarMenusExtra`, grupo «Otros menús» del template); `shared/rutas-de-la-app.ts` (`RUTAS_QUE_YA_PINTA_EL_MENU`, `rutaExisteEnLaApp`); `menu-admin/gestion` (`rutaExiste`, aviso al guardar); `menu-admin/gestion-roles` (`sePuedeRenombrar`); `usuarios/add-usuarios` (`estadoEditar`, `ciclarEditar`, botón ✏️ por pantalla); `UsuarioService.miMenu` y `…ExcepcionEditar`.
+**Debe comprobar:**
+- Menú «Pruebas» nuevo con una pantalla de ruta existente que el menú fijo no pinta, dada a un perfil → quien tiene ese perfil la ve en el menú izquierdo dentro de «Pruebas»; quien no la tiene, no.
+- Pantalla con ruta que la app no tiene (ej. `inventado/x`) → no sale en el menú; en Gestión de menús la fila dice «⚠️ no existe en la app» y al guardar sale el aviso amarillo «Guardado, pero la ruta no existe en la tienda».
+- Pantalla nueva sin grupo → sale suelta, con su icono (o 📄).
+- Una ruta que el menú fijo ya pinta (ej. `productos/buscar`) no sale repetida en «Otros menús».
+- Sin sesión no se pide `/v1/usuarios/mi-menu`; si esa petición falla, el menú fijo sale igual.
+- Al estar en una pantalla de «Otros menús», al abrir el menú queda abierto ese grupo.
+- Gestión de perfiles: el ✏️ de ROLE_ADMIN y ROLE_USUARIO sale deshabilitado con el aviso; un nombre repetido muestra el mensaje del back.
+- Usuarios → editar persona → excepciones: el botón ✏️ de cada pantalla cicla «Editar según su rol» → «✏️ Puede editar» → «✏️ No puede editar» → «Editar según su rol», y cada cambio se guarda; el contador del grupo cuenta también las de Editar.
+- Si el back falla al guardar Editar → alerta con el `mensaje` del back.
+
 ### 2026-12-14 — Cada pantalla pide su propio permiso al abrirla (no basta con otra del mismo grupo)
 **Dónde:** `guard/pantalla.guard.ts` (`data.pantallaExacta`); rutas hijas de `productos` (`producto-routing.module.ts`), `admin` (`admin-routing.module.ts`), `rifas` (`rifas-routing.module.ts`), `gastos` (`mis-gastos-routing.module.ts`), `gestion-menu` (`menu-admin.module.ts`) y `reportes` (`reportes-routing.module.ts`).
 **Debe comprobar:**

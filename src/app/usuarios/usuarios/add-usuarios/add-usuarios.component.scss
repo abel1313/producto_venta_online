@@ -577,6 +577,23 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
+// Cada pantalla lleva dos botones: Ver (ancho) y ✏️ Editar (angosto), 2026-12-14.
+.exc-fila {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.exc-fila > .exc-row:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.exc-row--editar {
+  width: auto;
+  flex: 0 0 auto;
+}
+
 .exc-row {
   display: flex;
   align-items: center;

@@ -252,6 +252,27 @@
       </div>
     </div>
 
+    <!-- Otros menús (falla 1.1.3 de QA, 2026-12-14): menús y pantallas dados de alta en
+         Gestión de menús que este menú fijo no conoce. Solo los que la persona ve y que existen
+         en la app (ver shared/rutas-de-la-app.ts). -->
+    <div class="sb-group" *ngFor="let grupoExtra of gruposExtra"
+         [class.sb-group--open]="openGroup === grupoExtra.clave">
+      <button class="sb-item sb-item--toggle" (click)="toggleGroup(grupoExtra.clave)">
+        <span class="sb-icon">{{ grupoExtra.icono || '📁' }}</span>
+        <span class="sb-label">{{ grupoExtra.nombre }}</span>
+        <span class="sb-chevron">›</span>
+      </button>
+      <div class="sb-submenu">
+        <a class="sb-subitem" *ngFor="let pantalla of grupoExtra.pantallas" routerLinkActive="sb-subitem--active"
+           [routerLink]="pantalla.ruta" (click)="closeMobile()">{{ pantalla.icono }} {{ pantalla.nombre }}</a>
+      </div>
+    </div>
+    <a class="sb-item" *ngFor="let pantalla of pantallasExtraSueltas"
+       [routerLink]="pantalla.ruta" routerLinkActive="sb-item--active" (click)="closeMobile()">
+      <span class="sb-icon">{{ pantalla.icono || '📄' }}</span>
+      <span class="sb-label">{{ pantalla.nombre }}</span>
+    </a>
+
     <!-- Favoritos (todos los usuarios logueados) -->
     <a class="sb-item" *ngIf="!isAnonymous"
        routerLink="favoritos" routerLinkActive="sb-item--active"

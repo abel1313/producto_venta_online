@@ -195,7 +195,7 @@
         <div class="admin-section admin-section--excepciones" *ngIf="authService.isAdminService && textoCard === 'Actualizar usuario' && updateUser.id">
           <div class="excepciones-header">
             <span class="excepciones-title">🔓 Excepciones de pantalla de {{ updateUser.username }}</span>
-            <small class="excepciones-sub">Encima del rol "{{ updateUser.rol }}": dale acceso a una pantalla que su rol no tiene, o quítasela sin tocar el rol.</small>
+            <small class="excepciones-sub">Encima del rol "{{ updateUser.rol }}": dale acceso a una pantalla que su rol no tiene, o quítasela sin tocar el rol. Con ✏️ haces lo mismo con el permiso de editar.</small>
           </div>
 
           <div class="pk-empty" *ngIf="!cargandoExcepciones && gruposExcepciones.length === 0">
@@ -210,7 +210,8 @@
               <span class="gr-grupo__chevron">›</span>
             </button>
             <div class="gr-grupo__lista" *ngIf="grupoExcepcionEstaAbierto(g)">
-              <button type="button" class="exc-row" *ngFor="let s of g.submenus"
+              <div class="exc-fila" *ngFor="let s of g.submenus">
+              <button type="button" class="exc-row"
                       [class.exc-row--suma]="estadoExcepcion(s) === 'suma'"
                       [class.exc-row--quita]="estadoExcepcion(s) === 'quita'"
                       [disabled]="guardandoExcepcionSubmenuId === s.id"
@@ -224,6 +225,22 @@
                   </ng-container>
                 </span>
               </button>
+              <!-- ✏️ Editar por persona (2026-12-14): Editar solo cuenta si también ve la pantalla. -->
+              <button type="button" class="exc-row exc-row--editar"
+                      [class.exc-row--suma]="estadoEditar(s) === 'suma'"
+                      [class.exc-row--quita]="estadoEditar(s) === 'quita'"
+                      [disabled]="guardandoEditarSubmenuId === s.id"
+                      [title]="'Editar ' + s.nombre + ': clic para cambiar (solo cuenta si también la ve)'"
+                      (click)="ciclarEditar(s)">
+                <span class="exc-row__estado">
+                  <ng-container [ngSwitch]="estadoEditar(s)">
+                    <span *ngSwitchCase="'suma'">✏️ Puede editar</span>
+                    <span *ngSwitchCase="'quita'">✏️ No puede editar</span>
+                    <span *ngSwitchDefault class="exc-row__estado--neutro">✏️ Editar según su rol</span>
+                  </ng-container>
+                </span>
+              </button>
+              </div>
             </div>
           </div>
         </div>

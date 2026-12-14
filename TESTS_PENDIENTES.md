@@ -8,6 +8,18 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-14 — Cada pantalla pide su propio permiso al abrirla (no basta con otra del mismo grupo)
+**Dónde:** `guard/pantalla.guard.ts` (`data.pantallaExacta`); rutas hijas de `productos` (`producto-routing.module.ts`), `admin` (`admin-routing.module.ts`), `rifas` (`rifas-routing.module.ts`), `gastos` (`mis-gastos-routing.module.ts`), `gestion-menu` (`menu-admin.module.ts`) y `reportes` (`reportes-routing.module.ts`).
+**Debe comprobar:**
+- Perfil con solo «Productos» (`productos/buscar`): escribir /productos/agregar → aviso «Esa pantalla no está disponible para tu cuenta.» y lo regresa a la Tienda. /productos/buscar, el ✏️ Actualizar y el 🔍 Detalle sí abren.
+- Perfil con solo «Agregar producto» (`productos/agregar`): /productos/agregar abre; /productos/buscar, /productos/update y /productos/detalle-producto/1 se bloquean.
+- Perfil con solo `admin/chat`: /admin/chat abre; /admin/negocio, /admin/cache y /admin/promociones se bloquean.
+- Perfil con solo `rifas/buscar`: /rifas/agregar, /rifas/mes y /rifas/boletos se bloquean; /rifas (redirige a agregar) también.
+- Perfil con `gastos/buscar`: /gastos/buscar y /gastos/agregar abren. Sin él, los dos se bloquean.
+- Perfil con solo `gestion-menu`: /gestion-menu abre y /gestion-menu/roles se bloquea; con solo `gestion-menu/roles`, al revés.
+- Perfil con solo `reportes/corte-caja`: abre en la pestaña del corte, y /reportes se bloquea. Con solo `reportes`, /reportes/corte-caja se bloquea.
+- ROLE_ADMIN (tiene todas las pantallas): todas las direcciones de arriba siguen abriendo.
+
 ### 2026-12-13 — Foto en el carrito para lo agregado desde el detalle
 **Dónde:** `variante/detalle-variante` (`toResumen` manda `imagenUrl` de la primera foto).
 **Debe comprobar:**

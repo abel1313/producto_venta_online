@@ -12,20 +12,26 @@ import { GestionPromocionesComponent } from './promociones/gestion-promociones.c
 import { GestionCintaComponent } from './cinta/gestion-cinta.component';
 import { PublicarFacebookComponent } from './redes-sociales/publicar-facebook.component';
 import { GestionHashtagsComponent } from './hashtags/gestion-hashtags.component';
+import { PantallaGuard } from '../guard/pantalla.guard';
+
+// QA 2026-12-14 (hueco 1 de Perfiles y menús): el PantallaGuard de la ruta padre "admin" deja pasar
+// con CUALQUIER pantalla "admin/...": quien solo tenía «Chat en vivo» abría también «Negocio» o
+// «Limpiar caché» escribiendo la dirección. Cada hija pide ahora su propia pantalla, exacta.
+const EXACTA = { canActivate: [PantallaGuard], data: { pantallaExacta: true } };
 
 const routes: Routes = [
-  { path: 'cache',                   component: CacheComponent },
-  { path: 'negocio',                 component: ConfigNegocioComponent },
-  { path: 'filtros-defecto',         component: FiltrosDefectoComponent },
-  { path: 'presentacion',            component: PresentacionImagenesComponent },
-  { path: 'diagnostico-imagenes',    component: DiagnosticoImagenesComponent },
-  { path: 'reconciliacion-imagenes', component: ReconciliacionImagenesComponent },
-  { path: 'chat',                    component: ChatAdminComponent },
-  { path: 'whatsapp',                component: WhatsappAdminComponent },
-  { path: 'promociones',             component: GestionPromocionesComponent },
-  { path: 'cinta',                   component: GestionCintaComponent },
-  { path: 'facebook',                component: PublicarFacebookComponent },
-  { path: 'hashtags',                component: GestionHashtagsComponent }
+  { path: 'cache',                   component: CacheComponent, ...EXACTA },
+  { path: 'negocio',                 component: ConfigNegocioComponent, ...EXACTA },
+  { path: 'filtros-defecto',         component: FiltrosDefectoComponent, ...EXACTA },
+  { path: 'presentacion',            component: PresentacionImagenesComponent, ...EXACTA },
+  { path: 'diagnostico-imagenes',    component: DiagnosticoImagenesComponent, ...EXACTA },
+  { path: 'reconciliacion-imagenes', component: ReconciliacionImagenesComponent, ...EXACTA },
+  { path: 'chat',                    component: ChatAdminComponent, ...EXACTA },
+  { path: 'whatsapp',                component: WhatsappAdminComponent, ...EXACTA },
+  { path: 'promociones',             component: GestionPromocionesComponent, ...EXACTA },
+  { path: 'cinta',                   component: GestionCintaComponent, ...EXACTA },
+  { path: 'facebook',                component: PublicarFacebookComponent, ...EXACTA },
+  { path: 'hashtags',                component: GestionHashtagsComponent, ...EXACTA }
 ];
 
 @NgModule({

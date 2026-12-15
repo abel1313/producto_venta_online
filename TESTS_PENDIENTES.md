@@ -15,9 +15,12 @@ Pedido del dueño: "si ya caducó la rifa, solo se pueda activar si no se ha rea
 Dónde: `BoletosRifaComponent.toggleModoPrueba`, `aplicarModoPrueba` (error 400), `avisarRifaYaSorteadaEnReal`, `seleccionarRifa` (limpia el estado del sorteo); texto del recuadro 🧪/🔴 en `boletos-rifa.component.html`.
 
 Debe comprobar:
-- [ ] Rifa REAL con giros → «Volver a prueba» muestra «Esta rifa ya se sorteó en real» y NO llama al back; el texto del recuadro dice «Ya se sorteó en real: no puede regresar a prueba ni volver a activarse».
+- [ ] Rifa REAL con giros → «Volver a prueba» muestra «Esta rifa ya se sorteó en real» y NO llama al back; el texto del recuadro dice «Ya se sorteó en real: no se puede reiniciar, regresar a prueba ni volver a activar».
 - [ ] Si el front no sabe que ya se giró (el estado no ha llegado) y el back responde 400 → mismo aviso «Esta rifa ya se sorteó en real» con el mensaje del back (no «No se pudo cambiar el modo»).
 - [ ] Rifa REAL sin giros → «Volver a prueba» funciona como antes.
+- [ ] Rifa REAL con giros → «🔄 Reiniciar» de la ruleta, y agregar un premio o cambiar su giro (que piden reiniciar), muestran «Esta rifa ya se sorteó en real» sin llamar al back. Si el back responde 400 al reiniciar → mismo aviso con su mensaje.
+- [ ] Rifa de PRUEBA con giros → «Reiniciar» sigue funcionando como antes.
+- [ ] Otras pantallas (Agregar rifa «Reiniciar», Rifa del mes «Reiniciar», Buscar rifa «Recuperar») en una rifa real ya sorteada → muestran el mensaje del back «La rifa #N ya se sorteó en real… No se puede reiniciar…» y no cambian nada.
 - [ ] Rifa de PRUEBA caducada → el recuadro dice «Ya caducó y no se ha sorteado en real…»; «Activar rifa real» pide confirmar con la fecha de fin de boletos y los 4 puntos (se reabre, se borran los giros de práctica, sortear hoy, ya no regresa); «Cancelar» no cambia nada; «Sí, activar rifa real» la deja real y activa.
 - [ ] Rifa de PRUEBA que no ha caducado → sigue el aviso de siempre «Aún no es la fecha de la rifa».
 - [ ] Cambiar de una rifa girada a otra sin giros: mientras carga, la segunda no se toma por girada.

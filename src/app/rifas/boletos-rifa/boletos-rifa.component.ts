@@ -231,6 +231,9 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     this.cargarConcursantes();
     // El estado del sorteo se carga desde el paso 1, no solo al abrir la ruleta: es lo
     // que permite avisar en los premios que la rifa ya se giró (ver `rifaYaEmpezo`).
+    // Se limpia antes para que, mientras llega, no se tome por girada con el estado de otra rifa.
+    this.boletosDescartados = [];
+    this.rifaTerminada = false;
     this.cargarEstadoRuleta();
   }
 
@@ -478,10 +481,42 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Cambia la rifa entre prueba y real.
+   *
+   * Hotfix 2026-12-15, pedido del dueño: "si ya caducó la rifa, solo se pueda activar si no se
+   * ha realizado real; si ya se realizó no se va a poder, pero que avise y que quede claro".
+   * - Real que ya se giró → no regresa a prueba (desde prueba, activarla en real borra los giros
+   *   y la reabre, así que el sorteo real se perdería). El back también lo rechaza.
+   * - Prueba de una rifa que ya caducó → se avisa qué pasa al activarla antes de hacerlo.
+   */
   toggleModoPrueba(): void {
     const rifa = this.rifaSeleccionada;
     if (!rifa?.id || this.cambiandoModoPrueba) return;
     const pasarAReal = !!rifa.esPrueba;
+
+    if (!pasarAReal && this.rifaYaEmpezo) {
+      this.avisarRifaYaSorteadaEnReal();
+      return;
+    }
+
+    if (pasarAReal && this.periodoTerminado) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Esta rifa ya caducó',
+        html: `Los boletos se juntaron hasta el <b>${rifa.fechaFinBoletos ?? '—'}</b>. Como nunca se sorteó en real, sí se puede activar:`
+          + '<ul style="text-align:left;margin:.6rem 0 0">'
+          + '<li>La rifa se vuelve a abrir y todos los boletos regresan a juego.</li>'
+          + '<li>Se borran los giros de práctica.</li>'
+          + '<li>Sortéala hoy mismo: en la madrugada el sistema cierra otra vez las rifas vencidas.</li>'
+          + '<li>Ya sorteada en real, no podrá regresar a prueba ni volver a activarse.</li>'
+          + '</ul>',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, activar rifa real',
+        cancelButtonText: 'Cancelar'
+      }).then(r => { if (r.isConfirmed) this.aplicarModoPrueba(false); });
+      return;
+    }
 
     if (pasarAReal && !this.periodoTerminado) {
       Swal.fire({
@@ -508,7 +543,22 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
         this.ganadorActual = null;
         if (this.paso === 'ruleta' || this.paso === 'ganador') this.cargarEstadoRuleta();
       },
-      error: err => { this.cambiandoModoPrueba = false; this.error('No se pudo cambiar el modo', err); }
+      error: err => {
+        this.cambiandoModoPrueba = false;
+        // 400 al regresar a prueba = el back encontró giros reales: se avisa claro y sin "inténtalo de nuevo".
+        if (esPrueba && err?.status === 400) { this.avisarRifaYaSorteadaEnReal(err); return; }
+        this.error('No se pudo cambiar el modo', err);
+      }
+    });
+  }
+
+  private avisarRifaYaSorteadaEnReal(err?: any): void {
+    const id = this.rifaSeleccionada?.id;
+    Swal.fire({
+      icon: 'error',
+      title: 'Esta rifa ya se sorteó en real',
+      text: (err?.error?.mensaje ?? err?.error?.message)
+        ?? `La rifa #${id ?? ''} ya tiene giros reales. No se puede regresar a prueba ni volver a activar, porque se borrarían los resultados reales.`
     });
   }
 

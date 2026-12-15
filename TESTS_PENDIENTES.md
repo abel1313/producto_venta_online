@@ -8,6 +8,19 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-15 — Campañas: botones según permiso, nombre y descripción sin código y precio de campaña no mayor que el de venta (QA 2.7)
+**Dónde:** `campanas` (`CampanasComponent.puedeEditar`, `puedeVerReporte`, `problemaDelNombre`, `problemaDeLaDescripcion`, `esMayorQueVenta`, `motivosParaNoGuardar`, `refrescarOrden`, `cuantosMasCarosQueVenta`).
+**Debe comprobar:**
+- Admin → ve «Nueva campaña» y en cada tarjeta Editar, Activar/Apagar, Reporte, Duplicar y Eliminar.
+- Perfil con la pantalla `productos/campanas` sin ✏️ Editar → ve la lista sin esos botones y sin Reporte; el texto vacío no dice «Crea una…».
+- Perfil con Ver y ✏️ Editar → ve Nueva campaña, Editar, Activar/Apagar, Duplicar y Eliminar, pero **no** Reporte.
+- Nombre `QA <b>X</b>` o `javascript:x` → aviso bajo el campo «…no puede llevar código…», sale en la lista de motivos y «Guardar campaña» queda apagado; `Reyes "2x1"` o `Juguetes < 100` → sin aviso.
+- Descripción con `<script>` → aviso bajo la descripción y Guardar apagado; con varios párrafos → sin aviso.
+- Juguete de $100 con precio de campaña 150 → la casilla se marca, «No puede ser mayor que el precio de venta.», el motivo con su nombre y Guardar apagado; 100 o 99.99 → sin aviso.
+- Abrir una campaña vieja con un juguete más caro que su venta → ese juguete sale primero en la lista (antes que los «sin descuento») con el aviso «⚠ 1 juguete con el precio de campaña mayor que el de venta…».
+- El encabezado dice «Catálogo» (ya no «Catálogo · solo administrador»).
+- La ventana de Eliminar sigue mostrando el nombre como texto (`<b>` sin negrita).
+
 ### 2026-12-15 — Grupos de precio por cantidad: botones según permiso, nombre sin código, mínimo entero y ventana de Eliminar como texto (QA 2.6)
 **Dónde:** `precio-cantidad/grupos-precio` (`GruposPrecioComponent.puedeEditar`, `problemaDelNombre`, `problemaDelMinimo`, `puedeGuardar`, `eliminar`).
 **Debe comprobar:**

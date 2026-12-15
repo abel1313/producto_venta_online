@@ -73,3 +73,6 @@
 @media (max-width: 900px) { .gp-productos__lista, .gp-catalogo__lista { max-height: 18rem; } }
 .gp-columnas > .gp-catalogo { border-top: 0; padding-top: 0; }
 .gp-columnas > .gp-productos, .gp-columnas > .gp-catalogo { align-content: start; }
+
+.gp-fila__normal { grid-column: 1 / -1; margin-top: -.3rem; font-size: .78rem; color: var(--app-text-muted); }
+.gp-fila__normal--error { color: var(--pk-danger); font-weight: 600; }

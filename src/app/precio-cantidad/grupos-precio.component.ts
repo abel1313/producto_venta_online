@@ -111,8 +111,13 @@ export class GruposPrecioComponent implements OnInit, OnDestroy {
   get puedeGuardar(): boolean {
     const g = this.edicion;
     return !!g && g.nombre.trim().length > 0 && g.minimoPiezas >= 2 && g.productos.length > 0
-      && g.productos.every(p => p.precioPromocion > 0)
+      && g.productos.every(p => p.precioPromocion > 0 && !this.promocionMayorQueNormal(p))
       && !(g.fechaInicio && g.fechaFin && g.fechaInicio > g.fechaFin);
+  }
+
+  /** Una promoción más cara que el precio normal no es promoción: el back la rechaza y aquí no se deja guardar. */
+  promocionMayorQueNormal(p: IGrupoProducto): boolean {
+    return p.precioNormal != null && +p.precioPromocion > p.precioNormal;
   }
 
   guardar(): void {
@@ -185,7 +190,7 @@ export class GruposPrecioComponent implements OnInit, OnDestroy {
   agregarProducto(p: IProductoCatalogo): void {
     const g = this.edicion;
     if (!g || g.productos.some(x => x.productoId === p.id)) return;
-    g.productos = [...g.productos, { productoId: p.id, nombre: p.nombre, precioPromocion: p.precioVenta }];
+    g.productos = [...g.productos, { productoId: p.id, nombre: p.nombre, precioPromocion: p.precioVenta, precioNormal: p.precioVenta }];
   }
 
   porIdDeCatalogo(_: number, p: IProductoCatalogo): number { return p.id; }

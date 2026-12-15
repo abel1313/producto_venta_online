@@ -1270,6 +1270,15 @@ está «🔁 Cambiar forma de cobro». Solo front.
 - «Eliminar stock» mayor al stock → «Falta llenar: Eliminar stock» (antes «eliminarStock»).
 - «Actualizar stock» inválido → «Falta llenar: Actualizar stock».
 
+## 2026-12-15 · Grupos de precio: la promoción no puede ser más cara que el precio normal
+
+Vive en `precio-cantidad/grupos-precio.component` (`promocionMayorQueNormal`, `puedeGuardar`, `agregarProducto`). El back también lo rechaza (contrato en `019_CAMBIOS_FRONT_2.md` del back).
+
+Debe comprobar:
+- Agregar un producto de $95 al grupo → debajo de su precio de promoción sale «Normal $95.00».
+- Cambiar la promoción a 100 → el texto se pone rojo con «la promoción no puede ser mayor» y «Guardar grupo» queda apagado.
+- Promoción igual (95) o menor (80) → «Guardar grupo» se habilita.
+- Editar un grupo ya guardado → cada producto trae su «Normal $…» desde el back; si el back no lo manda, no sale el texto y no bloquea.
 ## 2026-12-15 · Categorías: no aceptar solo espacios (prueba 2.5 de QA)
 
 **Qué se hizo y dónde:** `GestionPalabrasClaveComponent`, el campo `nombre` lleva el validador compartido `sinSoloEspacios` (`validador/validador.ts`). Antes «   » pasaba `required`, se mandaba recortado y el back guardaba una categoría en blanco.

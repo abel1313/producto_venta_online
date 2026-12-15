@@ -14,7 +14,13 @@ export interface IPrecioGrupo {
   piezasDelGrupo: number;
 }
 
-export interface IGrupoProducto { productoId: number; nombre: string | null; precioPromocion: number; }
+export interface IGrupoProducto {
+  productoId: number;
+  nombre: string | null;
+  precioPromocion: number;
+  /** Solo lectura: precio de venta del producto en el catálogo (null si no tiene). La promoción no puede ser mayor. */
+  precioNormal?: number | null;
+}
 
 export interface IGrupoPrecioCantidad {
   id?: number;

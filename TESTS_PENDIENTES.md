@@ -8,6 +8,15 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-15 — Agregar producto: solo espacios, mensajes por campo y aviso de error que no se cierra solo (fallas 2.1.2, 2.1.3 y 2.1.4 de QA)
+**Dónde:** `productos/producto/add` (`AddComponent.sinSoloEspacios`, `mensajeDeError`, `buildForm`, error de `ejecutarGuardar`).
+**Debe comprobar:**
+- Nombre, marca, descripción o código con solo espacios → el campo se marca con «No puede ser solo espacios», sale en «Falta llenar» y Guardar queda deshabilitado.
+- Nombre vacío → «Campo requerido»; nombre de 101+ caracteres → «Máximo 100 caracteres (llevas N)».
+- Stock -5 → «No puede ser negativo» (antes decía «Campo requerido»).
+- Nombre con espacios a los lados → se manda sin ellos.
+- El back responde 409 por código repetido → el aviso «Error al guardar» muestra su mensaje y se queda hasta pulsar «Entendido»; el formulario no se borra.
+
 ### 2026-12-14 — Perfiles y menús: fallas 1.1.3, 1.2.3, 1.2.6 y 1.3.4 de QA
 **Dónde:** `navbar` (`cargarMenusExtra`, `armarMenusExtra`, grupo «Otros menús» del template); `shared/rutas-de-la-app.ts` (`RUTAS_QUE_YA_PINTA_EL_MENU`, `rutaExisteEnLaApp`); `menu-admin/gestion` (`rutaExiste`, aviso al guardar); `menu-admin/gestion-roles` (`sePuedeRenombrar`); `usuarios/add-usuarios` (`estadoEditar`, `ciclarEditar`, botón ✏️ por pantalla); `UsuarioService.miMenu` y `…ExcepcionEditar`.
 **Debe comprobar:**

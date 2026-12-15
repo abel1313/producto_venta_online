@@ -1,6 +1,6 @@
 import { FletesService, IViaje } from '../../../fletes/fletes.service';
 import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IScannerControls } from '@zxing/browser';
 import { iniciarEscanerConAutofoco } from '../../../shared/barcode-scanner.util';
@@ -148,21 +148,39 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   // ── Construcción del form ──────────────────────────────────────────
 
+  /** Rechaza un texto que solo trae espacios: antes contaba como lleno y se guardaba un producto sin nombre (QA 2026-12-15, prueba 2.1.2). */
+  private static sinSoloEspacios(control: AbstractControl): ValidationErrors | null {
+    const texto = control.value;
+    return typeof texto === 'string' && texto.length > 0 && texto.trim().length === 0 ? { soloEspacios: true } : null;
+  }
+
+  /** Qué decir bajo un campo de texto o el stock, según el error que tenga (antes todo decía «Campo requerido», hasta un stock negativo). */
+  mensajeDeError(campo: string): string {
+    const errores = this.formProductos.get(campo)?.errors;
+    if (!errores) return '';
+    if (errores['required']) return 'Campo requerido';
+    if (errores['soloEspacios']) return 'No puede ser solo espacios';
+    if (errores['maxlength']) return `Máximo ${errores['maxlength'].requiredLength} caracteres (llevas ${errores['maxlength'].actualLength})`;
+    if (errores['min']) return 'No puede ser negativo';
+    return 'Valor no válido';
+  }
+
   private buildForm(): void {
+    const sinSoloEspacios = AddComponent.sinSoloEspacios;
     this.formProductos = this.fb.group({
-      nombre:         ['', [Validators.required, Validators.maxLength(100)]],
+      nombre:         ['', [Validators.required, Validators.maxLength(100), sinSoloEspacios]],
       precioCosto:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
       precioVenta:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
       precioRebaja:   ['',  Validators.pattern(/^\d+(\.\d{1,2})?$/)],
       stock:          ['', [Validators.required, Validators.min(0)]],
-      descripcion:    ['',  Validators.required],
-      marca:          ['',  Validators.required],
+      descripcion:    ['', [Validators.required, sinSoloEspacios]],
+      marca:          ['', [Validators.required, sinSoloEspacios]],
       color:          [''],
       piezas:         [''],
       contenido:      [''],
       actualizarStock:['0'],
       eliminarStock:  ['0'],
-      codigoBarras:   ['', [Validators.required, Validators.maxLength(100)]],
+      codigoBarras:   ['', [Validators.required, Validators.maxLength(100), sinSoloEspacios]],
       sinCodigoBarra: [false],
       aceptaMsi:      [false],
     });
@@ -460,7 +478,7 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   private ejecutarGuardar(raw: any): void {
     const productoSave: IProducto = {
-      nombre:         raw.nombre,
+      nombre:         String(raw.nombre ?? '').trim(),
       precioCosto:    +raw.precioCosto,
       piezas:         +raw.piezas   || 0,
       color:           raw.color    || '',
@@ -545,7 +563,8 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
       },
       error: (err) => {
         this.guardando = false;
-        Swal.fire({ icon: 'error', title: 'Error al guardar', text: (err?.error?.mensaje ?? err?.error?.message) ?? 'No se pudo guardar el producto.', timer: 2000, showConfirmButton: false });
+        // Sin timer: el aviso de código repetido (409) es largo y en 2 segundos no se alcanzaba a leer (QA 2026-12-15, prueba 2.1.4).
+        Swal.fire({ icon: 'error', title: 'Error al guardar', text: (err?.error?.mensaje ?? err?.error?.message) ?? 'No se pudo guardar el producto.', confirmButtonText: 'Entendido' });
       }
     });
   }

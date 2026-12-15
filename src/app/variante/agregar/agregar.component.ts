@@ -727,6 +727,13 @@ export class AgregarComponent implements OnInit, OnDestroy {
     return this.variantesExtras.length + (this.baseDescribeAlgo ? 1 : 0);
   }
 
+  /** ¿Algún artículo que se va a guardar trae stock menor a cero? */
+  private hayStockNegativo(incluirBase: boolean): boolean {
+    const esNegativo = (stock: any) => (Number(stock) || 0) < 0;
+    return (incluirBase && esNegativo(this.form.value?.stock))
+        || this.variantesExtras.some(extra => esNegativo(extra.form.value?.stock));
+  }
+
   guardar(): void {
     if (!this.productoSeleccionado) {
       Swal.fire({ icon: 'warning', title: 'Selecciona un producto', timer: 1800, showConfirmButton: false });
@@ -749,8 +756,16 @@ export class AgregarComponent implements OnInit, OnDestroy {
       Swal.fire({
         icon: 'warning',
         title: 'No hay nada que guardar',
-        text: 'Llená al menos la talla, el color u otro dato, o ponéle stock.'
+        text: 'Llena al menos la talla, el color u otro dato, o ponle stock.'
       });
+      return;
+    }
+
+    // Un artículo con stock negativo se guardaba y se comía el stock libre del producto:
+    // «Repartido: -1 · Libre: 4» con un total de 3 (prueba 2.3.3 de QA, 2026-12-15).
+    if (this.hayStockNegativo(incluirBase)) {
+      Swal.fire({ icon: 'warning', title: 'Revisa el stock',
+        text: 'El stock de un artículo no puede ser negativo. Escribe 0 o un número mayor.' });
       return;
     }
 

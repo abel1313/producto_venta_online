@@ -82,6 +82,8 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     stock:        'Stock',
     descripcion:  'Descripción',
     codigoBarras: 'Código de barras',
+    actualizarStock: 'Actualizar stock',
+    eliminarStock:  'Eliminar stock',
   };
 
   // El botón de guardar se deshabilita con formProductos.invalid y antes no decía por qué:

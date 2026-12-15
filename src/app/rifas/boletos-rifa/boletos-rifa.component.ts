@@ -976,9 +976,16 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   // Cada bloqueo dice exactamente QUÉ falta y ofrece el arreglo, en vez de solo no
   // hacer nada o -- peor -- dejar pasar y fallar más adelante.
 
-  /** Suma de boletos de todos los participantes de la rifa. 0 = no se puede sortear. */
+  /**
+   * Suma de boletos de todos los participantes de la rifa. 0 = no se puede sortear.
+   *
+   * Se cuenta desde los boletos cargados (los grupos), igual que `boletosDe` y que el sorteo.
+   * Antes sumaba `concursante.boletos`, un contador viejo que la carga agrupada de boletos
+   * no actualiza: una rifa con 83 boletos cargados decía "Nadie tiene boletos" y no dejaba
+   * entrar a la ruleta (hotfix 2026-12-14, rifa #7).
+   */
   get totalDeBoletos(): number {
-    return this.concursantes.reduce((suma, c) => suma + (c.boletos ?? 0), 0);
+    return this.totalBoletosRifa;
   }
 
   irAPaso(paso: PasoPlataformas): void {
@@ -1029,7 +1036,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
       }
       // Tener participantes no basta: el sorteo reparte BOLETOS, así que con todos en cero no
       // hay de dónde sacar ganador y la ruleta se quedaba girando en vacío.
-      if (!this.totalDeBoletos) {
+      // Mientras los boletos se están cargando el total vale 0: no se bloquea por eso.
+      if (!this.cargandoGrupos && !this.totalDeBoletos) {
         Swal.fire({
           icon: 'warning',
           title: 'Nadie tiene boletos',

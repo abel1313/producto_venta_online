@@ -8,6 +8,10 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-14 — Ruleta de plataformas: «Nadie tiene boletos» con boletos cargados (hotfix)
+**Dónde:** `rifas/boletos-rifa/boletos-rifa.component.ts` (`totalDeBoletos`, `irAPaso('ruleta')`)
+**Debe comprobar:** una rifa de plataformas con participantes y boletos cargados por la carga agrupada entra a «3 Ruleta» sin el aviso «Nadie tiene boletos» (antes sumaba `concursante.boletos`, que esa carga no actualiza, y daba 0 con 83 boletos); con participantes pero sin ningún boleto cargado el aviso sigue saliendo; si los boletos todavía se están cargando no se bloquea; el total del aviso coincide con «Resumen de todos los boletos».
+
 ### 2026-11-12 — Fletes: «Ver productos» de la card se desbordaba y «Piezas» no se entendía
 **Dónde:** `fletes/fletes.component.*` (`.fl-tabla-wrap--card`, `renglonesVisibles`, `filtroDetalle`, encabezado «Piezas del viaje» y su ayuda)
 **Debe comprobar:** en la card de un viaje con 150+ productos, «Ver productos» abre una tabla que NO se sale de la card, tiene su propio scroll (unos 20rem) con encabezado fijo y un buscador (con más de 8 productos) que filtra por nombre o código; al abrir otra card el buscador se limpia; a 400 px no hay scroll horizontal de la página. En Editar viaje la columna se llama «Piezas del viaje» y una nota explica que NO cambian el stock del producto. Comprobado en navegador con 186 productos; falta el uso real en QA.

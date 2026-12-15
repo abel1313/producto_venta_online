@@ -8,6 +8,10 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-14 — Ruleta de plataformas: «Nadie tiene boletos» con boletos cargados (hotfix)
+**Dónde:** `rifas/boletos-rifa/boletos-rifa.component.ts` (`totalDeBoletos`, `irAPaso('ruleta')`)
+**Debe comprobar:** una rifa de plataformas con participantes y boletos cargados por la carga agrupada entra a «3 Ruleta» sin el aviso «Nadie tiene boletos» (antes sumaba `concursante.boletos`, que esa carga no actualiza, y daba 0 con 83 boletos); con participantes pero sin ningún boleto cargado el aviso sigue saliendo; si los boletos todavía se están cargando no se bloquea; el total del aviso coincide con «Resumen de todos los boletos».
+
 ### 2026-12-03 — Filtros por defecto: guardar limpia la memoria de Tienda/Productos
 **Dónde:** `admin/filtros-defecto` (`guardar`, rama `next`)
 **Debe comprobar:** abrir Tienda → Buscar y Productos → Buscar (sin categoría), ir a Filtros por defecto, marcar categoría en las dos y Guardar, volver a las dos SIN recargar → las dos abren con esa categoría. Quitarla y guardar → abren sin categoría.

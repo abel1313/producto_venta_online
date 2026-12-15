@@ -8,6 +8,17 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-15 — Grupos de precio por cantidad: botones según permiso, nombre sin código, mínimo entero y ventana de Eliminar como texto (QA 2.6)
+**Dónde:** `precio-cantidad/grupos-precio` (`GruposPrecioComponent.puedeEditar`, `problemaDelNombre`, `problemaDelMinimo`, `puedeGuardar`, `eliminar`).
+**Debe comprobar:**
+- Admin → ve «Nuevo grupo» y en cada tarjeta Editar, Apagar y Eliminar.
+- Perfil con la pantalla `productos/grupos-precio` pero sin ✏️ Editar → ve la lista sin esos botones; «Todavía no hay grupos.» sin la frase de crear.
+- Perfil con Ver y ✏️ Editar (o la excepción de Editar de la persona) → ve los botones.
+- Nombre `<b>Navidad</b>` o `javascript:x` → «El nombre no puede llevar código…» y «Guardar grupo» apagado; `D'ANGELO` o `Bolsas < 100` → sin aviso.
+- Mínimo 2.5, 1, vacío o -3 → «El mínimo de piezas debe ser un número entero de 2 o más.» y Guardar apagado; 2 y 10 → sin aviso.
+- Grupo guardado antes con nombre `<b>X</b>` → «Eliminar» muestra `¿Eliminar «<b>X</b>»?` con las etiquetas como texto, no en negrita.
+- La promoción mayor que el precio normal sigue apagando Guardar (PR #15).
+
 ### 2026-12-15 — Agregar artículos: el stock se llena solo con 1 artículo y se respeta lo escrito a mano
 **Dónde:** `shared/alta-articulos` (`AltaArticulosComponent.llenarStockPorDefecto`, `stockSugeridoPara`, `stockEscritoAMano`, `aplicarMismoStock`; campo `stockAutomatico` de cada formulario).
 **Debe comprobar:**

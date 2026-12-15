@@ -8,6 +8,24 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-15 — Rifa caducada: «Activar rifa real» solo si no se ha sorteado en real (hotfix)
+
+Pedido del dueño: "si ya caducó la rifa, solo se pueda activar si no se ha realizado real; si ya se realizó no se va a poder, pero que avise y que quede claro". Va con el hotfix del back `hotfix/rifa-real-ya-sorteada` (400 al regresar a prueba una rifa con giros).
+
+Dónde: `BoletosRifaComponent.toggleModoPrueba`, `aplicarModoPrueba` (error 400), `avisarRifaYaSorteadaEnReal`, `seleccionarRifa` (limpia el estado del sorteo); texto del recuadro 🧪/🔴 en `boletos-rifa.component.html`.
+
+Debe comprobar:
+- [ ] Rifa REAL con giros → «Volver a prueba» muestra «Esta rifa ya se sorteó en real» y NO llama al back; el texto del recuadro dice «Ya se sorteó en real: no puede regresar a prueba ni volver a activarse».
+- [ ] Si el front no sabe que ya se giró (el estado no ha llegado) y el back responde 400 → mismo aviso «Esta rifa ya se sorteó en real» con el mensaje del back (no «No se pudo cambiar el modo»).
+- [ ] Rifa REAL sin giros → «Volver a prueba» funciona como antes.
+- [ ] Rifa de PRUEBA caducada → el recuadro dice «Ya caducó y no se ha sorteado en real…»; «Activar rifa real» pide confirmar con la fecha de fin de boletos y los 4 puntos (se reabre, se borran los giros de práctica, sortear hoy, ya no regresa); «Cancelar» no cambia nada; «Sí, activar rifa real» la deja real y activa.
+- [ ] Rifa de PRUEBA que no ha caducado → sigue el aviso de siempre «Aún no es la fecha de la rifa».
+- [ ] Cambiar de una rifa girada a otra sin giros: mientras carga, la segunda no se toma por girada.
+
+### 2026-12-14 — Ruleta de plataformas: «Nadie tiene boletos» con boletos cargados (hotfix)
+**Dónde:** `rifas/boletos-rifa/boletos-rifa.component.ts` (`totalDeBoletos`, `irAPaso('ruleta')`)
+**Debe comprobar:** una rifa de plataformas con participantes y boletos cargados por la carga agrupada entra a «3 Ruleta» sin el aviso «Nadie tiene boletos» (antes sumaba `concursante.boletos`, que esa carga no actualiza, y daba 0 con 83 boletos); con participantes pero sin ningún boleto cargado el aviso sigue saliendo; si los boletos todavía se están cargando no se bloquea; el total del aviso coincide con «Resumen de todos los boletos».
+
 ### 2026-11-12 — Fletes: «Ver productos» de la card se desbordaba y «Piezas» no se entendía
 **Dónde:** `fletes/fletes.component.*` (`.fl-tabla-wrap--card`, `renglonesVisibles`, `filtroDetalle`, encabezado «Piezas del viaje» y su ayuda)
 **Debe comprobar:** en la card de un viaje con 150+ productos, «Ver productos» abre una tabla que NO se sale de la card, tiene su propio scroll (unos 20rem) con encabezado fijo y un buscador (con más de 8 productos) que filtra por nombre o código; al abrir otra card el buscador se limpia; a 400 px no hay scroll horizontal de la página. En Editar viaje la columna se llama «Piezas del viaje» y una nota explica que NO cambian el stock del producto. Comprobado en navegador con 186 productos; falta el uso real en QA.

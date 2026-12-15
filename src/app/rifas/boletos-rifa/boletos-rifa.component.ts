@@ -487,7 +487,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
    * Hotfix 2026-12-15, pedido del dueño: "si ya caducó la rifa, solo se pueda activar si no se
    * ha realizado real; si ya se realizó no se va a poder, pero que avise y que quede claro".
    * - Real que ya se giró → no regresa a prueba (desde prueba, activarla en real borra los giros
-   *   y la reabre, así que el sorteo real se perdería). El back también lo rechaza.
+   *   y la reabre, así que el sorteo real se perdería). El back también lo rechaza, y lo mismo
+   *   «Reiniciar» (pedido del dueño: "sí, bloquéalo").
    * - Prueba de una rifa que ya caducó → se avisa qué pasa al activarla antes de hacerlo.
    */
   toggleModoPrueba(): void {
@@ -495,7 +496,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     if (!rifa?.id || this.cambiandoModoPrueba) return;
     const pasarAReal = !!rifa.esPrueba;
 
-    if (!pasarAReal && this.rifaYaEmpezo) {
+    if (!pasarAReal && this.esRealYaSorteada) {
       this.avisarRifaYaSorteadaEnReal();
       return;
     }
@@ -552,13 +553,24 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Rifa real que ya se giró: su sorteo no se puede borrar (ni reiniciar ni regresar a prueba). */
+  get esRealYaSorteada(): boolean {
+    return !!this.rifaSeleccionada && !this.rifaSeleccionada.esPrueba && this.rifaYaEmpezo;
+  }
+
+  /** Un 400 al reiniciar una rifa real = el back encontró giros reales: mismo aviso claro. */
+  private errorAlReiniciar(titulo: string, err: any): void {
+    if (err?.status === 400 && !this.rifaSeleccionada?.esPrueba) { this.avisarRifaYaSorteadaEnReal(err); return; }
+    this.error(titulo, err);
+  }
+
   private avisarRifaYaSorteadaEnReal(err?: any): void {
     const id = this.rifaSeleccionada?.id;
     Swal.fire({
       icon: 'error',
       title: 'Esta rifa ya se sorteó en real',
       text: (err?.error?.mensaje ?? err?.error?.message)
-        ?? `La rifa #${id ?? ''} ya tiene giros reales. No se puede regresar a prueba ni volver a activar, porque se borrarían los resultados reales.`
+        ?? `La rifa #${id ?? ''} ya tiene giros reales. No se puede reiniciar, regresar a prueba ni volver a activar, porque se borrarían los resultados reales.`
     });
   }
 
@@ -651,6 +663,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   /** Corre `accion`, pero si la rifa ya se giró primero avisa y la reinicia. */
   private sobreRifaEmpezada(accion: () => void): void {
     if (!this.rifaYaEmpezo) { accion(); return; }
+    if (this.esRealYaSorteada) { this.avisarRifaYaSorteadaEnReal(); return; }
     Swal.fire({
       icon: 'warning',
       title: 'Esta rifa ya se empezó a girar',
@@ -667,7 +680,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
           this.cargarEstadoRuleta();
           accion();
         },
-        error: err => this.error('No se pudo reiniciar la rifa', err)
+        error: err => this.errorAlReiniciar('No se pudo reiniciar la rifa', err)
       });
     });
   }
@@ -1283,6 +1296,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
 
   reiniciar(): void {
     if (!this.rifaSeleccionada?.id) return;
+    if (this.esRealYaSorteada) { this.avisarRifaYaSorteadaEnReal(); return; }
     Swal.fire({
       icon: 'question',
       title: '¿Reiniciar la rifa?',
@@ -1297,7 +1311,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
           this.paso = 'ruleta';
           this.cargarEstadoRuleta();
         },
-        error: err => this.error('No se pudo reiniciar', err)
+        error: err => this.errorAlReiniciar('No se pudo reiniciar', err)
       });
     });
   }

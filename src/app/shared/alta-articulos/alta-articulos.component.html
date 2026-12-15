@@ -111,7 +111,7 @@
                 </label>
                 <label class="aa-campo">
                   <span class="aa-etiqueta">Stock <span class="aa-obligatorio">*</span></span>
-                  <input class="pk-input" type="number" min="1" step="1" [(ngModel)]="f.stock" placeholder="Mínimo 1"
+                  <input class="pk-input" type="number" min="1" step="1" [(ngModel)]="f.stock" (ngModelChange)="stockEscritoAMano(f)" placeholder="Mínimo 1"
                          [class.pk-input--error]="stockInvalido(f)">
                   <small class="pk-error" *ngIf="stockInvalido(f)">Mínimo 1 pieza, sin decimales.</small>
                 </label>

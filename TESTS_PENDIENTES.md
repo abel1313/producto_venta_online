@@ -8,6 +8,18 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-15 — Agregar artículos: el stock se llena solo con 1 artículo y se respeta lo escrito a mano
+**Dónde:** `shared/alta-articulos` (`AltaArticulosComponent.llenarStockPorDefecto`, `stockSugeridoPara`, `stockEscritoAMano`, `aplicarMismoStock`; campo `stockAutomatico` de cada formulario).
+**Debe comprobar:**
+- Producto con 1 libre, 1 artículo → el stock viene en 1, sin «Falta: stock», y se puede guardar sin pulsar «Aplicar».
+- Producto con 10 libres, 1 artículo → el stock viene en 10; «Te quedan 0».
+- 10 libres, 1 artículo, la persona escribe 4 → se queda en 4 (no vuelve a 10); «Te quedan 6».
+- 10 libres, cambiar la cantidad de 1 a 2 → los dos stocks quedan vacíos (el 10 que puso la pantalla se quita); si el primero se escribió a mano, ese se conserva.
+- 3 libres, 3 artículos → cada uno viene con 1.
+- 10 libres, 3 artículos → los tres vacíos.
+- «Mismo stock para todos» = 2 y «Aplicar» → todos en 2; luego cambiar la cantidad no los pisa.
+- Volver a 1 artículo después de escribir a mano → se conserva lo escrito.
+
 ### 2026-12-15 — Agregar producto: solo espacios, mensajes por campo y aviso de error que no se cierra solo (fallas 2.1.2, 2.1.3 y 2.1.4 de QA)
 **Dónde:** `productos/producto/add` (`AddComponent.sinSoloEspacios`, `mensajeDeError`, `buildForm`, error de `ejecutarGuardar`).
 **Debe comprobar:**

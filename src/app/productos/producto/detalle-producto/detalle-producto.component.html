@@ -10,13 +10,29 @@
     <div class="dp-header__info">
       <h2 class="dp-header__name">{{ producto.nombre }}</h2>
       <p *ngIf="producto.descripcion" class="dp-header__desc">{{ producto.descripcion }}</p>
-      <div class="dp-badge-row" *ngIf="producto.codigoBarras">
-        <span class="dp-badge dp-badge--codigo">🔖 {{ producto.codigoBarras | uppercase }}</span>
+      <div class="dp-badge-row">
+        <span *ngIf="producto.codigoBarras" class="dp-badge dp-badge--codigo">🔖 {{ producto.codigoBarras | uppercase }}</span>
+        <span *ngIf="producto.habilitado === false" class="dp-badge dp-badge--deshabilitado">🔒 Deshabilitado</span>
       </div>
+      <!-- QA 2026-12-15: el Detalle no mostraba la marca ni el contenido. -->
+      <dl class="dp-datos">
+        <div class="dp-datos__fila">
+          <dt>Marca</dt>
+          <dd>{{ producto.marca || 'Sin marca' }}</dd>
+        </div>
+        <div class="dp-datos__fila" *ngIf="producto.contenido">
+          <dt>Contenido</dt>
+          <dd>{{ producto.contenido }}</dd>
+        </div>
+        <div class="dp-datos__fila" *ngIf="producto.palabraClave?.nombre">
+          <dt>Categoría</dt>
+          <dd>{{ producto.palabraClave.nombre }}</dd>
+        </div>
+      </dl>
     </div>
 
     <div class="dp-header__price-block">
-      <span class="dp-price">{{ producto.precioVenta | currency:'$' }}</span>
+      <span class="dp-price">{{ producto.precioVenta != null ? (producto.precioVenta | currency:'$') : 'Sin precio' }}</span>
       <span class="dp-stock"
             [ngClass]="{
               'dp-stock--ok':  producto.stock > 3,
@@ -58,8 +74,8 @@
                 <span class="dp-slide__del-overlay-icon">🗑️</span>
               </div>
 
-              <!-- Botón X solo admin -->
-              <button *ngIf="isAdminUser"
+              <!-- Botón X: acción «Quitar fotos en el Detalle» (QA 2026-12-15; antes solo ROLE_ADMIN) -->
+              <button *ngIf="puedeQuitarImagenes"
                 type="button"
                 class="dp-slide__del-btn"
                 [class.dp-slide__del-btn--on]="estaMarcada(img)"
@@ -86,8 +102,8 @@
 
   </div>
 
-  <!-- ── Barra de eliminación (solo admin) ─────────────────────── -->
-  <div *ngIf="isAdminUser && totalMarcadas > 0" class="dp-delete-bar">
+  <!-- ── Barra de eliminación (acción quitar-imagenes) ─────────── -->
+  <div *ngIf="puedeQuitarImagenes && totalMarcadas > 0" class="dp-delete-bar">
     <span class="dp-delete-bar__count">
       🗑️ <strong>{{ totalMarcadas }}</strong> imagen(es) marcada(s) para eliminar
     </span>
@@ -98,7 +114,7 @@
 
   <!-- ── Acciones (el carrito es solo de artículos; aquí ya no hay agregar/quitar) ── -->
   <div class="dp-actions">
-    <button *ngIf="isAdminUser && existeImagenes" class="dp-btn dp-btn--remove" (click)="compartirImagnesVariante(productoDtoImagen)"> Compartir imagenes </button>
+    <button *ngIf="puedeCompartirConArticulos && existeImagenes" class="dp-btn dp-btn--remove" (click)="compartirImagnesVariante(productoDtoImagen)"> Compartir imágenes con sus artículos </button>
   </div>
 
 </div>

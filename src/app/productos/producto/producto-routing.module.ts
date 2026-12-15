@@ -22,7 +22,7 @@ const routes: Routes = [
   { path: 'agregar',              component: AddComponent,              canActivate: [AuthGuard, PantallaGuard], data: { pantalla: 'productos/agregar', pantallaExacta: true } },
   { path: 'update',               component: UpdateComponent,           canActivate: [AuthGuard, PantallaGuard], data: { pantalla: 'productos/buscar', pantallaExacta: true } },
   { path: 'buscar',               component: BuscaComponent,            canActivate: [AuthGuard, PantallaGuard], data: { pantalla: 'productos/buscar', pantallaExacta: true } },
-  { path: 'detalle-producto/:id', component: DetalleProductoComponent,  canActivate: [AuthGuard, PantallaGuard], data: { pantalla: 'productos/buscar', pantallaExacta: true } },
+  { path: 'detalle-producto/:id', component: DetalleProductoComponent,  canActivate: [AuthGuard, PantallaGuard], data: { pantalla: 'productos/buscar', pantallaExacta: true, accion: 'ver-detalle' } },
   { path: '', redirectTo: 'agregar', pathMatch: 'full' }
 ];
 

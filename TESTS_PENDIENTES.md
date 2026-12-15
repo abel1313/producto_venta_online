@@ -1279,3 +1279,13 @@ Debe comprobar:
 - Cambiar la promoción a 100 → el texto se pone rojo con «la promoción no puede ser mayor» y «Guardar grupo» queda apagado.
 - Promoción igual (95) o menor (80) → «Guardar grupo» se habilita.
 - Editar un grupo ya guardado → cada producto trae su «Normal $…» desde el back; si el back no lo manda, no sale el texto y no bloquea.
+## 2026-12-15 · Categorías: no aceptar solo espacios (prueba 2.5 de QA)
+
+**Qué se hizo y dónde:** `GestionPalabrasClaveComponent`, el campo `nombre` lleva el validador compartido `sinSoloEspacios` (`validador/validador.ts`). Antes «   » pasaba `required`, se mandaba recortado y el back guardaba una categoría en blanco.
+
+**Debe comprobar:**
+- Escribir «   » y dar Agregar → no llama al servicio y muestra «El nombre es obligatorio».
+- Vacío y Agregar → el mismo mensaje.
+- «  qa categoria  » → manda `{ nombre: 'qa categoria' }` (recortado).
+- Editar una categoría y borrarle el nombre dejando espacios → no llama a `update`.
+- Si el back responde 400 o 409, el Swal muestra `err.error.mensaje`.

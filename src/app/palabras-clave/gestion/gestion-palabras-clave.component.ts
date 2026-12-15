@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 import { AuthService } from 'src/app/auth/auth.service';
 import { IPalabraClave } from '../models/palabra-clave.model';
 import { PalabraClaveService } from '../service/palabra-clave.service';
+import { sinSoloEspacios } from 'src/app/validador/validador';
 
 // Componente CRUD para el catálogo de palabras clave — solo accesible para admin
 @Component({
@@ -49,7 +50,7 @@ export class GestionPalabrasClave implements OnInit {
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      nombre: ['', [Validators.required, Validators.maxLength(80)]]
+      nombre: ['', [Validators.required, Validators.maxLength(80), sinSoloEspacios]]
     });
     this.cargar();
   }

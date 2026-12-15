@@ -3,13 +3,21 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import Swal from 'sweetalert2';
+import { AuthService } from '../auth/auth.service';
 import { ProductoService } from '../productos/service/producto.service';
 import { IGrupoPrecioCantidad, IGrupoProducto, PrecioCantidadService } from './precio-cantidad.service';
 
 interface IProductoCatalogo { id: number; nombre: string; precioVenta: number; stock: number; categoria: string | null; }
 
+/** Lo mismo que rechaza el back (`GrupoPrecioCantidad.exigirNombreValido`): algo que parece etiqueta HTML o un `javascript:`. */
+const ETIQUETA_O_SCRIPT = /<\s*[a-zA-Z!/?]|javascript\s*:/i;
+/** Saltos de línea, tabuladores y demás caracteres de control. */
+const CARACTER_DE_CONTROL = /[\u0000-\u001F\u007F]/;
+/** La pantalla en el menú: verla la da Gestión de roles; crear, editar, apagar y eliminar piden además ✏️ Editar. */
+const RUTA_DE_LA_PANTALLA = 'productos/grupos-precio';
+
 /**
- * Grupos de precio por cantidad (solo administrador): "si llevas N piezas de este grupo, cada una sale a su precio de promoción".
+ * Grupos de precio por cantidad (cuelga de la pantalla `productos/grupos-precio`; escribir pide ✏️ Editar): "si llevas N piezas de este grupo, cada una sale a su precio de promoción".
  * Reglas G1 a G8 de `PLAN_CAMPANAS_Y_PRECIOS.md` (back). Un producto está en UN solo grupo (el back lo rechaza y dice en cuál).
  * Todo el color sale de los tokens del diseño (Personalización), de día y de noche.
  */
@@ -40,7 +48,16 @@ export class GruposPrecioComponent implements OnInit, OnDestroy {
   private readonly buscador$ = new Subject<string>();
   private sub?: Subscription;
 
-  constructor(private readonly svc: PrecioCantidadService, private readonly productos: ProductoService) {}
+  constructor(
+    private readonly svc: PrecioCantidadService,
+    private readonly productos: ProductoService,
+    private readonly authService: AuthService
+  ) {}
+
+  /** ¿Puede crear, editar, apagar o eliminar? El back pide lo mismo (QA 2026-12-15); quien solo ve la pantalla, solo ve la lista. */
+  get puedeEditar(): boolean {
+    return this.authService.isAdminService || this.authService.tieneEscritura(RUTA_DE_LA_PANTALLA);
+  }
 
   ngOnInit(): void {
     this.cargar();
@@ -82,8 +99,9 @@ export class GruposPrecioComponent implements OnInit, OnDestroy {
   }
 
   async eliminar(g: IGrupoPrecioCantidad): Promise<void> {
+    // titleText y no title: `title` pinta HTML, y el nombre lo escribe una persona (QA 2026-12-15: un nombre con <b> se pintaba en negrita).
     const r = await Swal.fire({
-      icon: 'warning', title: `¿Eliminar «${g.nombre}»?`,
+      icon: 'warning', titleText: `¿Eliminar «${g.nombre}»?`,
       text: 'Sus productos vuelven a cobrarse a su precio normal. No se puede deshacer.',
       showCancelButton: true, confirmButtonText: 'Sí, eliminar', cancelButtonText: 'No'
     });
@@ -110,9 +128,28 @@ export class GruposPrecioComponent implements OnInit, OnDestroy {
 
   get puedeGuardar(): boolean {
     const g = this.edicion;
-    return !!g && g.nombre.trim().length > 0 && g.minimoPiezas >= 2 && g.productos.length > 0
+    return !!g && g.nombre.trim().length > 0 && !this.problemaDelNombre(g.nombre) && !this.problemaDelMinimo(g.minimoPiezas)
+      && g.productos.length > 0
       && g.productos.every(p => p.precioPromocion > 0 && !this.promocionMayorQueNormal(p))
       && !(g.fechaInicio && g.fechaFin && g.fechaInicio > g.fechaFin);
+  }
+
+  /** Por qué no se puede guardar ese nombre, o null si está bien. Mismas reglas que el back. */
+  problemaDelNombre(nombre: string): string | null {
+    const nombreRecortado = (nombre ?? '').trim();
+    if (nombreRecortado.length > 100) return 'El nombre no puede pasar de 100 caracteres.';
+    if (CARACTER_DE_CONTROL.test(nombreRecortado)) return 'El nombre tiene caracteres no permitidos.';
+    if (ETIQUETA_O_SCRIPT.test(nombreRecortado)) return 'El nombre no puede llevar código. Escribe solo el nombre.';
+    return null;
+  }
+
+  /** Las piezas se cuentan enteras: 2.5 se guardaba como 2 sin avisar (QA 2026-12-15). */
+  problemaDelMinimo(minimoPiezas: number | null): string | null {
+    const minimo = Number(minimoPiezas);
+    if (minimoPiezas === null || `${minimoPiezas}`.trim() === '' || !Number.isInteger(minimo) || minimo < 2) {
+      return 'El mínimo de piezas debe ser un número entero de 2 o más.';
+    }
+    return null;
   }
 
   /** Una promoción más cara que el precio normal no es promoción: el back la rechaza y aquí no se deja guardar. */
@@ -125,7 +162,7 @@ export class GruposPrecioComponent implements OnInit, OnDestroy {
     if (!g || !this.puedeGuardar) return;
     this.guardando = true;
     const cuerpo: IGrupoPrecioCantidad = {
-      ...g, nombre: g.nombre.trim(),
+      ...g, nombre: g.nombre.trim(), minimoPiezas: Number(g.minimoPiezas),
       fechaInicio: g.fechaInicio || null, fechaFin: g.fechaFin || null,
       productos: g.productos.map(p => ({ productoId: p.productoId, nombre: null, precioPromocion: +p.precioPromocion }))
     };

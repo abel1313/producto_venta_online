@@ -163,6 +163,12 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     return this.authService.tieneAccion('productos/buscar', 'crear-variantes');
   }
 
+  /** QA 2026-12-15: el botón «Detalle» y la foto de la tarjeta ya tienen permiso propio
+   *  (migration_accion_productos_detalle.sql se lo da a todo perfil que ya veía la pantalla). */
+  get puedeVerDetalle(): boolean {
+    return this.authService.tieneAccion('productos/buscar', 'ver-detalle');
+  }
+
   get puedeCompartirImagen(): boolean {
     return this.authService.tieneAccion('productos/buscar', 'compartir-imagen');
   }

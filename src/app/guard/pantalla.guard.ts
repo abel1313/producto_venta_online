@@ -54,7 +54,14 @@ export class PantallaGuard implements CanActivate {
     // ("productos/agregar") escribiendo la dirección. Las rutas hijas que son una pantalla del menú
     // ponen `data: { pantallaExacta: true }` y entonces se pide esa pantalla exacta, no el prefijo.
     const exacta = route.data?.['pantallaExacta'] === true;
-    const tieneAcceso = pantallas.some(p => p === segmento || (!exacta && p.startsWith(segmento + '/')));
+    const tienePantalla = pantallas.some(p => p === segmento || (!exacta && p.startsWith(segmento + '/')));
+    // QA 2026-12-15: una ruta que es un botón dentro de una pantalla (ej. el Detalle de producto)
+    // pone `data: { accion: 'ver-detalle' }` y además de la pantalla se pide esa acción, para que
+    // escribir la dirección a mano no salte el permiso que esconde el botón.
+    const accionDeLaRuta: string | undefined = route.data?.['accion'];
+    const accionesDelToken: string[] = payload.pantallasAcciones || [];
+    const tieneLaAccion = !accionDeLaRuta || accionesDelToken.includes(`${segmento}:${accionDeLaRuta}`);
+    const tieneAcceso = tienePantalla && tieneLaAccion;
 
     if (tieneAcceso) return true;
     // QA 2026-12-13 (M4-5): antes lo regresaba a la Tienda sin decir por qué.

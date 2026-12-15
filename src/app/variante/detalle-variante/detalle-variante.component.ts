@@ -413,7 +413,9 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
           contenido:     v.contenidoNeto ?? p?.contenido ?? '',
           piezas:        p?.piezas ?? 0,
           precioCosto:   p?.precioCosto ?? 0,
-          precioVenta:   p?.precioVenta ?? v.precio ?? 0,
+          // Primero el precio del artículo: hasta el 2026-12-15 findById mandaba el precio como
+          // "getPrecioVenta" y p?.precioVenta siempre venía vacío, así que se usaba v.precio.
+          precioVenta:   v.precio ?? p?.precioVenta ?? 0,
           precioRebaja:  p?.precioRebaja ?? 0,
           palabraClaveId: pk?.id ?? null,
           codigoBarras:  '',

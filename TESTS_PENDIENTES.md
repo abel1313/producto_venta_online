@@ -1289,3 +1289,35 @@ Debe comprobar:
 - «  qa categoria  » → manda `{ nombre: 'qa categoria' }` (recortado).
 - Editar una categoría y borrarle el nombre dejando espacios → no llama a `update`.
 - Si el back responde 400 o 409, el Swal muestra `err.error.mensaje`.
+
+## 2026-12-15 · Buscadores: seleccionar todo el texto al dar clic (pedido del dueño en QA)
+
+**Qué se hizo y dónde:** `shared/seleccionar-al-enfocar.util.ts` (`seSeleccionaTodoAlEnfocar`, `esBuscador`) y el listener global `focusin` de `AppComponent`, que ya lo hacía con los campos de número. Un campo cuenta como buscador si es `type="search"`, tiene `data-seleccionar-al-enfocar`, se llama `name="buscar"` o su placeholder empieza con «Buscar» o «Filtrar».
+
+**Debe comprobar:**
+- Buscador de Productos con «bolsa» escrito: un clic → queda todo seleccionado; teclear «x» deja solo «x».
+- Un segundo clic dentro del campo ya enfocado → pone el cursor donde se dio clic (no vuelve a seleccionar todo).
+- Llegar con Tab → también selecciona todo.
+- Buscadores de grupo-pedido y boletos-rifa (`type="search"`), Fletes (`name="buscar"`) y Grupos de precio («Filtrar…») → seleccionan todo.
+- Un campo de texto normal (nombre, descripción, dirección) → **no** selecciona todo.
+- Campos de número → siguen seleccionando todo, como antes.
+- `esBuscador` con placeholder «  buscar cliente» → true; «Rebuscar» → false.
+
+## 2026-12-15 · Detalle de producto: precio, marca y permisos propios (pruebas 2.2 de QA)
+
+**Qué se hizo y dónde:**
+- `DetalleProductoComponent`: muestra marca, contenido, categoría y la etiqueta «🔒 Deshabilitado»; si el precio viene vacío dice «Sin precio». Los botones de fotos usan `puedeQuitarImagenes` (acción `quitar-imagenes`) y `puedeCompartirConArticulos` (acción `compartir-imagenes-articulos`) en vez de `ROLE_ADMIN`. Si el producto no existe (404) avisa y regresa a Productos.
+- `AllComponent`: botón «Detalle» y clic en la foto solo con `puedeVerDetalle` (acción `ver-detalle`).
+- `PantallaGuard`: si la ruta trae `data.accion`, además de la pantalla pide `pantallasAcciones` con `<pantalla>:<accion>`. La ruta `detalle-producto/:id` pide `ver-detalle`.
+- `DetalleVarianteComponent` (modal Independizar): el precio de venta toma primero el del artículo y luego el del producto.
+
+**Debe comprobar:**
+- Producto con precio 95 y marca NIKE → el Detalle muestra «$95.00» y «Marca: NIKE».
+- Producto sin marca → «Marca: Sin marca». Sin contenido → no sale la fila.
+- Producto deshabilitado → sale «🔒 Deshabilitado».
+- Cuenta sin `quitar-imagenes` → no hay ✕ sobre las fotos ni barra de eliminar; con ella (sin ser admin) sí.
+- Cuenta sin `compartir-imagenes-articulos` → no sale «Compartir imágenes con sus artículos».
+- Cuenta sin `ver-detalle` → la tarjeta no tiene botón «Detalle», la foto no abre nada y escribir `/productos/detalle-producto/5` la manda a la Tienda con «Esa pantalla no está disponible para tu cuenta.»
+- Id que no existe → aviso «Ese producto no existe.» y regresa a `/productos/buscar`.
+- `PantallaGuard` en una ruta sin `data.accion` → se comporta igual que antes.
+- Independizar un artículo de $120 cuyo producto vale $95 → el modal propone $120.

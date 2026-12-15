@@ -24,8 +24,16 @@ export class DetalleProductoComponent implements OnInit {
 
   productoDtoImagen: ImagenUpdateDto[] = [];
   producto: any;
-  // ── Eliminación por lotes (solo admin) ───────────────────────────
-  isAdminUser = false;
+  // ── Eliminación por lotes ─────────────────────────────────────────
+  // QA 2026-12-15: antes estos botones salían con roles.includes('ROLE_ADMIN') y no se podían
+  // dar a otro perfil. Ahora son acciones de productos/buscar que se dan en Gestión de roles
+  // (migration_accion_productos_detalle.sql del back).
+  get puedeQuitarImagenes(): boolean {
+    return this.authService.tieneAccion('productos/buscar', 'quitar-imagenes');
+  }
+  get puedeCompartirConArticulos(): boolean {
+    return this.authService.tieneAccion('productos/buscar', 'compartir-imagenes-articulos');
+  }
   imagenesParaEliminar = new Set<ImagenUpdateDto>();
   eliminando = false;
   get totalMarcadas(): number { return this.imagenesParaEliminar.size; }
@@ -45,10 +53,6 @@ export class DetalleProductoComponent implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    this.authService.userRoles$.subscribe(roles => {
-      this.isAdminUser = roles.includes('ROLE_ADMIN');
-    });
-
   this.idProducto = +this.route.snapshot.paramMap.get('id')!;
   this.service.getImagenesProducto(this.idProducto, 1, 8).subscribe({
     next: (data: ProductoImagenPaginadaDto) => {
@@ -69,8 +73,14 @@ export class DetalleProductoComponent implements OnInit {
     this.detalle = detalle;
   });
 
-  this.service.getDataGeneric(this.idProducto).subscribe(data=>{
-    this.producto = data;
+  this.service.getDataGeneric(this.idProducto).subscribe({
+    next: data => { this.producto = data; },
+    // QA 2026-12-15: con un id que no existe el back ahora responde 404 «Ese producto no existe.»
+    // (antes tronaba con 500 y la pantalla se quedaba en blanco sin decir nada).
+    error: err => {
+      Swal.fire({ icon: 'info', title: err?.error?.mensaje || err?.error?.message || 'Ese producto no existe.', timer: 2500, showConfirmButton: false, background: '#0F2A20', color: '#fff' });
+      this.router.navigate(['/productos/buscar']);
+    }
   });
 
 

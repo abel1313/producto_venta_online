@@ -199,7 +199,8 @@
         </span>
       </div>
 
-      <div class="pl-card__img-wrap" (click)="irDetalleProducto(item.idProducto)" title="Ver detalle">
+      <div class="pl-card__img-wrap" [class.pl-card__img-wrap--sin-detalle]="!puedeVerDetalle"
+           (click)="puedeVerDetalle && irDetalleProducto(item.idProducto)" [title]="puedeVerDetalle ? 'Ver detalle' : ''">
 
         <!-- Experimento 2026-08-27: antes pasaba por el pipe imagenSrc (baja el blob completo vía
              HttpClient + lo convierte a base64 en el navegador, una petición autenticada POR
@@ -255,7 +256,7 @@
       <!-- Footer botones -->
       <div class="pl-card__footer">
 
-        <button class="pl-btn-card pl-btn-card--detail" (click)="irDetalleProducto(item.idProducto)">
+        <button *ngIf="puedeVerDetalle" class="pl-btn-card pl-btn-card--detail" (click)="irDetalleProducto(item.idProducto)">
           <span>🔍</span>
           <span class="pl-btn-card__label">Detalle</span>
         </button>

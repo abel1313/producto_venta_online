@@ -1245,3 +1245,27 @@ está «🔁 Cambiar forma de cobro». Solo front.
 - Ir pagando pagado con varios pagos → el botón avisa que elijas cuál y baja a «Pagos registrados».
 - Pagado sin ningún pago registrado → no sale el botón y la nota lo dice.
 - Sin permiso `anular-abono` → no sale el botón.
+
+## 2026-12-15 — Agregar artículo: aviso de stock negativo y textos sin voseo
+**Dónde:** `variante/agregar/agregar.component` (`hayStockNegativo`, `guardar`).
+**Debe comprobar:**
+- Artículo con stock −1 → aviso «Revisa el stock» y no se llama al back.
+- Una talla de la sección de varias con −2 y las demás bien → mismo aviso, no se guarda ninguna.
+- Stock 0 → se manda normal.
+- Sin datos → aviso «Llena al menos la talla, el color u otro dato, o ponle stock.» (sin voseo); el texto bajo el formulario también.
+- Back responde 409 por artículo repetido → «Error al guardar» con el mensaje del back.
+
+## 2026-12-15 — Buscar productos (admin): la búsqueda por texto encuentra todo
+**Dónde:** `productos/producto/all/all.component` (`buscaConFiltroDeAdmin`).
+**Debe comprobar:**
+- Con la pantalla `productos/buscar`, sin filtros, escribir el nombre de un producto sin foto, sin stock o deshabilitado → sale (va por `admin/filtrar`).
+- El mismo caso con código de barras, con el escáner de la cámara y con el del celular → sale.
+- Hacer scroll en esa búsqueda → pide la página 2 a `admin/filtrar` con el mismo texto, sin repetidos.
+- Borrar el texto sin filtros → vuelve la lista normal.
+- Quien ve la lista sin la pantalla `productos/buscar` → sigue con el buscador público (solo con foto, stock y habilitados).
+
+## 2026-12-15 — Agregar/Actualizar producto: nombres legibles en «Falta llenar»
+**Dónde:** `productos/producto/add/add.component` (`ETIQUETAS`).
+**Debe comprobar:**
+- «Eliminar stock» mayor al stock → «Falta llenar: Eliminar stock» (antes «eliminarStock»).
+- «Actualizar stock» inválido → «Falta llenar: Actualizar stock».

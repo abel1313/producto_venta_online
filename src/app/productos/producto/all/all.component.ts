@@ -108,7 +108,7 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
         // Leyendo this.buscarProd a ciegas se terminaba buscando con el termino vacio y la lista
         // quedaba vacia (reportado en QA: "borro el input y no regresa nada").
         if (valor !== this.buscarProd) return;
-        if (this.hayFiltrosAdminActivos) {
+        if (this.buscaConFiltroDeAdmin) {
           this.aplicarFiltrosAdmin(1);
         } else {
           this.buscarProductoSinKey(this.paginaPrimera, valor);
@@ -615,6 +615,14 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
         || !!this.categoriaParaBackend;
   }
 
+  /** ¿La búsqueda va por el filtro de admin? Sí cuando hay filtros de admin, y también cuando quien
+   * ve la pantalla como admin solo escribe texto: el buscador público esconde los productos sin foto,
+   * sin stock o deshabilitados, y en esta pantalla el admin tiene que poder encontrarlos
+   * (prueba 2.3 de QA, 2026-12-15: «QA PRODUCTO DUPLICADO» sin foto no salía al buscarlo). */
+  get buscaConFiltroDeAdmin(): boolean {
+    return this.hayFiltrosAdminActivos || (this.esVistaAdmin && !!this.buscarProd?.trim());
+  }
+
   // Ambos marcados o ninguno de un par = no se filtra por esa dimension (se traen los dos casos).
   private get paramConStock(): boolean | undefined {
     return this.mostrarConStock === this.mostrarSinStock ? undefined : this.mostrarConStock;
@@ -834,7 +842,7 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
 
   conOSinBuscar(pagina: number): void {
-    if (this.hayFiltrosAdminActivos) { this.aplicarFiltrosAdmin(pagina); return; }
+    if (this.buscaConFiltroDeAdmin) { this.aplicarFiltrosAdmin(pagina); return; }
     if (this.buscarProd === '') {
       this.getData(pagina);
     } else {
@@ -908,7 +916,7 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     // hacer scroll para pedir mas, se perdian los filtros y aparecian productos que no deberian
     // (ej. sin imagen, con el filtro "solo con imagen" activo). Mismo patron que ya usa
     // conOSinBuscar() para decidir a que endpoint ir.
-    if (this.hayFiltrosAdminActivos) {
+    if (this.buscaConFiltroDeAdmin) {
       this.srvice.adminFiltrar({
         nombreOCodigo: this.buscarProd || undefined,
         conStock: this.paramConStock,
@@ -1040,7 +1048,7 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
           if (result) {
             const codigo = result.getText();
             this.buscarProd = codigo;
-            if (this.hayFiltrosAdminActivos) {
+            if (this.buscaConFiltroDeAdmin) {
               this.aplicarFiltrosAdmin(1);
             } else {
               this.buscarProductoSinKey(1, codigo);
@@ -1059,7 +1067,7 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
   /** El código llegó del celular (botón «📱»): se busca igual que si se hubiera escaneado con la cámara. */
   alRecibirCodigoDelCelular(codigo: string): void {
     this.buscarProd = codigo;
-    if (this.hayFiltrosAdminActivos) {
+    if (this.buscaConFiltroDeAdmin) {
       this.aplicarFiltrosAdmin(1);
     } else {
       this.buscarProductoSinKey(1, codigo);

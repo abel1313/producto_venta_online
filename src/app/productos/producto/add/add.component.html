@@ -25,14 +25,14 @@
             <label class="pf-label">Nombre <span class="pf-required">*</span></label>
             <input class="pf-input" [class.pf-input--error]="isInvalid('nombre')"
                    formControlName="nombre" placeholder="Nombre del producto">
-            <small class="pf-error" *ngIf="isInvalid('nombre')">Campo requerido (máx. 100 caracteres)</small>
+            <small class="pf-error" *ngIf="isInvalid('nombre')">{{ mensajeDeError('nombre') }}</small>
           </div>
 
           <div class="pf-field">
             <label class="pf-label">Marca <span class="pf-required">*</span></label>
             <input class="pf-input" [class.pf-input--error]="isInvalid('marca')"
                    appUppercase formControlName="marca" placeholder="NIKE, ADIDAS…">
-            <small class="pf-error" *ngIf="isInvalid('marca')">Campo requerido</small>
+            <small class="pf-error" *ngIf="isInvalid('marca')">{{ mensajeDeError('marca') }}</small>
           </div>
         </div>
 
@@ -124,7 +124,7 @@
             <label class="pf-label">Stock <span class="pf-required">*</span></label>
             <input class="pf-input" [class.pf-input--error]="isInvalid('stock')"
                    formControlName="stock" type="number" min="0" placeholder="0">
-            <small class="pf-error" *ngIf="isInvalid('stock')">Campo requerido</small>
+            <small class="pf-error" *ngIf="isInvalid('stock')">{{ mensajeDeError('stock') }}</small>
             <small class="pf-hint" *ngIf="esActualizar">
               Bloqueado en edición — usa "Actualizar stock" / "Eliminar stock" abajo para moverlo
             </small>
@@ -137,7 +137,7 @@
           <textarea class="pf-input pf-textarea" [class.pf-input--error]="isInvalid('descripcion')"
                     formControlName="descripcion" rows="2"
                     placeholder="Descripción breve del producto…"></textarea>
-          <small class="pf-error" *ngIf="isInvalid('descripcion')">Campo requerido</small>
+          <small class="pf-error" *ngIf="isInvalid('descripcion')">{{ mensajeDeError('descripcion') }}</small>
         </div>
 
         <!-- Nuevo — categoría del producto para mejorar búsquedas -->
@@ -232,7 +232,7 @@
               <app-escaner-celular *ngIf="authService.tieneAccion('productos/agregar', 'escanear-codigo')"
                                    (codigo)="alRecibirCodigoDelCelular($event)"></app-escaner-celular>
             </div>
-            <small class="pf-error" *ngIf="isInvalid('codigoBarras')">Campo requerido</small>
+            <small class="pf-error" *ngIf="isInvalid('codigoBarras')">{{ mensajeDeError('codigoBarras') }}</small>
           </div>
         </div>
 

@@ -1269,3 +1269,14 @@ está «🔁 Cambiar forma de cobro». Solo front.
 **Debe comprobar:**
 - «Eliminar stock» mayor al stock → «Falta llenar: Eliminar stock» (antes «eliminarStock»).
 - «Actualizar stock» inválido → «Falta llenar: Actualizar stock».
+
+## 2026-12-15 · Categorías: no aceptar solo espacios (prueba 2.5 de QA)
+
+**Qué se hizo y dónde:** `GestionPalabrasClaveComponent`, el campo `nombre` lleva el validador compartido `sinSoloEspacios` (`validador/validador.ts`). Antes «   » pasaba `required`, se mandaba recortado y el back guardaba una categoría en blanco.
+
+**Debe comprobar:**
+- Escribir «   » y dar Agregar → no llama al servicio y muestra «El nombre es obligatorio».
+- Vacío y Agregar → el mismo mensaje.
+- «  qa categoria  » → manda `{ nombre: 'qa categoria' }` (recortado).
+- Editar una categoría y borrarle el nombre dejando espacios → no llama a `update`.
+- Si el back responde 400 o 409, el Swal muestra `err.error.mensaje`.

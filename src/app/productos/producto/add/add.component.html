@@ -182,7 +182,9 @@
         <div class="pf-grid">
           <div class="pf-field">
             <label class="pf-label">Contenido neto <span class="pf-optional">(opcional)</span></label>
-            <input class="pf-input" formControlName="contenido" placeholder="500ml, 1kg…">
+            <input class="pf-input" [class.pf-input--error]="isInvalid('contenido')"
+                   formControlName="contenido" placeholder="500ml, 1kg…">
+            <small class="pf-error" *ngIf="isInvalid('contenido')">{{ mensajeDeError('contenido') }}</small>
           </div>
           <div class="pf-field" *ngIf="esActualizar && authService.isAdminService">
             <label class="pf-label">Actualizar stock</label>

@@ -4,6 +4,12 @@ on:
   push:
     branches: [ qa ]
 
+# Dos merges seguidos lanzan dos corridas que suben la misma etiqueta de Docker. Sin esto, la corrida vieja
+# terminó después que la nueva y QA se quedó con el código anterior (2026-12-16, PR 27 y 28). Así esperan en fila.
+concurrency:
+  group: deploy-front-qa
+  cancel-in-progress: false
+
 jobs:
   docker:
     runs-on: ubuntu-latest

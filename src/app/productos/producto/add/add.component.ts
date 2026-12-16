@@ -259,13 +259,13 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   /**
    * El flete que se usó en el cálculo es distinto al del viaje vigente del producto. Se le pregunta al dueño si lo actualiza también en el viaje; solo con su
-   * «sí» se cambia (nunca en silencio). Las ventas ya ligadas al viaje no cambian: guardan su propia copia del flete.
+   * «sí» se cambia (nunca en silencio). Desde 2026-12-16 lo ya vendido de ese viaje también cuenta con el flete nuevo (el total y la ganancia de esas ventas no cambian).
    */
   private async preguntarActualizarViaje(productoId: number, v: NonNullable<IResultadoCalculo['viaje']>): Promise<void> {
     const fmt = (n: number) => '$' + (+n || 0).toFixed(2);
     const r = await Swal.fire({
       icon: 'question', title: '¿Actualizar también el viaje?',
-      text: `En el cálculo pusiste ${fmt(v.fleteNuevo)} de flete por pieza y el viaje «${v.nombre}» tiene ${fmt(v.fleteActual)}. ¿Quieres cambiar el flete de este producto en ese viaje a ${fmt(v.fleteNuevo)}? Las ventas que ya se ligaron al viaje no cambian.`,
+      text: `En el cálculo pusiste ${fmt(v.fleteNuevo)} de flete por pieza y el viaje «${v.nombre}» tiene ${fmt(v.fleteActual)}. ¿Quieres cambiar el flete de este producto en ese viaje a ${fmt(v.fleteNuevo)}? Lo ya vendido de ese viaje también contará con el flete nuevo; el total y la ganancia de esas ventas no cambian.`,
       showCancelButton: true, confirmButtonText: 'Sí, actualizar el viaje', cancelButtonText: 'No, dejar el viaje como está'
     });
     if (!r.isConfirmed) return;

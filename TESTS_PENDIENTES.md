@@ -8,6 +8,15 @@ Formato de cada entrada:
 
 ```
 
+
+### 2026-12-16 Agregar/editar producto: aviso «¿Actualizar también el viaje?» con el texto nuevo
+Dónde vive: `AddComponent.preguntarActualizarViaje` (`src/app/productos/producto/add/add.component.ts`).
+
+Debe comprobar:
+- [ ] Producto en un viaje con flete $20 por pieza; en la calculadora se pone $30 y se guarda → el aviso dice que lo ya vendido de ese viaje también contará con el flete nuevo y que el total y la ganancia de esas ventas no cambian.
+- [ ] «Sí, actualizar el viaje» → en Fletes el producto queda en $30 y «Recuperado» del viaje sube también por lo ya vendido.
+- [ ] «No, dejar el viaje como está» → el viaje sigue en $20.
+
 ### 2026-12-16 — Liquidar / abonar desde Mis pedidos: «¿Ya se lo llevó?» sale después del aviso del cobro (hotfix)
 
 Pedido del dueño: al dar Liquidar salía primero el aviso del cobro y enseguida «¿Ya se lo llevó?» lo tapaba. Ahora sale uno y, ya que se cierra, el siguiente.

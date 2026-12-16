@@ -163,6 +163,15 @@ export class CampanasComponent implements OnInit, OnDestroy {
     return [...masCaros, ...sinDescuento, ...resto];
   }
 
+  /**
+   * El precio de un juguete agotado no se cambia (ya no hay qué vender), salvo que esté más caro que su precio de venta:
+   * ese precio no deja guardar la campaña, así que se tiene que poder bajar. Se usa la lista calculada al salir del campo
+   * para que la casilla no se bloquee a media escritura.
+   */
+  precioBloqueado(p: ICampanaProducto): boolean {
+    return (p.stock ?? 1) <= 0 && !this.idsMasCarosQueVenta.has(p.productoId);
+  }
+
   get cuantosMasCarosQueVenta(): number { return (this.edicion?.productos ?? []).filter(p => this.esMayorQueVenta(p)).length; }
 
   get cuantosSinDescuento(): number { return (this.edicion?.productos ?? []).filter(p => this.esIgualAVenta(p)).length; }

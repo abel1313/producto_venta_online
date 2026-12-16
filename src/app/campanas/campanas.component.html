@@ -101,7 +101,7 @@
               </label>
               <label class="cp-fila__precio">
                 <span>Precio de campaña $</span>
-                <input class="pk-input" type="number" step="0.01" min="0.01" inputmode="decimal" [name]="'precio' + p.productoId" [(ngModel)]="p.precio" (change)="refrescarOrden()" [disabled]="(p.stock ?? 1) <= 0"
+                <input class="pk-input" type="number" step="0.01" min="0.01" inputmode="decimal" [name]="'precio' + p.productoId" [(ngModel)]="p.precio" (change)="refrescarOrden()" [disabled]="precioBloqueado(p)"
                        [class.cp-invalido]="!precioValido(p) || esMayorQueVenta(p)" [attr.aria-invalid]="!precioValido(p) || esMayorQueVenta(p)">
                 <span class="pk-error" *ngIf="esMayorQueVenta(p)">No puede ser mayor que el precio de venta.</span>
               </label>

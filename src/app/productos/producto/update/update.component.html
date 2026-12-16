@@ -46,7 +46,7 @@
           <!-- Imagen -->
           <img *ngIf="item.src"
                [src]="item.src"
-               [alt]="item.dto.nombreImagen"
+               [alt]="nombreDelProductoEnFotos"
                class="ui-slide__img" />
 
           <!-- Badge principal -->
@@ -73,8 +73,9 @@
 
         </div>
 
-        <p class="ui-slide__name" [title]="item.dto.nombreImagen">
-          {{ item.dto.nombreImagen }}
+        <!-- Nombre del producto, no el del archivo como se subió (IMG_1605.JPG). Hotfix 2026-12-16. -->
+        <p class="ui-slide__name" [title]="nombreDelProductoEnFotos">
+          {{ nombreDelProductoEnFotos }}
         </p>
 
       </div>

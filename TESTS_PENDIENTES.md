@@ -8,6 +8,19 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-16 — Debajo de las fotos va el nombre del producto o artículo, no el del archivo (hotfix)
+
+Pedido del dueño: "el nombre de la foto no es el que debe aparecer … debe aparecer … el nombre del producto o del artículo". Antes se veía el nombre del archivo como se subió (ej. `IMG_1605.JPG`).
+
+Dónde: `UpdateComponent.nombreDelProductoEnFotos` (productos/producto/update), `UpdateVarianteComponent.nombreDelArticuloEnFotos` (variante/update-variante) y la etiqueta del carrusel de `detalle-producto.component.html`. También el texto del aviso «¿Eliminar imagen?» de las dos pantallas de editar.
+
+Debe comprobar:
+- [ ] Actualizar producto «CARTERA COACH» con fotos `IMG_1605.JPG` e `IMG_1604.JPG` → debajo de cada foto dice «CARTERA COACH»; ningún texto ni `alt` dice `IMG_`.
+- [ ] Producto sin nombre (vacío o solo espacios) → debajo dice «Producto».
+- [ ] Detalle del producto → la etiqueta y el `alt` de cada foto son el nombre del producto.
+- [ ] Editar artículo con producto «BLUSA», talla «M» y color «ROJO» → debajo dice «BLUSA · M · ROJO»; sin talla ni color → «BLUSA»; sin nada → «Artículo».
+- [ ] Quitar una foto (✕) en editar producto o artículo → el aviso dice «Se quitará esta foto de «…»» con el nombre, no el del archivo; un nombre con `<b>` se ve como texto, no como negritas.
+
 ### 2026-12-16 — Cinta (admin): el conteo dice cuántas frases se ven hoy, y la liga no dice «ya no existe» mientras carga
 **Dónde:** `admin/cinta` (`GestionCintaComponent.activos` / `seVeHoy` / `descripcionDeLiga` / `estadoDePromociones`).
 **Debe comprobar:**

@@ -2,9 +2,7 @@
 
   <!-- HEADER -->
   <div class="detalle-header">
-    <button class="btn-regresar" (click)="irPedido()">
-      ← Volver
-    </button>
+    <app-boton-volver (alVolver)="irPedido()"></app-boton-volver>
     <div class="detalle-header__info">
       <span class="detalle-header__titulo">Pedido #{{ pedido.pedido.id }}</span>
       <span class="dp-tipo-badge dp-tipo-badge--apartado"

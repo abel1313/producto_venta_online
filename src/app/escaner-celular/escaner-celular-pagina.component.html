@@ -1,5 +1,6 @@
 <main class="ep">
-  <button type="button" class="ep-volver" (click)="volver()" aria-label="Volver a la pantalla anterior">← Volver</button>
+  <!-- La página cubre toda la pantalla (es del celular) y tapaba el menú: sin este botón no había cómo salir. -->
+  <app-boton-volver fallback="/home"></app-boton-volver>
   <header class="ep-cabeza">
     <h1 class="ep-titulo">{{ modoQr ? 'Escáner de QR de clientes' : 'Escáner de código de barras' }}</h1>
     <p class="ep-sub" *ngIf="!modoQr">Lo que escanees llega a la pantalla que tengas abierta en tu computadora (con tu mismo usuario).</p>

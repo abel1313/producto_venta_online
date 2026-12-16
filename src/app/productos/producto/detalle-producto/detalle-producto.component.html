@@ -63,7 +63,7 @@
             <div class="dp-slide__img-wrap">
               <img *ngIf="img.urlImagen | imagenSrc | async as src"
                 [src]="src"
-                [alt]="img.nombreImagen ?? 'Imagen producto'"
+                [alt]="producto.nombre || 'Producto'"
                 class="dp-slide__img"
                 [style.opacity]="estaMarcada(img) ? '0.4' : '1'"
                 [style.filter]="estaMarcada(img) ? 'grayscale(60%)' : 'none'"
@@ -84,8 +84,9 @@
                 ✕
               </button>
             </div>
+            <!-- Nombre del producto, no el del archivo como se subió. Hotfix 2026-12-16. -->
             <p class="dp-slide__label" [class.dp-slide__label--marked]="estaMarcada(img)">
-              {{ img.nombreImagen }}
+              {{ producto.nombre || 'Producto' }}
             </p>
           </div>
         </ng-template>

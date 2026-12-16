@@ -8,6 +8,14 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-16 — Campañas: el precio de un juguete agotado se puede bajar si está más caro que su venta (QA 2.7)
+**Dónde:** `campanas` (`CampanasComponent.precioBloqueado`, casilla «Precio de campaña» en `campanas.component.html`).
+**Debe comprobar:**
+- Juguete agotado (stock 0) con precio de campaña 400 y venta 285 → la casilla de precio está **habilitada** y marcada en rojo; al bajarla a 285 o menos y salir del campo, el aviso se va y la casilla vuelve a quedar bloqueada.
+- Juguete agotado con precio de campaña menor o igual a su venta → la casilla sigue bloqueada (como antes).
+- Juguete con stock → la casilla siempre se puede cambiar.
+- Mientras se escribe en la casilla de un agotado (por ejemplo «2», «25», «250») no se bloquea a media escritura.
+
 ### 2026-12-15 — Campañas: botones según permiso, nombre y descripción sin código y precio de campaña no mayor que el de venta (QA 2.7)
 **Dónde:** `campanas` (`CampanasComponent.puedeEditar`, `puedeVerReporte`, `problemaDelNombre`, `problemaDeLaDescripcion`, `esMayorQueVenta`, `motivosParaNoGuardar`, `refrescarOrden`, `cuantosMasCarosQueVenta`).
 **Debe comprobar:**

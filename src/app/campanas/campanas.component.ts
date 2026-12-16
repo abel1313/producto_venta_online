@@ -6,6 +6,16 @@ import Swal from 'sweetalert2';
 import { ProductoService } from '../productos/service/producto.service';
 import { FletesService, IViaje } from '../fletes/fletes.service';
 import { CampanasService, ICampana, ICampanaProducto, IPersonaReporte, IReporteCampana } from './campanas.service';
+import { AuthService } from '../auth/auth.service';
+
+/** Una etiqueta HTML o un enlace javascript: (la misma regla que el back y el buscador). */
+const ETIQUETA_O_SCRIPT = /<\s*[a-zA-Z!/?]|javascript\s*:/i;
+/** Saltos de línea, tabuladores y demás caracteres de control: no van en el nombre. */
+const CARACTER_DE_CONTROL = /[\u0000-\u001F\u007F]/;
+/** En la descripción sí van saltos de línea y tabuladores; el resto de los caracteres de control no. */
+const CARACTER_DE_CONTROL_SIN_SALTOS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+/** La pantalla en Gestión de roles: ✏️ Editar deja crear, cambiar, activar, apagar, duplicar y eliminar. */
+const RUTA_DE_LA_PANTALLA = 'productos/campanas';
 
 interface IProductoCatalogo { id: number; nombre: string; codigoBarras: string | null; precioVenta: number; precioRebaja: number; stock: number; categoria: string | null; }
 
@@ -54,7 +64,18 @@ export class CampanasComponent implements OnInit, OnDestroy {
   /** Buscador de los juguetes que YA están en la campaña (por nombre o código de barras). Solo es una vista: no cambia la lista de la campaña. */
   filtroCampana = '';
 
-  constructor(private readonly svc: CampanasService, private readonly productos: ProductoService, private readonly fletes: FletesService) {}
+  constructor(private readonly svc: CampanasService, private readonly productos: ProductoService, private readonly fletes: FletesService,
+              private readonly authService: AuthService) {}
+
+  /** ¿Puede crear, cambiar, activar, apagar, duplicar o eliminar? Admin, o ✏️ Editar de esta pantalla en Gestión de roles. Sin él solo ve la lista. */
+  get puedeEditar(): boolean {
+    return this.authService.isAdminService || this.authService.tieneEscritura(RUTA_DE_LA_PANTALLA);
+  }
+
+  /** El reporte trae datos de contacto de las personas: el back lo deja solo al administrador, así que el botón también. */
+  get puedeVerReporte(): boolean {
+    return this.authService.isAdminService;
+  }
 
   ngOnInit(): void {
     this.cargar();
@@ -125,14 +146,24 @@ export class CampanasComponent implements OnInit, OnDestroy {
     return (p.precioVenta ?? 0) > 0 && Number.isFinite(+p.precio) && Math.abs(+p.precio - (p.precioVenta ?? 0)) < 0.005;
   }
 
+  /** Los juguetes con precio de campaña MAYOR al de venta no dejan guardar: salen antes que todos para encontrarlos sin buscar página por página. */
+  private idsMasCarosQueVenta = new Set<number>();
+
   refrescarOrden(): void {
-    this.idsSinDescuento = new Set((this.edicion?.productos ?? []).filter(p => this.esIgualAVenta(p)).map(p => p.productoId));
+    const productosDeLaCampana = this.edicion?.productos ?? [];
+    this.idsSinDescuento = new Set(productosDeLaCampana.filter(p => this.esIgualAVenta(p)).map(p => p.productoId));
+    this.idsMasCarosQueVenta = new Set(productosDeLaCampana.filter(p => this.esMayorQueVenta(p)).map(p => p.productoId));
   }
 
   private ordenados(lista: ICampanaProducto[]): ICampanaProducto[] {
-    if (!this.idsSinDescuento.size) return lista;
-    return [...lista.filter(p => this.idsSinDescuento.has(p.productoId)), ...lista.filter(p => !this.idsSinDescuento.has(p.productoId))];
+    if (!this.idsSinDescuento.size && !this.idsMasCarosQueVenta.size) return lista;
+    const masCaros = lista.filter(p => this.idsMasCarosQueVenta.has(p.productoId));
+    const sinDescuento = lista.filter(p => !this.idsMasCarosQueVenta.has(p.productoId) && this.idsSinDescuento.has(p.productoId));
+    const resto = lista.filter(p => !this.idsMasCarosQueVenta.has(p.productoId) && !this.idsSinDescuento.has(p.productoId));
+    return [...masCaros, ...sinDescuento, ...resto];
   }
+
+  get cuantosMasCarosQueVenta(): number { return (this.edicion?.productos ?? []).filter(p => this.esMayorQueVenta(p)).length; }
 
   get cuantosSinDescuento(): number { return (this.edicion?.productos ?? []).filter(p => this.esIgualAVenta(p)).length; }
 
@@ -369,6 +400,28 @@ export class CampanasComponent implements OnInit, OnDestroy {
     return isFinite(n) && Math.round(n * 100) / 100 > 0;
   }
 
+  /** Por qué el nombre no sirve, o null. El largo ya lo limita el campo (100). */
+  problemaDelNombre(nombre: string | null | undefined): string | null {
+    const nombreRecortado = (nombre ?? '').trim();
+    if (CARACTER_DE_CONTROL.test(nombreRecortado)) return 'El nombre tiene caracteres no permitidos.';
+    if (ETIQUETA_O_SCRIPT.test(nombreRecortado)) return 'El nombre no puede llevar código. Escribe solo el nombre.';
+    return null;
+  }
+
+  /** Por qué la descripción no sirve, o null. Es lo que el bot de WhatsApp le dice al cliente: no lleva código. */
+  problemaDeLaDescripcion(descripcion: string | null | undefined): string | null {
+    const descripcionRecortada = (descripcion ?? '').trim();
+    if (CARACTER_DE_CONTROL_SIN_SALTOS.test(descripcionRecortada)) return 'La descripción tiene caracteres no permitidos.';
+    if (ETIQUETA_O_SCRIPT.test(descripcionRecortada)) return 'La descripción no puede llevar código. Escribe solo el texto.';
+    return null;
+  }
+
+  /** Un precio de campaña más caro que el de venta nunca se cobra (gana el más bajo): no se deja guardar. Sin precio de venta no se compara. */
+  esMayorQueVenta(p: ICampanaProducto): boolean {
+    const venta = p.precioVenta ?? 0;
+    return venta > 0 && this.precioValido(p) && Math.round(Number(p.precio) * 100) > Math.round(venta * 100);
+  }
+
   get metaValida(): boolean {
     const v = this.edicion?.metaMonto as unknown;
     if (v === null || v === undefined || v === '') return true;   // vacío = 0 = sin meta
@@ -385,6 +438,10 @@ export class CampanasComponent implements OnInit, OnDestroy {
     if (!c) return [];
     const m: string[] = [];
     if (!c.nombre.trim()) m.push('Ponle un nombre.');
+    const problemaNombre = this.problemaDelNombre(c.nombre);
+    if (problemaNombre) m.push(problemaNombre);
+    const problemaDescripcion = this.problemaDeLaDescripcion(c.descripcion);
+    if (problemaDescripcion) m.push(problemaDescripcion);
     if (!c.fechaInicio || !c.fechaFin) m.push('Elige la fecha de inicio y la de fin.');
     if (!this.metaValida) m.push('La meta no puede ser negativa.');
     if (!c.productos.length) m.push('Agrega al menos un juguete desde el catálogo.');
@@ -393,6 +450,11 @@ export class CampanasComponent implements OnInit, OnDestroy {
       const nombres = malos.slice(0, 3).map(p => `«${p.nombre || 'Producto ' + p.productoId}»`).join(', ');
       m.push(`${malos.length === 1 ? 'Un juguete no tiene' : malos.length + ' juguetes no tienen'} precio de campaña mayor a $0: ${nombres}${malos.length > 3 ? '…' : ''}`
         + (this.filtroCampana.trim() ? ' (puede estar oculto por el buscador).' : '.'));
+    }
+    const masCaros = (c.productos ?? []).filter(p => this.esMayorQueVenta(p));
+    if (masCaros.length) {
+      const nombres = masCaros.slice(0, 3).map(p => `«${p.nombre || 'Producto ' + p.productoId}»`).join(', ');
+      m.push(`${masCaros.length === 1 ? 'Un juguete tiene' : masCaros.length + ' juguetes tienen'} precio de campaña mayor que su precio de venta: ${nombres}${masCaros.length > 3 ? '…' : ''}.`);
     }
     return m;
   }
@@ -425,7 +487,7 @@ export class CampanasComponent implements OnInit, OnDestroy {
   guardar(): void {
     const c = this.edicion;
     // `guardando`: el botón se deshabilita, pero ngSubmit también llega por otras vías; sin esto salían dos POST y se creaban dos campañas.
-    if (!c || !this.puedeGuardar || this.guardando) return;
+    if (!c || !this.puedeEditar || !this.puedeGuardar || this.guardando) return;
     this.guardando = true;
     const peticion = c.id ? this.svc.actualizar(c.id, c) : this.svc.crear(c);
     peticion.subscribe({

@@ -45,7 +45,9 @@
         <td *ngIf="mostrarPresentacion">{{ item.presentacion || '—' }}</td>
         <td *ngIf="isAdminUser">{{ item.stock }}</td>
         <td>
-          {{ precioUnitarioDe(item) | currency:'$' }}
+          <!-- Hotfix 2026-12-16: con descuento solo en algunas piezas, se ve cuántas van a cada precio. -->
+          <ng-container *ngIf="!lineaPartida(item); else precioPartido">{{ precioUnitarioDe(item) | currency:'$' }}</ng-container>
+          <ng-template #precioPartido><span class="vv-partes">{{ textoDePartes(item) }}</span></ng-template>
           <small class="vv-grupo d-block" *ngIf="conPrecioDeGrupo(item)" [title]="'Grupo «' + item.grupoNombre + '»'">
             <s>{{ item.precio | currency:'$' }}</s> precio por cantidad
           </small>
@@ -62,7 +64,7 @@
               [title]="otroPrecioVisible.has(item.varianteId) ? 'Tapar' : 'Ver'">
               {{ otroPrecioVisible.has(item.varianteId) ? '🙈' : '👁' }}
             </button>
-            <!-- Marcado = toda la fila (todas sus piezas) al otro precio. -->
+            <!-- Marcado = la fila al otro precio; con 2 piezas o más se elige cuántas (abajo). -->
             <label class="vv-otro__usar">
               <input type="checkbox" class="form-check-input"
                 [checked]="!!item.usaOtroPrecio"
@@ -70,6 +72,18 @@
                 (change)="alternarOtroPrecio(item, $event)">
               Usar
             </label>
+          </div>
+          <!-- Hotfix 2026-12-16: el descuento puede ir solo en algunas piezas (ej. 1 de 2); las demás van al normal. -->
+          <div class="vv-otro__piezas" *ngIf="item.usaOtroPrecio && item.cantidad > 1">
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+              [disabled]="piezasConOtro(item) <= 1"
+              (click)="cambiarPiezasConOtro(item, -1)"
+              aria-label="Una pieza menos con descuento" title="Una pieza menos con descuento">&minus;</button>
+            <span class="vv-otro__piezas-texto">{{ piezasConOtro(item) }} de {{ item.cantidad }} con descuento</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+              [disabled]="piezasConOtro(item) >= item.cantidad"
+              (click)="cambiarPiezasConOtro(item, 1)"
+              aria-label="Una pieza más con descuento" title="Una pieza más con descuento">+</button>
           </div>
         </td>
         <td>{{ item.cantidad }}</td>

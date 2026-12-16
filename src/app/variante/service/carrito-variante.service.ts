@@ -4,6 +4,7 @@ import { IDetalleVariante } from '../models/detalle-variante.model';
 import { IVarianteResumen } from '../models/variante.model';
 import { IItemPromoCarrito, IPromocion } from 'src/app/promociones/models/promocion.model';
 import { AuthenticateService } from 'src/app/auth.service';
+import { subTotalDeLinea } from '../models/partes-de-linea';
 
 const LS_KEY = 'carritoVariante';
 /**
@@ -50,7 +51,7 @@ export class CarritoVarianteService {
     if (idx !== -1) {
       if (actual[idx].cantidad >= (v.stock ?? 0)) return false;
       actual[idx].cantidad += 1;
-      actual[idx].subTotal = actual[idx].cantidad * actual[idx].precio;
+      actual[idx].subTotal = subTotalDeLinea(actual[idx]);
     } else {
       if ((v.stock ?? 0) <= 0) return false;
       const precio = v.precio ?? 0;
@@ -90,7 +91,7 @@ export class CarritoVarianteService {
     item.precioNormal  = precioNormal;
     item.usaOtroPrecio = usarDescuento;
     item.precio        = precioACobrar;
-    item.subTotal      = item.cantidad * item.precio;
+    item.subTotal      = subTotalDeLinea(item);
     this.emitir([...actual]);
   }
 
@@ -101,7 +102,8 @@ export class CarritoVarianteService {
     if (!item || !(descuento > 0)) return;
     item.precio        = descuento;
     item.usaOtroPrecio = true;
-    item.subTotal      = item.cantidad * item.precio;
+    item.piezasConOtroPrecio = undefined;   // al marcar "Usar", todas; el admin puede bajar el número
+    item.subTotal      = subTotalDeLinea(item);
     this.emitir([...actual]);
   }
 
@@ -112,7 +114,22 @@ export class CarritoVarianteService {
     if (!item) return;
     item.precio        = item.precioNormal ?? item.precio;
     item.usaOtroPrecio = false;
-    item.subTotal      = item.cantidad * item.precio;
+    item.piezasConOtroPrecio = undefined;
+    item.subTotal      = subTotalDeLinea(item);
+    this.emitir([...actual]);
+  }
+
+  /**
+   * Hotfix 2026-12-16: con "Usar" marcado, cuántas piezas de la línea llevan el descuento (de 1 a
+   * la cantidad); las demás se cobran al normal. Para quitarlo a todas se desmarca "Usar".
+   */
+  cambiarPiezasConOtroPrecio(varianteId: number, piezas: number): void {
+    const actual = this._carrito.getValue();
+    const item = actual.find(i => i.varianteId === varianteId);
+    if (!item || !item.usaOtroPrecio || !Number.isInteger(piezas)) return;
+    const acotadas = Math.max(1, Math.min(piezas, item.cantidad));
+    item.piezasConOtroPrecio = acotadas === item.cantidad ? undefined : acotadas;
+    item.subTotal = subTotalDeLinea(item);
     this.emitir([...actual]);
   }
 
@@ -123,7 +140,9 @@ export class CarritoVarianteService {
 
     if (actual[idx].cantidad > 1) {
       actual[idx].cantidad -= 1;
-      actual[idx].subTotal = actual[idx].cantidad * actual[idx].precio;
+      const elegidas = actual[idx].piezasConOtroPrecio;
+      if (elegidas != null && elegidas > actual[idx].cantidad) actual[idx].piezasConOtroPrecio = actual[idx].cantidad;
+      actual[idx].subTotal = subTotalDeLinea(actual[idx]);
     } else {
       actual.splice(idx, 1);
     }

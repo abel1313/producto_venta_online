@@ -13,6 +13,7 @@ import { preguntarSiSeLoLlevo } from 'src/app/pedidos/entrega/entrega';
 import { IVarianteResumen } from '../models/variante.model';
 import { VarianteService, IVentaDirectaRequest, IVentaDirectaResponse, IClienteSinRegistro } from '../service/variante.service';
 import { CarritoVarianteService } from '../service/carrito-variante.service';
+import { partesDeLinea } from '../models/partes-de-linea';
 import { IItemPromoCarrito } from 'src/app/promociones/models/promocion.model';
 import { UsuarioService } from 'src/app/shared/usuario.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -36,6 +37,11 @@ interface ILineaVenta {
   subTotal:  number;
   /** Precio por cantidad: el precio de grupo que le toca a esta línea (null = no le toca). */
   grupo?: IPrecioGrupo | null;
+  /**
+   * Hotfix 2026-12-16: true = estas piezas van con el descuento que el admin dio en el carrito. Un
+   * mismo artículo puede tener dos líneas: las piezas con descuento y las que van al normal.
+   */
+  conOtroPrecio?: boolean;
 }
 
 @Component({
@@ -449,7 +455,10 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       const promosCarrito = this.carritoService.obtenerPromos();
       if (itemsCarrito.length > 0 || promosCarrito.length > 0) {
         this.cargadoDesdeCarrito = true;
-        this.lineas = itemsCarrito.map(item => ({
+        // Hotfix 2026-12-16: una línea del carrito con descuento solo en algunas piezas llega como dos
+        // líneas del mismo artículo, cada una con su precio (ej. 1 a $320 y 1 a $350).
+        this.lineas = itemsCarrito.flatMap(item => partesDeLinea(item).map(parte => ({
+          conOtroPrecio: parte.conOtroPrecio,
           variante: {
             id:           item.varianteId,
             productoId:   item.productoId   ?? null,
@@ -458,14 +467,14 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
             marca:        item.marca        ?? null,
             presentacion: item.presentacion ?? null,
             stock:        item.stock,
-            precio:       item.precio,
+            precio:       parte.precio,
             imagenUrl:    item.imagenUrl    ?? null,
             imagenBase64: item.imagenBase64 ?? null,
             codigoBarras: null
           } as IVarianteResumen,
-          cantidad: item.cantidad,
-          subTotal: item.subTotal
-        }));
+          cantidad: parte.cantidad,
+          subTotal: parte.precio * parte.cantidad
+        })));
         this.promosCarrito = promosCarrito;
         this.repreciar();
         if (promosCarrito.length > 0) this.tipoPedido = 'NORMAL';
@@ -639,12 +648,14 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
         text: 'Este artículo o su producto está deshabilitado: no se puede vender. Habilítalo en Productos para poder cobrarlo.' });
       return;
     }
-    const idx = this.lineas.findIndex(l => l.variante.id === v.id);
+    // Una pieza nueva va a la línea sin descuento del artículo; el stock se cuenta con todas sus líneas (hotfix 2026-12-16).
+    const idx = this.lineas.findIndex(l => l.variante.id === v.id && !l.conOtroPrecio);
+    const yaEnLaVenta = this.enVentaDe(v);
+    if (yaEnLaVenta > 0 && yaEnLaVenta >= (v.stock ?? 0)) {
+      Swal.fire({ icon: 'warning', title: 'Sin stock suficiente', text: `Ya agregaste las ${yaEnLaVenta} pieza(s) que hay en stock.`, timer: 1800, showConfirmButton: false });
+      return;
+    }
     if (idx !== -1) {
-      if (this.lineas[idx].cantidad >= (v.stock ?? 0)) {
-        Swal.fire({ icon: 'warning', title: 'Sin stock suficiente', text: `Ya agregaste las ${this.lineas[idx].cantidad} pieza(s) que hay en stock.`, timer: 1800, showConfirmButton: false });
-        return;
-      }
       this.lineas[idx].cantidad++;
     } else {
       if ((v.stock ?? 0) <= 0) {
@@ -657,9 +668,14 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   }
 
   incrementar(linea: ILineaVenta): void {
-    if (linea.cantidad >= (linea.variante.stock ?? 0)) return;
+    if (!this.puedeSumarPieza(linea)) return;
     linea.cantidad++;
     this.repreciar();
+  }
+
+  /** Hotfix 2026-12-16: el stock se cuenta con todas las líneas del artículo (con y sin descuento). */
+  puedeSumarPieza(linea: ILineaVenta): boolean {
+    return this.enVentaDe(linea.variante) < (linea.variante.stock ?? 0);
   }
 
   decrementar(linea: ILineaVenta): void {

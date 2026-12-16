@@ -1,6 +1,9 @@
 // Mismo patrón visual en toda la app (antes basado en detalle-variante .dv-back, el único que el
 // usuario señaló como "bien alineado"). `position: sticky` + fondo opaco: queda visible arriba
 // aunque se scrollee toda la pantalla, sin tapar contenido al no scrollear (no es `fixed`).
+// 2026-12-16 (pedido del dueño): solo el icono de flecha, en un círculo, y pegado al formulario.
+// El texto «Volver» queda en el title y el aria-label. Lo que acerca el formulario al botón vive
+// en src/styles.scss («Botón Volver homologado»), porque el espacio lo pone la página de abajo.
 :host {
   display: block;
 }
@@ -11,14 +14,14 @@
   z-index: 20;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   background: var(--page-bg, var(--card-bg));
   border: 2px solid var(--card-border, var(--app-border));
-  border-radius: 50px;
-  padding: 0.4rem 1rem;
-  margin-bottom: 1rem;
-  font-size: 0.82rem;
-  font-weight: 600;
+  border-radius: 50%;
+  margin: 8px 0 4px;
   color: var(--app-text-muted);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -28,5 +31,10 @@
     color: var(--app-accent);
   }
 
-  .pi { font-size: 0.8rem; }
+  .pi { font-size: 1rem; }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
 }

@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, EventEmitter, HostBinding, Input, Output } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 
@@ -32,6 +32,12 @@ export class BotonVolverComponent {
   @Input() anchoContenido: string | null = null;
   @Input() margen: string | null = null;
 
+  /**
+   * Para las pantallas que no regresan por el historial (ej. el detalle de pedido, que se cierra
+   * avisándole a su lista): si la pantalla escucha `(alVolver)`, el botón solo avisa y no navega.
+   */
+  @Output() alVolver = new EventEmitter<void>();
+
   @HostBinding('style.max-width') get anchoMaximo(): string | null {
     return this.anchoContenido ? `calc(${this.anchoContenido} + 2 * ${this.margen ?? '0px'})` : null;
   }
@@ -42,6 +48,10 @@ export class BotonVolverComponent {
   constructor(private readonly location: Location, private readonly router: Router) {}
 
   volver(): void {
+    if (this.alVolver.observers.length > 0) {
+      this.alVolver.emit();
+      return;
+    }
     if (typeof window !== 'undefined' && window.history.length > 1) {
       this.location.back();
     } else {

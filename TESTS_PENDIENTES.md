@@ -9,6 +9,30 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-16 Botón Volver: solo la flecha y pegado al formulario, igual en todas las pantallas
+Dónde vive: `shared/boton-volver` (html, scss y `@Output() alVolver`) y la regla «Botón Volver homologado» al final de `src/styles.scss`.
+Ahora también lo usan el detalle de pedido (`(alVolver)="irPedido()"`) y el escáner del celular (`fallback="/home"`).
+
+Debe comprobar:
+- [ ] En `/tienda/venta` (Nuevo artículo) el botón es un círculo de ~40px con solo la flecha, y entre el botón y la tarjeta hay ~12px, no ~50px.
+- [ ] Al pasar el mouse sale «Volver» (title) y un lector de pantalla lo lee como «Volver» (aria-label).
+- [ ] Al hacer scroll el botón se queda visible arriba (sticky) y no tapa campos al no hacer scroll.
+- [ ] Clic regresa a la pantalla anterior con sus filtros; si se entró por URL directa, va al `fallback` de cada pantalla.
+- [ ] Detalle de pedido: el botón cierra el detalle y vuelve a la lista de pedidos (no navega con el historial).
+- [ ] Escáner del celular: el botón regresa a la pantalla anterior o a `/home`.
+- [ ] Revisar a la vista las pantallas que lo traen arriba: agregar/actualizar producto, agregar/actualizar artículo, clientes, mis datos, mi perfil, compra, entregas por zona, carga de archivo, gastos y logos: el formulario queda pegado al botón y nada se encima.
+- [ ] Con el modo oscuro y sin el diseño jade el botón se sigue viendo con borde.
+
+### 2026-12-16 Buscador de Producto en Nuevo artículo: mismo alto que un campo
+Dónde vive: `tema-jade.scss`, regla «Buscadores en píldora» (`.vf-product-search__input` y `.vf-product-search__wrap`).
+Lo usan `variante/agregar` y `variante/update-variante`.
+
+Debe comprobar:
+- En `/tienda/venta`, el buscador «Buscar producto por nombre o código…» mide lo mismo que el campo Talla (~44px), no ~70px.
+- En Actualizar artículo, si se muestra el buscador, también mide ~44px.
+- Escribir en el buscador sigue mostrando la lista de productos debajo, y al elegir uno se llena el producto.
+- En celular (≤576px) el texto del buscador sigue en 16px o más (sin zoom de Safari).
+
 ### 2026-12-16 Agregar y actualizar producto: precio de venta mayor a $0 (QA 2.1, segunda vuelta)
 Dónde vive: `AddComponent.buildForm` (validador `min(0.01)` en `precioVenta`) y el mensaje en `add.component.html`.
 

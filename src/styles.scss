@@ -1591,3 +1591,11 @@ input[type="time"]::-webkit-datetime-edit-ampm-field {
   }
 }
 @import 'tema-jade';
+
+// ── Botón Volver homologado (2026-12-16) ─────────────────────────────────────
+// El dueño vio el «← Volver» muy arriba y lejos del formulario. El botón ya es solo un icono
+// (shared/boton-volver); el hueco grande lo ponía el padding de arriba de la página que sigue al
+// botón (ej. .vf-page 36px). Cuando el botón va encima de la página, esa página arranca casi pegada.
+app-boton-volver + :is([class*="-page"], [class*="-wrap"]):not(#_) {
+  padding-top: 8px !important;
+}

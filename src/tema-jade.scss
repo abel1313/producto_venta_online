@@ -199,8 +199,10 @@ html :where(#{$jade}) {
 // La regla de «Campos» da a todo <input> el alto de un campo (44px). Los buscadores ya son una píldora con su propio
 // borde y relleno: el input de adentro más el relleno la dejaban de ~66px, «muy ancha». Aquí el input de adentro se
 // queda a ras y la píldora completa mide lo mismo que un campo (--input-height): Tienda → Buscar, Productos → Buscar,
-// Venta directa, Usuarios, el buscador de Tienda → venta y el campo Categoría de Nuevo/Actualizar producto (2026-11-11). !important porque la regla de «Campos» pesa más por sus :not().
-#{$jade} :is(.vb-search__input, .pl-search__input, .bu-search__input, .vd-search__input, .pka-search__input, .buscador-input .form-control):not(#_) {
+// Venta directa, Usuarios, el buscador de Tienda → venta y el campo Categoría de Nuevo/Actualizar producto (2026-11-11).
+// El buscador de Producto en Nuevo artículo y Actualizar artículo (.vf-product-search) se sumó el 2026-12-16: medía ~70px.
+// !important porque la regla de «Campos» pesa más por sus :not().
+#{$jade} :is(.vb-search__input, .pl-search__input, .bu-search__input, .vd-search__input, .pka-search__input, .vf-product-search__input, .buscador-input .form-control):not(#_) {
   min-height: 0 !important;
   height: calc(var(--input-height) - 12px);
   padding-block: 0;
@@ -208,3 +210,5 @@ html :where(#{$jade}) {
 }
 #{$jade} :is(.vb-search, .pl-search, .bu-search, .pka-search):not(#_) { padding-block: 5px; }
 #{$jade} .vd-search:not(#_) { padding-block: 5px; }
+#{$jade} .vf-product-search__wrap:not(#_) { padding-block: 5px; }
+

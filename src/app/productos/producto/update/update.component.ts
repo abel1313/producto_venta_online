@@ -49,6 +49,11 @@ export class UpdateComponent implements OnInit, OnDestroy {
     { breakpoint: '575px',  numVisible: 1, numScroll: 1 },
   ];
 
+  /** Lo que se ve debajo de cada foto: el nombre del producto, nunca el nombre del archivo como se subió. */
+  get nombreDelProductoEnFotos(): string {
+    return this.productoActualizar?.nombre?.trim() || 'Producto';
+  }
+
   constructor(
     private readonly serviceProducto: ProductoService,
     private readonly router:          Router,
@@ -173,7 +178,7 @@ export class UpdateComponent implements OnInit, OnDestroy {
 
     Swal.fire({
       title: '¿Eliminar imagen?',
-      text: item.dto.nombreImagen,
+      text: `Se quitará esta foto de «${this.nombreDelProductoEnFotos}».`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Sí, eliminar',

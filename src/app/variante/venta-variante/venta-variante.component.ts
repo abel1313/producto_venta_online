@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import { PedidosService } from 'src/app/pedidos/pedidos.service';
 import { preguntarYEntregar } from 'src/app/pedidos/entrega/entrega';
 import { IDetalleVariante } from '../models/detalle-variante.model';
+import { IParteDeLinea, partesDeLinea, piezasConOtroPrecio } from '../models/partes-de-linea';
 import { IPedidoVarianteDTO } from '../models/pedido-variante.model';
 import { CarritoVarianteService } from '../service/carrito-variante.service';
 import { IItemPromoCarrito } from 'src/app/promociones/models/promocion.model';
@@ -159,8 +160,33 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     return i.precioGrupo != null && i.precioGrupo < i.precio;
   }
 
+  /** Lo que cuesta cada pieza de una parte de la línea: el de grupo si le toca y es menor. */
+  private precioDeParte(i: IDetalleVariante, parte: IParteDeLinea): number {
+    return i.precioGrupo != null && i.precioGrupo < parte.precio ? i.precioGrupo : parte.precio;
+  }
+
+  /** Hotfix 2026-12-16: la línea puede llevar el descuento solo en algunas piezas; se suma por partes. */
   subTotalDe(i: IDetalleVariante): number {
-    return this.precioUnitarioDe(i) * i.cantidad;
+    return partesDeLinea(i).reduce((suma, parte) => suma + this.precioDeParte(i, parte) * parte.cantidad, 0);
+  }
+
+  /** true = la línea lleva unas piezas con descuento y otras al normal. */
+  lineaPartida(i: IDetalleVariante): boolean {
+    return partesDeLinea(i).length > 1;
+  }
+
+  /** «1 × $320.00 + 1 × $350.00» para la columna Precio/pza de una línea partida. */
+  textoDePartes(i: IDetalleVariante): string {
+    return partesDeLinea(i).map(parte => `${parte.cantidad} × $${this.precioDeParte(i, parte).toFixed(2)}`).join(' + ');
+  }
+
+  piezasConOtro(i: IDetalleVariante): number {
+    return piezasConOtroPrecio(i);
+  }
+
+  /** Sube o baja cuántas piezas de la línea llevan el descuento (mínimo 1; para ninguna, se quita "Usar"). */
+  cambiarPiezasConOtro(i: IDetalleVariante, cambio: number): void {
+    this.carritoService.cambiarPiezasConOtroPrecio(i.varianteId, piezasConOtroPrecio(i) + cambio);
   }
 
   /** Lo que ahorra el carrito por precio de grupo. */
@@ -194,7 +220,8 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     const unidadesV = this.carrito.reduce((s, i) => s + i.cantidad, 0);
     const unidadesP = this.promos.reduce((s, p) => s + p.cantidadCombos, 0);
     this.totalUnidades = unidadesV + unidadesP;
-    this.ahorroGrupos = +this.carrito.reduce((s, i) => s + (i.precio - this.precioUnitarioDe(i)) * i.cantidad, 0).toFixed(2);
+    this.ahorroGrupos = +this.carrito.reduce((s, i) =>
+      s + partesDeLinea(i).reduce((a, parte) => a + (parte.precio - this.precioDeParte(i, parte)) * parte.cantidad, 0), 0).toFixed(2);
     const importeV = this.carrito.reduce((s, i) => s + this.subTotalDe(i), 0);
     const importeP = this.promos.reduce((s, p) => s + p.precioTotal * p.cantidadCombos, 0);
     this.totalImporte = importeV + importeP;
@@ -401,13 +428,15 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
       this.tienePromos ? 'NORMAL' : (this.isAdminUser ? this.tipoPedido : 'NORMAL');
     const esCreditoPedido = this.isAdminUser && !this.tienePromos && this.tipoPedido !== 'NORMAL';
 
-    const detallesVariantes = this.carrito.map(d => ({
+    // Hotfix 2026-12-16: una línea con descuento solo en algunas piezas viaja como dos renglones del
+    // mismo artículo (uno con descuento y otro al normal); el back valida cada precio y el stock total.
+    const detallesVariantes = this.carrito.flatMap(d => partesDeLinea(d).map(parte => ({
       producto:       { id: d.productoId ?? 0 },
-      cantidad:       d.cantidad,
-      precioUnitario: this.precioUnitarioDe(d),
-      subTotal:       this.subTotalDe(d),
+      cantidad:       parte.cantidad,
+      precioUnitario: this.precioDeParte(d, parte),
+      subTotal:       this.precioDeParte(d, parte) * parte.cantidad,
       varianteId:     d.varianteId
-    }));
+    })));
 
     const detallesPromos = this.promos.flatMap(p =>
       p.detalles.map(d => ({

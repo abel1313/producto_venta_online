@@ -9,6 +9,20 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-16 Descuento solo a algunas piezas del mismo artículo (hotfix: termo $350, 2 piezas, 1 a $320)
+Dónde vive: `variante/models/partes-de-linea.ts`, `CarritoVarianteService.cambiarPiezasConOtroPrecio`, `venta-variante` (control «N de M con descuento» y el `flatMap` del pedido), `venta-directa` (precarga del carrito y `puedeSumarPieza`) y el 💲 de `buscar.component.ts` (`abrirModalPrecio`).
+
+Debe comprobar:
+- [ ] 💲 con "Precio venta": la caja del descuento se puede escribir; con 320 y normal 350 guarda `{precioVenta: 350, precioRebaja: 320, usarDescuento: false}` y la tienda sigue mostrando $350.
+- [ ] 💲 caja vacía → guarda descuento 0 (si había uno) o no guarda nada (si no había); `350`, `400` → «tiene que ser menor al normal»; `320.555` → «hasta dos decimales»; `-1` → mensaje de números.
+- [ ] 💲 con "Precio descuento" y caja vacía → «Escribe el precio con descuento, o elige "Precio venta"» (como antes).
+- [ ] Carrito con 2 piezas del termo y "Usar" marcado → sale «2 de 2 con descuento»; con − queda «1 de 2», el precio dice «1 × $320.00 + 1 × $350.00» y el total $670.
+- [ ] Con 1 pieza no sale el control; al quitar "Usar" se borra lo elegido; al bajar la cantidad a menos de N, N baja con ella.
+- [ ] Recargar la página conserva «1 de 2» (localStorage).
+- [ ] Al hacer el pedido viajan 2 detalles del mismo `varianteId`: cantidad 1 a 320 y cantidad 1 a 350.
+- [ ] Venta directa desde el carrito: salen 2 líneas del termo (una con «Con descuento»); el + de cada una se apaga cuando la suma de las dos llega al stock; agregar el termo desde el buscador suma a la línea normal, no a la del descuento.
+- [ ] Un precio de grupo por cantidad más bajo sigue ganando en cada parte.
+
 ### 2026-12-16 Botón Volver: solo la flecha y pegado al formulario, igual en todas las pantallas
 Dónde vive: `shared/boton-volver` (html, scss y `@Output() alVolver`) y la regla «Botón Volver homologado» al final de `src/styles.scss`.
 Ahora también lo usan el detalle de pedido (`(alVolver)="irPedido()"`) y el escáner del celular (`fallback="/home"`).

@@ -442,10 +442,12 @@
           </div>
           <div class="vd-line__body">
             <span class="vd-line__nombre">{{ labelVariante(l.variante) }}</span>
+            <!-- Hotfix 2026-12-16: estas piezas llevan el descuento que se dio en el carrito. -->
+            <small *ngIf="l.conOtroPrecio" class="vd-line__con-descuento">Con descuento</small>
             <div class="vd-line__controls">
               <button type="button" class="vd-qty-btn" aria-label="Una pieza menos" (click)="decrementar(l)">−</button>
               <span class="vd-qty-val">{{ l.cantidad }}</span>
-              <button type="button" class="vd-qty-btn" aria-label="Una pieza más" [disabled]="l.cantidad >= (l.variante.stock ?? 0)" (click)="incrementar(l)">+</button>
+              <button type="button" class="vd-qty-btn" aria-label="Una pieza más" [disabled]="!puedeSumarPieza(l)" (click)="incrementar(l)">+</button>
             </div>
           </div>
           <div class="vd-line__right">

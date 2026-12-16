@@ -146,3 +146,14 @@
 @media (min-width: 577px) {
   .vv-acciones { padding-right: 84px; }
 }
+
+// Hotfix 2026-12-16: cuántas piezas de la línea llevan el descuento.
+.vv-otro__piezas {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin-top: .35rem;
+  white-space: nowrap;
+}
+.vv-otro__piezas-texto { font-size: .8rem; }
+.vv-partes { font-size: .85rem; white-space: nowrap; }

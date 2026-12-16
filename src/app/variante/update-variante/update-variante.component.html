@@ -96,18 +96,22 @@
           <div class="vf-field">
             <label class="vf-label">Talla</label>
             <input class="vf-input" formControlName="talla" placeholder="S, M, L, 38…">
+            <small class="vf-error-campo" *ngIf="llevaCodigo('talla')">{{ mensajeSinCodigo }}</small>
           </div>
           <div class="vf-field">
             <label class="vf-label">Color</label>
             <input class="vf-input" appUppercase appSoloLetras formControlName="color" placeholder="NEGRO, AZUL…">
+            <small class="vf-error-campo" *ngIf="llevaCodigo('color')">{{ mensajeSinCodigo }}</small>
           </div>
           <div class="vf-field">
             <label class="vf-label">Presentación</label>
             <input class="vf-input" formControlName="presentacion" placeholder="botella, caja…">
+            <small class="vf-error-campo" *ngIf="llevaCodigo('presentacion')">{{ mensajeSinCodigo }}</small>
           </div>
           <div class="vf-field">
             <label class="vf-label">Marca</label>
             <input class="vf-input" formControlName="marca" placeholder="Nike, Levi's…" appUppercase>
+            <small class="vf-error-campo" *ngIf="llevaCodigo('marca')">{{ mensajeSinCodigo }}</small>
           </div>
           <div class="vf-field" *ngIf="msiDisponible">
             <label class="vf-label">Meses sin intereses</label>
@@ -140,10 +144,12 @@
           <div class="vf-field">
             <label class="vf-label">Contenido neto</label>
             <input class="vf-input" formControlName="contenidoNeto" placeholder="500ml, 1kg…">
+            <small class="vf-error-campo" *ngIf="llevaCodigo('contenidoNeto')">{{ mensajeSinCodigo }}</small>
           </div>
           <div class="vf-field vf-field--full">
             <label class="vf-label">Descripción</label>
             <textarea class="vf-input vf-textarea" formControlName="descripcion" rows="2"></textarea>
+            <small class="vf-error-campo" *ngIf="llevaCodigo('descripcion')">{{ mensajeSinCodigo }}</small>
           </div>
           <!-- Nuevo — categoría de la variante para mejorar búsquedas -->
           <div class="vf-field vf-field--full">
@@ -200,7 +206,7 @@
 
       <!-- ── Botón ──────────────────────────────────────────────────
            Modal cámara se coloca fuera del card más abajo         -->
-      <button class="vf-btn-save" [disabled]="!productoSeleccionado || guardando" (click)="actualizar()">
+      <button class="vf-btn-save" [disabled]="!productoSeleccionado || guardando || hayTextoConCodigo" (click)="actualizar()">
         💾 Actualizar artículo
       </button>
 

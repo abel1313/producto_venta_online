@@ -986,3 +986,12 @@ $primary-d: var(--brand-1);
     background: var(--pk-danger-soft);
   }
 }
+
+// QA 2026-12-16: aviso bajo un texto que lleva código (etiqueta HTML o javascript:).
+.vf-error-campo {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--pk-danger-to, #dc2626);
+}

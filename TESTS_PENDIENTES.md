@@ -20,6 +20,17 @@ Debe comprobar:
 - [ ] Editar un producto que ya estaba en $0 → el campo sale en rojo y no deja guardar hasta ponerle precio.
 - [ ] El pie dice «Falta llenar o corregir: …» y nombra «Precio de venta».
 
+### 2026-12-16 Nuevo y Actualizar artículo: los textos no llevan código (QA 2.3, segunda vuelta)
+Dónde vive: `shared/sin-codigo.validator.ts` (`sinCodigo`, `ETIQUETA_O_SCRIPT`), usado en `variante/agregar` (formulario de arriba y cada talla extra) y `variante/update-variante`. El back hace la misma revisión.
+
+Debe comprobar:
+- [ ] Presentación `<i>QA</i>` → bajo el campo sale «No puede llevar código. Escribe solo el texto.» en rojo y «💾 Guardar artículo» queda deshabilitado, con el aviso «Quita el código de los campos marcados en rojo…».
+- [ ] Lo mismo en talla, color, marca, contenido neto y descripción (`<script>alert(1)</script>`, `javascript:alert(1)`).
+- [ ] Con dos tallas extra, poner código solo en la descripción de la segunda → se marca esa talla y no deja guardar.
+- [ ] Quitar el código → el aviso se va y se puede guardar.
+- [ ] `2 < 3 piezas` y `Te quiero <3` → sin aviso.
+- [ ] Actualizar artículo con código en la marca → aviso bajo la marca y «Guardar» deshabilitado.
+
 ### 2026-12-16 Agregar/editar producto: nombre, marca, descripción y contenido sin código (QA 2.1, segunda vuelta)
 Dónde vive: `AddComponent.sinCodigo` y `mensajeDeError` (`src/app/productos/producto/add/add.component.ts`), mensaje bajo el campo en `add.component.html`.
 

@@ -230,7 +230,7 @@
           <div class="vf-slide__wrap" [class.vf-slide__wrap--principal]="img.principal">
 
             <ng-container *ngIf="imageSrc(img) | imagenSrc | async as src">
-              <img [src]="src" [alt]="img.nombreImagen" class="vf-slide__img"
+              <img [src]="src" [alt]="nombreDelArticuloEnFotos" class="vf-slide__img"
                    (error)="$any($event.target).style.display='none'" />
             </ng-container>
 
@@ -255,7 +255,8 @@
 
           </div>
 
-          <p class="vf-slide__name" [title]="img.nombreImagen">{{ img.nombreImagen }}</p>
+          <!-- Nombre del artículo, no el del archivo como se subió. Hotfix 2026-12-16. -->
+          <p class="vf-slide__name" [title]="nombreDelArticuloEnFotos">{{ nombreDelArticuloEnFotos }}</p>
 
         </div>
       </ng-template>

@@ -30,6 +30,14 @@ export class UpdateVarianteComponent implements OnInit, OnDestroy {
   guardando = false;
   variante: IVariante | null = null;
 
+  /** Lo que se ve debajo de cada foto: producto, talla y color del artículo, nunca el nombre del archivo como se subió. */
+  get nombreDelArticuloEnFotos(): string {
+    const partesDelNombre = [this.variante?.producto?.nombre, this.variante?.talla, this.variante?.color]
+      .map(parte => (parte ?? '').trim())
+      .filter(parte => parte.length > 0);
+    return partesDelNombre.length > 0 ? partesDelNombre.join(' · ') : 'Artículo';
+  }
+
   private idVarianteCargado: number | null = null;
   private destroy$ = new Subject<void>();
 
@@ -489,7 +497,7 @@ export class UpdateVarianteComponent implements OnInit, OnDestroy {
 
     Swal.fire({
       title: '¿Eliminar imagen?',
-      text: img.nombreImagen,
+      text: `Se quitará esta foto de «${this.nombreDelArticuloEnFotos}».`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Sí, eliminar',

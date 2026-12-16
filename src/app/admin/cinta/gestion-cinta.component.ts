@@ -28,6 +28,8 @@ export class GestionCintaComponent implements OnInit, OnDestroy {
 
   /** Campañas y descuentos por cantidad para el selector «Cuándo se ve». */
   promociones: IPromocionParaLigar[] = [];
+  /** Mientras no llegan las promociones, la lista no puede decir si una frase ligada se ve hoy. */
+  estadoDePromociones: 'cargando' | 'listas' | 'fallo' = 'cargando';
   readonly maxExplicacion = LARGO_MAXIMO_DE_LA_EXPLICACION;
 
   /** Guard de re-entrada: cubre TODA la cadena (mutación + recarga), no solo la primera llamada. */
@@ -52,8 +54,17 @@ export class GestionCintaComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  /** Cuenta solo las frases que hoy sí salen en la cinta: encendidas y, si están ligadas, con su promoción activa. */
   get activos(): number {
-    return this.items.filter(i => i.activo).length;
+    return this.items.filter(item => this.seVeHoy(item)).length;
+  }
+
+  private seVeHoy(item: ICintaItem): boolean {
+    if (!item.activo) return false;
+    const tipoDeLiga = item.campanaId ? 'CAMPANA' : item.descuentoPorCantidadId ? 'DESCUENTO_POR_CANTIDAD' : null;
+    if (!tipoDeLiga) return true;
+    const idDeLiga = item.campanaId ?? item.descuentoPorCantidadId;
+    return this.promociones.some(promocion => promocion.tipo === tipoDeLiga && promocion.id === idDeLiga && promocion.activaHoy);
   }
 
   /** El botón de sugeridas solo aparece con la lista vacía — si no, duplicaría frases. */
@@ -75,9 +86,16 @@ export class GestionCintaComponent implements OnInit, OnDestroy {
 
   /** Si falla, el selector solo ofrece «Siempre»: la cinta se sigue pudiendo usar como antes. */
   cargarPromociones(): void {
+    this.estadoDePromociones = 'cargando';
     this.cinta.promocionesParaLigar().subscribe({
-      next: promociones => this.promociones = promociones,
-      error: () => this.promociones = []
+      next: promociones => {
+        this.promociones = promociones;
+        this.estadoDePromociones = 'listas';
+      },
+      error: () => {
+        this.promociones = [];
+        this.estadoDePromociones = 'fallo';
+      }
     });
   }
 
@@ -143,14 +161,21 @@ export class GestionCintaComponent implements OnInit, OnDestroy {
   }
 
   /** Lo que dice la lista sobre la liga de una frase: a qué promoción y si hoy se ve. */
-  descripcionDeLiga(item: ICintaItem): { texto: string; seVeHoy: boolean } | null {
+  descripcionDeLiga(item: ICintaItem): { texto: string; estado: string; seVeHoy: boolean } | null {
     const tipo = item.campanaId ? 'CAMPANA' : item.descuentoPorCantidadId ? 'DESCUENTO_POR_CANTIDAD' : null;
     if (!tipo) return null;
+    const etiqueta = tipo === 'CAMPANA' ? 'Campaña' : 'Descuento por cantidad';
+    if (this.estadoDePromociones === 'cargando') {
+      return { texto: etiqueta, estado: 'revisando…', seVeHoy: true };
+    }
+    if (this.estadoDePromociones === 'fallo') {
+      return { texto: etiqueta, estado: 'no se pudo revisar si se ve hoy', seVeHoy: false };
+    }
     const id = item.campanaId ?? item.descuentoPorCantidadId;
     const promocion = this.promociones.find(p => p.tipo === tipo && p.id === id);
-    const etiqueta = tipo === 'CAMPANA' ? 'Campaña' : 'Descuento por cantidad';
-    if (!promocion) return { texto: `${etiqueta} que ya no existe`, seVeHoy: false };
-    return { texto: `${etiqueta}: ${promocion.nombre}`, seVeHoy: promocion.activaHoy };
+    if (!promocion) return { texto: `${etiqueta} que ya no existe`, estado: 'hoy no se ve', seVeHoy: false };
+    const estado = promocion.activaHoy ? 'se ve hoy' : 'hoy no se ve';
+    return { texto: `${etiqueta}: ${promocion.nombre}`, estado, seVeHoy: promocion.activaHoy };
   }
 
   private idsDeLiga(liga: string): { campanaId: number | null; descuentoPorCantidadId: number | null } {

@@ -8,6 +8,16 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-16 — Cinta (admin): el conteo dice cuántas frases se ven hoy, y la liga no dice «ya no existe» mientras carga
+**Dónde:** `admin/cinta` (`GestionCintaComponent.activos` / `seVeHoy` / `descripcionDeLiga` / `estadoDePromociones`).
+**Debe comprobar:**
+- 4 frases sueltas encendidas + 1 ligada a un descuento activo hoy + 1 ligada a una campaña apagada → «Frases · 5 de 6 se ven hoy».
+- Una frase apagada (👁️) nunca cuenta, esté ligada o no.
+- Si `promociones-para-ligar` falla (lista vacía) → las ligadas no cuentan y las sueltas sí.
+- Mientras `promociones-para-ligar` no responde → la frase ligada dice «🔗 Campaña · revisando…», nunca «que ya no existe».
+- Si `promociones-para-ligar` falla → «🔗 Descuento por cantidad · no se pudo revisar si se ve hoy».
+- Ya cargadas, una frase ligada a la campaña 99 que no viene en la lista → «🔗 Campaña que ya no existe · hoy no se ve».
+
 ### 2026-12-16 — Cinta de anuncios: frases ligadas a la campaña o a un descuento por cantidad, con explicación y botón al chat
 **Dónde:** `cinta` (`CintaComponent.tieneDetalle` / `abrirDetalle` / `preguntarEnElChat` / `fechaLegible`), `cinta.model.ts` (`problemaDeLaFrase`, `diceGrupo`), `CintaService.crear` / `actualizar` / `promocionesParaLigar`, `admin/cinta` (`GestionCintaComponent`) y `ChatbotService.abrirCon` + `ChatbotComponent.ngOnInit`.
 **Debe comprobar:**

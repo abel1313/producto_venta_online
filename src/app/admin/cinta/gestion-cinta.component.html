@@ -52,7 +52,7 @@
   <!-- ── Lista ──────────────────────────────────────────────────── -->
   <div class="gca-card">
     <div class="gca-card__head">
-      <h5 class="gca-card__title">Frases · {{ activos }} de {{ items.length }} visibles</h5>
+      <h5 class="gca-card__title">Frases · {{ activos }} de {{ items.length }} se ven hoy</h5>
       <button class="gca-btn gca-btn--ghost" *ngIf="puedeSembrar"
               [disabled]="guardando" (click)="sembrarSugeridas()">✨ Cargar frases sugeridas</button>
     </div>
@@ -71,7 +71,7 @@
         <span class="gca-fila__texto">
           {{ item.texto }}
           <small class="gca-fila__liga" *ngIf="descripcionDeLiga(item) as liga" [class.gca-fila__liga--oculta]="!liga.seVeHoy">
-            🔗 {{ liga.texto }} · {{ liga.seVeHoy ? 'se ve hoy' : 'hoy no se ve' }}
+            🔗 {{ liga.texto }} · {{ liga.estado }}
           </small>
           <small class="gca-fila__liga" *ngIf="item.explicacion">💬 Con explicación al darle clic</small>
         </span>

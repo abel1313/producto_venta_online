@@ -184,7 +184,8 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     this.formProductos = this.fb.group({
       nombre:         ['', [Validators.required, Validators.maxLength(100), sinSoloEspacios, sinCodigo]],
       precioCosto:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
-      precioVenta:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
+      // QA 2026-12-16: el producto tiene que tener valor (decisión del dueño); $0 ya no se guarda. El back responde 400 igual.
+      precioVenta:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/), Validators.min(0.01)]],
       precioRebaja:   ['',  Validators.pattern(/^\d+(\.\d{1,2})?$/)],
       stock:          ['', [Validators.required, Validators.min(0)]],
       descripcion:    ['', [Validators.required, sinSoloEspacios, sinCodigo]],

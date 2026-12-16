@@ -9,6 +9,17 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-16 Agregar y actualizar producto: precio de venta mayor a $0 (QA 2.1, segunda vuelta)
+Dónde vive: `AddComponent.buildForm` (validador `min(0.01)` en `precioVenta`) y el mensaje en `add.component.html`.
+
+Debe comprobar:
+- [ ] Precio de venta `0` → bajo el campo sale «Tiene que ser mayor a $0.» y «💾 Guardar» queda deshabilitado.
+- [ ] Precio de venta `0.00` → lo mismo.
+- [ ] Precio de venta `0.01` → no hay error y se puede guardar.
+- [ ] Precio de venta `abc` → «Número válido requerido» (el texto de antes).
+- [ ] Editar un producto que ya estaba en $0 → el campo sale en rojo y no deja guardar hasta ponerle precio.
+- [ ] El pie dice «Falta llenar o corregir: …» y nombra «Precio de venta».
+
 ### 2026-12-16 Agregar/editar producto: nombre, marca, descripción y contenido sin código (QA 2.1, segunda vuelta)
 Dónde vive: `AddComponent.sinCodigo` y `mensajeDeError` (`src/app/productos/producto/add/add.component.ts`), mensaje bajo el campo en `add.component.html`.
 

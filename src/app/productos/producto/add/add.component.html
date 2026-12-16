@@ -57,7 +57,7 @@
               <input class="pf-input pf-input--money" [class.pf-input--error]="isInvalid('precioVenta')"
                      formControlName="precioVenta" inputmode="decimal" placeholder="0.00">
             </div>
-            <small class="pf-error" *ngIf="isInvalid('precioVenta')">Número válido requerido</small>
+            <small class="pf-error" *ngIf="isInvalid('precioVenta')">{{ formProductos.get('precioVenta')?.hasError('min') ? 'Tiene que ser mayor a $0.' : 'Número válido requerido' }}</small>
           </div>
         </div>
 
@@ -295,7 +295,7 @@
         </button>
 
         <p class="pf-faltantes" *ngIf="camposFaltantes.length">
-          Falta llenar: <b>{{ camposFaltantes.join(', ') }}</b>.
+          Falta llenar o corregir: <b>{{ camposFaltantes.join(', ') }}</b>.
           La imagen es opcional — no bloquea el guardado.
         </p>
 

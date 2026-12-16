@@ -145,7 +145,7 @@ export abstract class CobroPedidoBase extends FormularioCobroBase implements OnI
     (res?.erroresEnvio ?? []).forEach(e => envio.push(`⚠️ ${e}`));
     const tieneCorreo = !!this.correoCliente;
 
-    Swal.fire({
+    this.avisosDespuesDeCobrar = Swal.fire({
       icon: 'success',
       title: liquidado ? '¡Pedido liquidado!' : 'Abono registrado',
       html: `<p style="margin:0 0 8px">${escapar(texto)}</p>${envio.map(l => `<p style="margin:0">${escapar(l)}</p>`).join('')}`,
@@ -153,14 +153,15 @@ export abstract class CobroPedidoBase extends FormularioCobroBase implements OnI
       confirmButtonText: '🖨️ Imprimir ticket',
       showCancelButton: true,
       cancelButtonText: 'Cerrar'
-    }).then(r => {
-      if (r.isConfirmed) imprimirTicket(ticket);
-      if (!tieneCorreo) this.pedirCorreo(d.pedidoId, ticket);
+    }).then(async respuestaDelResultado => {
+      if (respuestaDelResultado.isConfirmed) imprimirTicket(ticket);
+      if (!tieneCorreo) await this.pedirCorreo(d.pedidoId, ticket);
     });
   }
 
-  private pedirCorreo(pedidoId: number, ticket: string): void {
-    Swal.fire({
+  /** Termina cuando se cerró la pregunta del correo y, si se mandó, su aviso de enviado o de error. */
+  private pedirCorreo(pedidoId: number, ticket: string): Promise<void> {
+    return Swal.fire({
       title: '📧 ¿Enviar ticket por correo?',
       input: 'email',
       inputPlaceholder: 'correo@ejemplo.com',
@@ -169,13 +170,15 @@ export abstract class CobroPedidoBase extends FormularioCobroBase implements OnI
       cancelButtonText: 'No, gracias',
       reverseButtons: true,
       inputValidator: v => (v && !v.includes('@')) ? 'Ingresa un correo válido' : null
-    }).then(res => {
-      if (!res.isConfirmed || !res.value) return;
+    }).then(res => new Promise<void>(terminar => {
+      if (!res.isConfirmed || !res.value) { terminar(); return; }
       this.pedidosService.reenviarComprobante(pedidoId, { correo: res.value, ticketHtml: ticket }).subscribe({
-        next: (r: any) => Swal.fire({ icon: 'success', title: '✅ Enviado', text: r?.data ?? `Ticket enviado a ${res.value}`, timer: 2000, showConfirmButton: false }),
+        next: (r: any) => Swal.fire({ icon: 'success', title: '✅ Enviado', text: r?.data ?? `Ticket enviado a ${res.value}`, timer: 2000, showConfirmButton: false })
+          .then(() => terminar()),
         error: err => Swal.fire({ icon: 'error', title: 'Error al enviar', text: err?.error?.mensaje ?? 'No se pudo enviar el correo.' })
+          .then(() => terminar())
       });
-    });
+    }));
   }
 }
 

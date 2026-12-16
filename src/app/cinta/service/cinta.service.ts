@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, forkJoin, Observable, of } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
-import { ICintaItem, ICintaRequest } from '../models/cinta.model';
+import { ICintaItem, ICintaRequest, IPromocionParaLigar } from '../models/cinta.model';
 
 /**
  * Catálogo de frases de la cinta de promociones — `/v1/cinta` (mismo patrón que
@@ -66,15 +66,30 @@ export class CintaService {
     );
   }
 
-  crear(texto: string): Observable<ICintaItem> {
-    const body: ICintaRequest = { texto: texto.trim(), activo: true, orden: this.siguienteOrden() };
+  /** Alta de una frase. La liga (campaña o descuento) y la explicación son opcionales. */
+  crear(datos: Pick<ICintaRequest, 'texto' | 'explicacion' | 'campanaId' | 'descuentoPorCantidadId'>): Observable<ICintaItem> {
+    const body: ICintaRequest = {
+      texto: datos.texto.trim(),
+      explicacion: datos.explicacion?.trim() || null,
+      campanaId: datos.campanaId ?? null,
+      descuentoPorCantidadId: datos.descuentoPorCantidadId ?? null,
+      activo: true,
+      orden: this.siguienteOrden()
+    };
     return this.http.post<{ data: ICintaItem }>(`${this.url}/save`, body).pipe(map(r => r.data));
+  }
+
+  /** Campañas y descuentos por cantidad que se pueden ligar a una frase (solo quien administra la cinta). */
+  promocionesParaLigar(): Observable<IPromocionParaLigar[]> {
+    return this.http.get<{ data: IPromocionParaLigar[] }>(`${this.url}/promociones-para-ligar`).pipe(map(r => r?.data ?? []));
   }
 
   /** `update` pide el objeto completo, con `id` incluido en el body. */
   actualizar(item: ICintaItem): Observable<ICintaItem> {
+    // `promocion` solo viene en `/activos`; no se manda de regreso.
+    const { promocion, ...cuerpo } = item;
     return this.http
-      .put<{ data: ICintaItem }>(`${this.url}/update/${item.id}`, item)
+      .put<{ data: ICintaItem }>(`${this.url}/update/${item.id}`, cuerpo)
       .pipe(map(r => r.data));
   }
 

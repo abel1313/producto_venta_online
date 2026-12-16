@@ -8,6 +8,25 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-16 — Cinta de anuncios: frases ligadas a la campaña o a un descuento por cantidad, con explicación y botón al chat
+**Dónde:** `cinta` (`CintaComponent.tieneDetalle` / `abrirDetalle` / `preguntarEnElChat` / `fechaLegible`), `cinta.model.ts` (`problemaDeLaFrase`, `diceGrupo`), `CintaService.crear` / `actualizar` / `promocionesParaLigar`, `admin/cinta` (`GestionCintaComponent`) y `ChatbotService.abrirCon` + `ChatbotComponent.ngOnInit`.
+**Debe comprobar:**
+- Frase sin explicación ni promoción → se pinta como texto, sin clic (como antes).
+- Frase con `promocion` o `explicacion` → es un botón con «›»; al darle clic se abre la ventana con el texto de la frase como título.
+- Descuento por cantidad con `piezasMinimas = 3` y 2 artículos → la ventana dice «Llevando 3 piezas o más de estos productos (puedes combinarlos)…» y lista los 2 con su precio; con `articulosDeMas = 4` → «y 4 productos más.». En ninguna parte dice «grupo».
+- Campaña sin explicación → «Pregúntanos en el chat cómo participar.»; con explicación → se ve la explicación con sus saltos de línea.
+- `hasta = 2027-01-06` → «Válido hasta el 6 de enero.»; `hasta = null` → no sale esa línea.
+- «💬 Preguntar en el chat» → se cierra la ventana, se abre el chat (si estaba minimizado) y la caja trae «Quiero saber más de: {frase}» **sin mandarlo**. Con el chat oculto por bloqueo → no hace nada.
+- La ventana se cierra con ✕, con clic fuera de la caja, con Escape y al cambiar de pantalla.
+- Una explicación con `<b>` guardada por otra vía se ve como texto (no se interpreta como HTML).
+- Admin: el selector «Cuándo se ve» lista campañas y descuentos con «activa hoy» / «apagada o fuera de fechas»; si `promociones-para-ligar` falla, solo queda «Siempre».
+- Admin: texto con `<script>` o `javascript:` → aviso rojo y + Agregar deshabilitado; explicación de más de 300 → no deja escribir más (maxlength).
+- Admin: frase ligada a un descuento con «Grupo» en el texto o la explicación → aviso «En la tienda no se usa la palabra «grupo»…» y no deja guardar; la misma frase con «Siempre» o con campaña → sí deja.
+- Admin: al agregar, se manda `campanaId` o `descuentoPorCantidadId` según la opción (nunca los dos) y la explicación sin espacios de sobra (vacía → `null`); el formulario se limpia.
+- Admin: Editar carga el texto, la liga y la explicación de la frase; Guardar manda los tres; Cancelar los limpia.
+- Admin: en la lista, una frase ligada muestra «🔗 Campaña: X · se ve hoy» o «· hoy no se ve»; si la promoción ya no existe, «… que ya no existe · hoy no se ve».
+- `CintaService.actualizar` no manda el campo `promocion`.
+
 ### 2026-12-16 — Campañas: el precio de un juguete agotado se puede bajar si está más caro que su venta (QA 2.7)
 **Dónde:** `campanas` (`CampanasComponent.precioBloqueado`, casilla «Precio de campaña» en `campanas.component.html`).
 **Debe comprobar:**

@@ -9,6 +9,22 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-16 Agregar/editar producto: nombre, marca, descripción y contenido sin código (QA 2.1, segunda vuelta)
+Dónde vive: `AddComponent.sinCodigo` y `mensajeDeError` (`src/app/productos/producto/add/add.component.ts`), mensaje bajo el campo en `add.component.html`.
+
+Debe comprobar:
+- [ ] Nombre `QA <b>PRODUCTO</b>` → bajo el campo «No puede llevar código. Escribe solo el texto.», «Guardar» deshabilitado y «Falta llenar» nombra Nombre.
+- [ ] Descripción con `<script>alert(1)</script>`, marca `<img src=x>` o contenido `javascript:x` → el mismo mensaje en su campo y «Guardar» deshabilitado.
+- [ ] Nombre `Te quiero <3` y descripción `2 < 3 piezas` → se puede guardar.
+- [ ] Editar un producto que ya tenía `<b>` en el nombre → el campo sale marcado al tocarlo y no deja guardar hasta quitarlo.
+- [ ] Si el back responde 400 «El nombre no puede llevar código…» (llamada directa) → el aviso «Error al guardar» muestra ese mensaje.
+
+### 2026-12-16 Deploy de QA y de producción en fila (concurrency)
+Dónde vive: `.github/workflows/producto-actions-qa.yml` y `proyecto-front-actions.yml`.
+
+Debe comprobar:
+- [ ] Dos merges a `qa` con segundos de diferencia → la segunda corrida espera a que termine la primera, y QA queda con el código del último merge.
+
 ### 2026-12-16 Agregar/editar producto: aviso «¿Actualizar también el viaje?» con el texto nuevo
 Dónde vive: `AddComponent.preguntarActualizarViaje` (`src/app/productos/producto/add/add.component.ts`).
 

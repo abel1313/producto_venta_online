@@ -82,6 +82,7 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     stock:        'Stock',
     descripcion:  'Descripción',
     codigoBarras: 'Código de barras',
+    contenido:    'Contenido neto',
     actualizarStock: 'Actualizar stock',
     eliminarStock:  'Eliminar stock',
   };
@@ -156,12 +157,22 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     return typeof texto === 'string' && texto.length > 0 && texto.trim().length === 0 ? { soloEspacios: true } : null;
   }
 
+  /** Una etiqueta HTML (<b>, <script>, </x>, <!--) o un enlace javascript:; la misma regla que el back, las campañas y la cinta. */
+  private static readonly ETIQUETA_O_SCRIPT = /<\s*[a-zA-Z!/?]|javascript\s*:/i;
+
+  /** Rechaza código en un texto (QA 2026-12-16: el nombre y la descripción guardaban <script>). Un «<3» o «2 < 3» sí pasan. */
+  private static sinCodigo(control: AbstractControl): ValidationErrors | null {
+    const texto = control.value;
+    return typeof texto === 'string' && AddComponent.ETIQUETA_O_SCRIPT.test(texto) ? { llevaCodigo: true } : null;
+  }
+
   /** Qué decir bajo un campo de texto o el stock, según el error que tenga (antes todo decía «Campo requerido», hasta un stock negativo). */
   mensajeDeError(campo: string): string {
     const errores = this.formProductos.get(campo)?.errors;
     if (!errores) return '';
     if (errores['required']) return 'Campo requerido';
     if (errores['soloEspacios']) return 'No puede ser solo espacios';
+    if (errores['llevaCodigo']) return 'No puede llevar código. Escribe solo el texto.';
     if (errores['maxlength']) return `Máximo ${errores['maxlength'].requiredLength} caracteres (llevas ${errores['maxlength'].actualLength})`;
     if (errores['min']) return 'No puede ser negativo';
     return 'Valor no válido';
@@ -169,17 +180,18 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   private buildForm(): void {
     const sinSoloEspacios = AddComponent.sinSoloEspacios;
+    const sinCodigo = AddComponent.sinCodigo;
     this.formProductos = this.fb.group({
-      nombre:         ['', [Validators.required, Validators.maxLength(100), sinSoloEspacios]],
+      nombre:         ['', [Validators.required, Validators.maxLength(100), sinSoloEspacios, sinCodigo]],
       precioCosto:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
       precioVenta:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
       precioRebaja:   ['',  Validators.pattern(/^\d+(\.\d{1,2})?$/)],
       stock:          ['', [Validators.required, Validators.min(0)]],
-      descripcion:    ['', [Validators.required, sinSoloEspacios]],
-      marca:          ['', [Validators.required, sinSoloEspacios]],
+      descripcion:    ['', [Validators.required, sinSoloEspacios, sinCodigo]],
+      marca:          ['', [Validators.required, sinSoloEspacios, sinCodigo]],
       color:          [''],
       piezas:         [''],
-      contenido:      [''],
+      contenido:      ['', sinCodigo],
       actualizarStock:['0'],
       eliminarStock:  ['0'],
       codigoBarras:   ['', [Validators.required, Validators.maxLength(100), sinSoloEspacios]],

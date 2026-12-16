@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 
@@ -47,7 +47,16 @@ export class ChatbotService {
   private readonly urlBuscar   = `${environment.api_Url}/v1/chatbot/buscar`;
   private readonly urlImagenes = `${environment.api_Url}/v2/articulos/imagenes`;
 
+  /** Pedidos de abrir el chat con un texto ya escrito (por ejemplo, desde la cinta de anuncios). */
+  private readonly _abrirConTexto = new Subject<string>();
+  readonly abrirConTexto$: Observable<string> = this._abrirConTexto.asObservable();
+
   constructor(private readonly http: HttpClient) {}
+
+  /** Abre el chat y deja el texto en la caja, sin mandarlo: el cliente decide si lo envía. */
+  abrirCon(texto: string): void {
+    this._abrirConTexto.next(texto);
+  }
 
   enviar(mensaje: string, historial: IMensajeChat[], sesionId: string | null): Observable<IChatbotResponse> {
     return this.http.post<IChatbotResponse>(this.urlMensaje, { mensaje, historial, sesionId });

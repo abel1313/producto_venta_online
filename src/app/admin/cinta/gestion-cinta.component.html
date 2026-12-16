@@ -23,11 +23,30 @@
              [(ngModel)]="nuevoTexto"
              (keyup.enter)="agregar()">
       <button class="gca-btn gca-btn--primary"
-              [disabled]="!nuevoTexto.trim() || guardando" (click)="agregar()">
+              [disabled]="!nuevoTexto.trim() || !!problemaNueva || guardando" (click)="agregar()">
         + Agregar
       </button>
     </div>
     <p class="gca-hint">Frases cortas funcionan mejor — la cinta se lee de reojo, no se detiene a leer.</p>
+
+    <label class="gca-label gca-label--sub">Cuándo se ve</label>
+    <select class="gca-input" [(ngModel)]="nuevaLiga" aria-label="Cuándo se ve">
+        <option value="">Siempre (mientras esté encendida)</option>
+        <optgroup label="Solo mientras esté activa la campaña" *ngIf="campanas.length">
+          <option *ngFor="let p of campanas" [value]="valorDeLiga(p)">{{ p.nombre }}{{ p.activaHoy ? ' · activa hoy' : ' · apagada o fuera de fechas' }}</option>
+        </optgroup>
+        <optgroup label="Solo mientras esté activo el descuento por cantidad" *ngIf="descuentos.length">
+          <option *ngFor="let p of descuentos" [value]="valorDeLiga(p)">{{ p.nombre }}{{ p.activaHoy ? ' · activo hoy' : ' · apagado o fuera de fechas' }}</option>
+        </optgroup>
+      </select>
+    <p class="gca-hint">Ligada a una campaña o a un descuento, la frase sale sola mientras esté activo y se quita sola cuando se apaga o se vence.</p>
+
+    <label class="gca-label gca-label--sub">Explicación al darle clic (opcional)</label>
+    <textarea class="gca-input gca-textarea" rows="3" [attr.maxlength]="maxExplicacion"
+              placeholder="Ej. Comprando $500 en otros productos, los juguetes de la campaña te salen más baratos."
+              [(ngModel)]="nuevaExplicacion"></textarea>
+    <p class="gca-hint">{{ nuevaExplicacion.length }} / {{ maxExplicacion }}. Con explicación o con liga, el cliente le puede dar clic y ve un botón para preguntar en el chat.</p>
+    <p class="gca-error" *ngIf="problemaNueva">⚠️ {{ problemaNueva }}</p>
   </div>
 
   <!-- ── Lista ──────────────────────────────────────────────────── -->
@@ -49,7 +68,13 @@
 
       <!-- Modo lectura -->
       <ng-container *ngIf="editandoId !== item.id">
-        <span class="gca-fila__texto">{{ item.texto }}</span>
+        <span class="gca-fila__texto">
+          {{ item.texto }}
+          <small class="gca-fila__liga" *ngIf="descripcionDeLiga(item) as liga" [class.gca-fila__liga--oculta]="!liga.seVeHoy">
+            🔗 {{ liga.texto }} · {{ liga.seVeHoy ? 'se ve hoy' : 'hoy no se ve' }}
+          </small>
+          <small class="gca-fila__liga" *ngIf="item.explicacion">💬 Con explicación al darle clic</small>
+        </span>
 
         <div class="gca-fila__acciones">
           <button class="gca-icono" title="Subir"  [disabled]="i === 0 || guardando"                (click)="subir(item)">↑</button>
@@ -64,13 +89,28 @@
 
       <!-- Modo edición -->
       <ng-container *ngIf="editandoId === item.id">
-        <input class="gca-input gca-input--edit" type="text" [attr.maxlength]="maxLargo"
-               [(ngModel)]="textoEditado"
-               (keyup.enter)="guardarEdicion()"
-               (keyup.escape)="cancelarEdicion()">
+        <div class="gca-edicion">
+          <input class="gca-input gca-input--edit" type="text" [attr.maxlength]="maxLargo"
+                 [(ngModel)]="textoEditado"
+                 (keyup.enter)="guardarEdicion()"
+                 (keyup.escape)="cancelarEdicion()">
+          <select class="gca-input" [(ngModel)]="ligaEditada" aria-label="Cuándo se ve">
+        <option value="">Siempre (mientras esté encendida)</option>
+        <optgroup label="Solo mientras esté activa la campaña" *ngIf="campanas.length">
+          <option *ngFor="let p of campanas" [value]="valorDeLiga(p)">{{ p.nombre }}{{ p.activaHoy ? ' · activa hoy' : ' · apagada o fuera de fechas' }}</option>
+        </optgroup>
+        <optgroup label="Solo mientras esté activo el descuento por cantidad" *ngIf="descuentos.length">
+          <option *ngFor="let p of descuentos" [value]="valorDeLiga(p)">{{ p.nombre }}{{ p.activaHoy ? ' · activo hoy' : ' · apagado o fuera de fechas' }}</option>
+        </optgroup>
+      </select>
+          <textarea class="gca-input gca-textarea" rows="3" [attr.maxlength]="maxExplicacion"
+                    placeholder="Explicación al darle clic (opcional)"
+                    [(ngModel)]="explicacionEditada"></textarea>
+          <p class="gca-error" *ngIf="problemaEdicion">⚠️ {{ problemaEdicion }}</p>
+        </div>
         <div class="gca-fila__acciones">
           <button class="gca-btn gca-btn--primary gca-btn--sm"
-                  [disabled]="!textoEditado.trim() || guardando" (click)="guardarEdicion()">Guardar</button>
+                  [disabled]="!textoEditado.trim() || !!problemaEdicion || guardando" (click)="guardarEdicion()">Guardar</button>
           <button class="gca-btn gca-btn--ghost gca-btn--sm" (click)="cancelarEdicion()">Cancelar</button>
         </div>
       </ng-container>

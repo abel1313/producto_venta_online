@@ -198,3 +198,23 @@
   .gca-fila { flex-wrap: wrap; }
   .gca-fila__texto { flex: 1 1 100%; white-space: normal; }
 }
+
+// ── Liga a campaña o descuento y explicación (2026-12-16) ─────────────────────
+.gca-label--sub { margin-top: 12px; }
+.gca-textarea { width: 100%; resize: vertical; min-height: 64px; }
+.gca-error { margin: 6px 0 0; color: #c0392b; font-size: 0.85rem; }
+.gca-fila__liga {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  opacity: 0.85;
+  white-space: normal;
+  &--oculta { opacity: 0.6; font-style: italic; }
+}
+.gca-edicion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}

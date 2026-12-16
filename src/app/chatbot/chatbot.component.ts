@@ -81,6 +81,15 @@ export class ChatbotComponent implements OnInit, AfterViewChecked, OnDestroy {
   ngOnInit(): void {
     this.sesionId = this.leerSesionId();
 
+    // La cinta de anuncios pide abrir el chat con una pregunta ya escrita («Quiero saber más de…»).
+    // Se deja en la caja sin mandarla: el cliente la revisa y la envía si quiere.
+    this.chatbotService.abrirConTexto$.subscribe(texto => {
+      if (this.oculto) return;
+      if (this.minimizado) this.toggle();
+      this.inputTexto = (texto ?? '').slice(0, this.largoMaximoDelMensaje);
+      this.pendingScroll = true;
+    });
+
     // ⚠️ getEstado() ya devuelve el objeto desenvuelto (ver negocio.service.ts) -- antes este
     // código hacía `res.data`, un nivel de más, así que `estado` quedaba `undefined` y
     // `estado.abierto` tiraba un TypeError dentro del `next` (que el `error:` del mismo

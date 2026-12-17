@@ -2,6 +2,7 @@ import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/co
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { IScannerControls } from '@zxing/browser';
 import { iniciarEscanerConAutofoco } from '../shared/barcode-scanner.util';
+import { ETIQUETA_O_SCRIPT } from '../shared/sin-codigo.validator';
 import Swal from 'sweetalert2';
 import { IPalabraClave } from '../palabras-clave/models/palabra-clave.model';
 import { IArchivoSeleccionado, ICompletarProducto, IEstadoCargaProducto, ITarjetaCaptura } from './models/carga-imagen.model';
@@ -393,6 +394,11 @@ export class CargaImagenesComponent implements OnInit, OnDestroy {
 
   guardarAvance(publicar: boolean): void {
     if (!this.editando || this.guardando) { return; }
+    const problema = this.problemaDelFormulario(publicar);
+    if (problema) {
+      this.errorForm = problema;
+      return;
+    }
     this.guardando = true;
     this.errorForm = '';
 
@@ -432,6 +438,50 @@ export class CargaImagenesComponent implements OnInit, OnDestroy {
           ?? 'No se pudo guardar. Revisa los datos e intenta de nuevo.';
       }
     });
+  }
+
+  /**
+   * QA 2026-12-17: se publicó un borrador con <script> en el nombre y precio de venta -$10. Las mismas
+   * reglas que el back (CargaImagenesServiceImpl): textos sin código y números sin negativos siempre;
+   * al publicar, además, nombre, precio de venta mayor a $0 y descuento menor al de venta. El avance
+   * se puede guardar a medias. Regresa el aviso, o '' si todo está bien.
+   */
+  private problemaDelFormulario(publicar: boolean): string {
+    const textos: [string | null | undefined, string][] = [
+      [this.form.nombre, 'El nombre'],
+      [this.form.marca, 'La marca'],
+      [this.form.color, 'El color'],
+      [this.form.contenido, 'El contenido'],
+      [this.form.descripcion, 'La descripción'],
+      [this.form.codigoBarras, 'El código de barras']
+    ];
+    const textoConCodigo = textos.find(([texto]) => typeof texto === 'string' && ETIQUETA_O_SCRIPT.test(texto));
+    if (textoConCodigo) {
+      return `${textoConCodigo[1]} no puede llevar código. Escribe solo el texto.`;
+    }
+    const numeros: [number | null | undefined, string][] = [
+      [this.form.precioCosto, 'El precio costo'],
+      [this.form.precioVenta, 'El precio de venta'],
+      [this.form.precioRebaja, 'El precio rebaja'],
+      [this.form.piezas, 'El número de piezas']
+    ];
+    const numeroNegativo = numeros.find(([numero]) => numero != null && Number(numero) < 0);
+    if (numeroNegativo) {
+      return `${numeroNegativo[1]} no puede ser negativo.`;
+    }
+    if (!publicar) { return ''; }
+    if (!this.form.nombre?.trim()) {
+      return 'Para publicar, escribe el nombre del producto.';
+    }
+    const precioDeVenta = Number(this.form.precioVenta ?? 0);
+    if (!(precioDeVenta > 0)) {
+      return 'Para publicar, el precio de venta tiene que ser mayor a $0.';
+    }
+    const precioConDescuento = Number(this.form.precioRebaja ?? 0);
+    if (precioConDescuento > 0 && precioConDescuento >= precioDeVenta) {
+      return `El precio rebaja tiene que ser menor al de venta ($${precioDeVenta.toFixed(2)}). Déjalo en 0 si no lleva descuento.`;
+    }
+    return '';
   }
 
   // ---------- Utilidades ----------

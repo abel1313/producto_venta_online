@@ -1506,3 +1506,17 @@ Debe comprobar:
 - Id que no existe → aviso «Ese producto no existe.» y regresa a `/productos/buscar`.
 - `PantallaGuard` en una ruta sin `data.accion` → se comporta igual que antes.
 - Independizar un artículo de $120 cuyo producto vale $95 → el modal propone $120.
+
+## 2026-12-17 · Carga rápida: revisar el formulario antes de guardar o publicar (pruebas de QA)
+
+**Qué se hizo y dónde:**
+- `CargaImagenesComponent.problemaDelFormulario(publicar)`, que llama `guardarAvance` antes de mandar nada. Usa `ETIQUETA_O_SCRIPT` de `shared/sin-codigo.validator.ts`. El aviso sale en `errorForm`, como los errores del back.
+
+**Debe comprobar:**
+- Nombre `QA <script>…`, marca `<b>QA</b>`, color `javascript:alert(1)`, contenido, descripción con una imagen con `onerror` o código de barras con una etiqueta → «El nombre (o el campo que sea) no puede llevar código. Escribe solo el texto.» y no llama al servicio.
+- Precio costo -50, venta -10, rebaja -1 o piezas -3 → «… no puede ser negativo.» y no llama al servicio.
+- «Guardar avance» con el nombre vacío y precio 0 → sí llama al servicio.
+- «Guardar y publicar» sin nombre o solo con espacios → «Para publicar, escribe el nombre del producto.»
+- «Guardar y publicar» con precio de venta vacío o 0 → «Para publicar, el precio de venta tiene que ser mayor a $0.»
+- Venta 100 y rebaja 100 o 999 → «El precio rebaja tiene que ser menor al de venta ($100.00)…»; rebaja 0 u 80 → sí publica.
+- «Rojo y negro», «Niño 3-4 años», «2 < 3» → pasan.

@@ -8,7 +8,10 @@ import { EntregaZonaService } from './service/entrega-zona.service';
 import { IEntregaZonaSemana } from './models/entrega-zona.model';
 import { CENTRO_MAPA_GENERICO } from '../shared/selector-ubicacion/selector-ubicacion.component';
 
-import { aIsoLocal } from '../shared/fecha.util';
+import { aIsoLocal, hoyIso } from '../shared/fecha.util';
+import { escaparHtml } from '../shared/escapar-html.util';
+import { sinSoloEspacios } from '../validador/validador';
+import { MENSAJE_SIN_CODIGO, sinCodigo } from '../shared/sin-codigo.validator';
 // "Entregas por zona" (2026-09-04): el cliente en el checkout solo elige la ZONA (Zacazonapan,
 // Tejupilco, Luvianos...), nunca un punto exacto -- el dueño hace un viaje por semana a cada
 // zona y decide un único punto de encuentro para todos los que pidieron ahí esa semana. Aquí se
@@ -80,7 +83,16 @@ export class EntregasZonaComponent implements OnInit {
   // migration_submenu_entregas_zona.sql. Ver zona/pendientes es el View general de la pantalla
   // (PantallaGuard ya lo cubre); "programar" (el botón que manda correos reales a los clientes)
   // es la única acción de escritura -- no hay nada más que separar en esta pantalla.
-  get puedeProgramar(): boolean {
+  readonly mensajeSinCodigo = MENSAJE_SIN_CODIGO;
+
+  /** El viaje no puede ser antes de hoy: el back también lo rechaza. */
+  get hoy(): string {
+    return hoyIso();
+  }
+
+  get ctrlPunto() { return this.form.get('puntoEncuentro'); }
+
+    get puedeProgramar(): boolean {
     return this.authService.tieneEscritura('entregas-zona');
   }
 
@@ -88,7 +100,9 @@ export class EntregasZonaComponent implements OnInit {
     this.form = this.fb.group({
       fecha: ['', Validators.required],
       hora: ['', Validators.required],
-      puntoEncuentro: ['', Validators.required]
+      // 2026-12-17 (QA de Envíos): el punto va dentro del correo a todos los clientes de la zona.
+      // El back ya rechaza código y escapa el correo; aquí se avisa antes de mandarlo.
+      puntoEncuentro: ['', [Validators.required, sinSoloEspacios, sinCodigo, Validators.maxLength(255)]]
     });
 
     this.aplicarSemanaEnCurso();
@@ -208,8 +222,10 @@ export class EntregasZonaComponent implements OnInit {
 
     Swal.fire({
       title: `¿Avisar a ${n} cliente${n === 1 ? '' : 's'}?`,
-      html: `<p>Se les avisará que la entrega en <b>${this.nombreZonaActual}</b> es el ` +
-            `<b>${fecha}</b> a las <b>${hora}</b>, en <b>${puntoEncuentro}</b>.</p>` +
+      // Zona, hora y punto se escapan: el aviso usa html y antes pintaba como HTML lo que se
+      // escribiera en el punto de encuentro (QA 2026-12-17).
+      html: `<p>Se les avisará que la entrega en <b>${escaparHtml(this.nombreZonaActual)}</b> es el ` +
+            `<b>${escaparHtml(fecha)}</b> a las <b>${escaparHtml(hora)}</b>, en <b>${escaparHtml(puntoEncuentro)}</b>.</p>` +
             (this.hayPuntoEnElMapa
               ? `<p>Les llega también el botón <b>Cómo llegar</b> con la ruta al punto marcado.</p>`
               : `<p>Sin ubicación en el mapa solo verán la referencia escrita — márcala si la zona es difícil de explicar.</p>`),

@@ -1580,3 +1580,19 @@ Debe comprobar:
 - La pantalla muestra «Son 12 columnas» con «(sin uso)» en 7º lugar y la descripción en 8º.
 - Un Excel armado siguiendo esa ayuda deja la descripción, el stock, el color, la marca y el contenido cada uno en su campo.
 - Al subir un Excel con una fila buena y una sin nombre, el recuadro de resultado muestra 1 insertado, 1 omitido y el error «Fila N: falta el nombre del producto.»
+
+## 2026-12-17 · Dinero al cancelar: regresarlo o dejarlo a favor (R-D1)
+
+**Qué se hizo:** al cancelar un pedido con dinero, después del motivo se pregunta qué pasa con el dinero.
+**Dónde vive:** `shared/dinero-al-cancelar.util.ts` (`DineroDevueltoService`, `preguntarDestinoDelDinero`),
+`MisPedidosComponent.cancelarPedido`, `AbonosComponent.ejecutarCancelacion`, `PedidosService.cancelarConMotivo`,
+etiqueta «💚 Saldo a favor» en el historial de pagos del detalle.
+
+**Debe comprobar:**
+- Pedido sin dinero (`dineroAlCancelar = 0`) → no sale la segunda pregunta y se cancela como antes (sin `destinoDinero`).
+- Apartado con $200 y datos del cliente → botones «Dejarle $200.00 a favor» (manda `DEJARLO_A_FAVOR`) y «Regresarle $200.00» (manda `REGRESARLO`); «No cancelar» → no llama al back.
+- `puedeDejarseAFavor = false` → solo «Regresarle $X» y el aviso de «👤 Agregar datos del cliente».
+- `disponible = false` o el GET falla (403, sin red) → no pregunta y cancela sin `destinoDinero`.
+- Un nombre como `<img src=x onerror=alert(1)>` en `duenoNombre` o en el mensaje del back se ve como texto, no se ejecuta.
+- Mis pedidos: el aviso de éxito muestra el texto del back («…Quedan $200.00 a favor de …») y espera Aceptar cuando hubo dinero.
+- `DELETE /v1/pedidos/delete/{id}` lleva `&destinoDinero=` solo cuando se eligió.

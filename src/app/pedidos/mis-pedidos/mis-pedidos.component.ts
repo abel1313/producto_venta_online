@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { DineroDevueltoService, preguntarDestinoDelDinero } from 'src/app/shared/dinero-al-cancelar.util';
 import { DetallePedidoComponent } from '../detalle-pedido/detalle-pedido.component';
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, skip, switchMap, take, takeUntil } from 'rxjs/operators';
@@ -421,6 +422,8 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     private readonly preferenciaFiltro: PreferenciaFiltroService
   ) {}
 
+  /** Dinero al cancelar (R-D1). Con inject() para no cambiar el constructor. */
+  private readonly dineroDevuelto = inject(DineroDevueltoService);
   private readonly destroy$ = new Subject<void>();
   /** Cada tecla del buscador pasa por aquí; se busca 400 ms después de la última. */
   private readonly texto$ = new Subject<void>();
@@ -688,12 +691,21 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
       confirmButtonColor: 'var(--pk-danger)',
       didOpen: motivoFrag.didOpen,
       preConfirm: motivoFrag.preConfirm
-    }).then(result => {
+    }).then(async result => {
       if (result.isConfirmed) {
-        this.pedidoService.cancelarConMotivo(item.pedido.id, result.value).subscribe({
-          next: () => {
+        // R-D1: si el pedido tiene dinero, quien cancela elige si se le regresa o se queda a favor del cliente.
+        const info = await this.dineroDevuelto.delPedidoOSinDatos(item.pedido.id);
+        const dinero = await preguntarDestinoDelDinero(info);
+        if (!dinero.seguir) {
+          return;
+        }
+        this.pedidoService.cancelarConMotivo(item.pedido.id, result.value, dinero.destino).subscribe({
+          next: (res) => {
             this.pedidoGenerico = this.pedidoGenerico.filter(p => p.pedido.id !== item.pedido.id);
-            Swal.fire({ title: 'Pedido cancelado correctamente', icon: 'success', timer: 1600, showConfirmButton: false });
+            const mensaje: string = typeof res?.data === 'string' && res.data.trim() ? res.data : 'Pedido cancelado correctamente';
+            const conDinero = !!dinero.destino;
+            Swal.fire({ title: 'Pedido cancelado', text: mensaje, icon: 'success', timer: conDinero ? undefined : 1600,
+              showConfirmButton: conDinero });
           },
           error: (err) => Swal.fire({ title: 'Error al cancelar el pedido', text: (err?.error?.mensaje ?? err?.error?.message) ?? 'No se pudo cancelar el pedido.', icon: 'error' })
         });

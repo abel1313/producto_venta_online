@@ -384,7 +384,7 @@
       <div class="dp-abono-historial__item" *ngFor="let a of detalle?.abonos">
         <span class="dp-abono-historial__monto">{{ a.monto | currency:'$' }}</span>
         <span class="dp-abono-historial__metodo">
-          {{ a.metodoPago === 'EFECTIVO' ? '💵 Efectivo' : a.metodoPago === 'TRANSFERENCIA' ? '🏦 Transferencia' : a.metodoPago }}
+          {{ a.metodoPago === 'EFECTIVO' ? '💵 Efectivo' : a.metodoPago === 'TRANSFERENCIA' ? '🏦 Transferencia' : a.metodoPago === 'SALDO_A_FAVOR' ? '💚 Saldo a favor' : a.metodoPago }}
         </span>
         <span class="dp-abono-historial__fecha">{{ a.fechaPago | date:'dd/MM/yyyy' }}</span>
         <span class="dp-abono-historial__nota" *ngIf="a.nota">"{{ a.nota }}"</span>

@@ -1520,3 +1520,12 @@ Debe comprobar:
 - «Guardar y publicar» con precio de venta vacío o 0 → «Para publicar, el precio de venta tiene que ser mayor a $0.»
 - Venta 100 y rebaja 100 o 999 → «El precio rebaja tiene que ser menor al de venta ($100.00)…»; rebaja 0 u 80 → sí publica.
 - «Rojo y negro», «Niño 3-4 años», «2 < 3» → pasan.
+
+## 2026-12-17 · Cargar Excel: texto de ayuda con las 12 columnas (pruebas de QA)
+
+**Qué se hizo y dónde:** `documentos/carga-archivo/carga-archivo.component.html`, recuadro ℹ️. Decía 11 columnas con la descripción en 7º lugar, pero el back lee 12 (la 7ª no se usa y la descripción es la 8ª). Ahora dice las 12 y las reglas de las filas.
+
+**Debe comprobar:**
+- La pantalla muestra «Son 12 columnas» con «(sin uso)» en 7º lugar y la descripción en 8º.
+- Un Excel armado siguiendo esa ayuda deja la descripción, el stock, el color, la marca y el contenido cada uno en su campo.
+- Al subir un Excel con una fila buena y una sin nombre, el recuadro de resultado muestra 1 insertado, 1 omitido y el error «Fila N: falta el nombre del producto.»

@@ -9,6 +9,16 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-17 Entregas por zona: el punto de encuentro no lleva código y el aviso no pinta HTML
+Dónde vive: `EntregasZonaComponent` (`entregas-zona`): validadores de `puntoEncuentro`, `[min]="hoy"` en la fecha y el `html` del aviso de `programar()`.
+
+Debe comprobar:
+- [ ] Escribir en Punto de encuentro una etiqueta de script → «No puede llevar código. Escribe solo el texto.» y «Avisar» queda desactivado.
+- [ ] Solo espacios → «No puede quedar con solo espacios»; vacío después de tocarlo → «Escribe dónde los vas a esperar».
+- [ ] El calendario de la fecha no deja escoger un día antes de hoy.
+- [ ] Punto `Frente a <b>la iglesia</b>` (sin código peligroso pero con etiqueta) → no deja avisar; con `Frente a "La Iglesia" & tienda` → el aviso de confirmación lo muestra tal cual, sin pintar HTML.
+- [ ] Al cancelar el aviso de confirmación no se manda nada (no cambia ningún pedido).
+
 ### 2026-12-17 Zonas de entrega: el nombre no lleva código y los negativos avisan
 Dónde vive: `GestionLugaresComponent` (`lugares-entrega/gestion`): validadores del `form`, getter `hayDatosNoValidos`, `guardar()` y `eliminar()`.
 

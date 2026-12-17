@@ -9,6 +9,22 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-17 Pedidos atrasados: aviso ⏰ junto al sobre y filtro «Solo atrasados» que no se guarda
+Dónde vive: `AvisoPedidosAtrasadosComponent` (`shared/aviso-pedidos-atrasados`), `SoloAtrasadosEnPantallaService`, `PedidosService.contarAtrasados`, `.avisos-flotantes` en `app.component`; en `MisPedidosComponent`: `soloAtrasados`, `mostrarSoloAtrasados`, `quitarSoloAtrasados`, `guardarFiltros` y la lectura de `?atrasados=1`.
+
+Debe comprobar:
+- [ ] Con la acción `pedidos/mis-pedidos:aviso-atrasados` y el back contestando `{cantidad: 3}` → se ve ⏰ 3 a la izquierda del sobre ✉️; con `cantidad: 0`, con 403 o con error de red → no se ve nada y la página no truena.
+- [ ] Sin la acción → nunca se llama a `/v1/pedidos/atrasados/conteo`.
+- [ ] Con la pestaña oculta no consulta; consulta una vez por minuto y nunca dos peticiones a la vez.
+- [ ] Con el sobre y el reloj a la vez, los dos se tocan bien (en celular de 360 px también) y el hueco entre ellos no tapa la página.
+- [ ] Tocar ⏰ desde otra pantalla → abre Mis pedidos con el aviso «Solo pedidos atrasados…» y la búsqueda manda `entrega=PENDIENTES_ATRASADOS`; la dirección queda sin `?atrasados=1`.
+- [ ] Tocar ⏰ estando ya en Mis pedidos con otros filtros → cambia a «Solo atrasados»; «Quitar» regresa exactamente a los filtros de antes.
+- [ ] Llegar directo con `?atrasados=1` y tocar «Quitar» → se cargan los filtros guardados de la persona.
+- [ ] Con «Solo atrasados» puesto, marcar otro chip (ej. Ir pagando) → busca pero **no** guarda en `preferenciafiltro`; recargar la página → salen los filtros guardados de antes, no los atrasados.
+- [ ] Con «Solo atrasados» puesto en Mis pedidos, el ⏰ se esconde; al quitarlo o salir de la pantalla vuelve a verse.
+- [ ] El resumen dice «Buscando: ⏰ Solo atrasados · N pedidos» y N es el mismo número que tenía el ⏰.
+- [ ] Un filtro guardado con `entrega: 'PENDIENTES_ATRASADOS'` (de otra versión) se ignora al leerlo.
+
 ### 2026-12-17 Entregas por zona: el punto de encuentro no lleva código y el aviso no pinta HTML
 Dónde vive: `EntregasZonaComponent` (`entregas-zona`): validadores de `puntoEncuentro`, `[min]="hoy"` en la fecha y el `html` del aviso de `programar()`.
 

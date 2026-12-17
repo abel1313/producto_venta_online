@@ -930,3 +930,35 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     filter: brightness(1.15);
   }
 }
+
+// ⏰ Solo atrasados (aviso de pedidos atrasados, P-A1 del back, 2026-12-17)
+.mp-solo-atrasados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--pk-warning, #f59e0b);
+  border-radius: 8px;
+  background: var(--pk-warning-soft, rgba(245, 158, 11, 0.10));
+  color: var(--app-text);
+  font-size: 0.85rem;
+
+  &__quitar {
+    padding: 4px 12px;
+    border: 1px solid var(--pk-warning-to, #d97706);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--app-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--pk-warning-soft, rgba(245, 158, 11, 0.10));
+    }
+  }
+}

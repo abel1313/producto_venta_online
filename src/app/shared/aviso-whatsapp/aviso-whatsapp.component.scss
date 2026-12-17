@@ -1,10 +1,7 @@
 // Sobre ✉️ que parpadea cuando hay conversaciones de WhatsApp esperando a una persona (back R26). Colores de los tokens
 // de la app (día y noche); el parpadeo se apaga si la persona pidió menos movimiento.
+// La posición fija (arriba a la derecha) la pone `.avisos-flotantes` de app.component, que también lleva el ⏰ de atrasados.
 .aw {
-  position: fixed;
-  z-index: 1200;
-  top: calc(14px + env(safe-area-inset-top, 0px));
-  right: 18px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -56,5 +53,5 @@
 }
 
 @media (max-width: 560px) {
-  .aw { right: 10px; padding: 6px 10px; }
+  .aw { padding: 6px 10px; }
 }

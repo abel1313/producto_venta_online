@@ -88,3 +88,24 @@
 }
 
 /* los inputs se manejan por tema en styles.scss para evitar conflictos */
+
+/* ── Avisos flotantes (✉️ WhatsApp y ⏰ pedidos atrasados), uno junto al otro arriba a la derecha ── */
+.avisos-flotantes {
+  position: fixed;
+  z-index: 1200;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: 18px;
+  display: flex;
+  flex-direction: row-reverse; /* el sobre se queda pegado a la orilla, como antes; el reloj a su izquierda */
+  align-items: center;
+  gap: 8px;
+  pointer-events: none; /* el hueco entre los dos no tapa la página; cada botón sí recibe el toque */
+
+  ::ng-deep button {
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .avisos-flotantes { right: 10px; gap: 6px; }
+}

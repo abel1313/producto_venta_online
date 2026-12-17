@@ -5,6 +5,7 @@ import { AuthService } from 'src/app/auth/auth.service';
 import { IPalabraClave } from '../models/palabra-clave.model';
 import { PalabraClaveService } from '../service/palabra-clave.service';
 import { sinSoloEspacios } from 'src/app/validador/validador';
+import { MENSAJE_SIN_CODIGO, sinCodigo } from 'src/app/shared/sin-codigo.validator';
 
 // Componente CRUD para el catálogo de palabras clave — solo accesible para admin
 @Component({
@@ -22,6 +23,8 @@ export class GestionPalabrasClave implements OnInit {
   editandoId: number | null = null;
 
   form!: FormGroup;
+
+  readonly mensajeSinCodigo = MENSAJE_SIN_CODIGO;
 
   // El CRUD genérico no devuelve total de registros — "hay siguiente página" se infiere:
   // si la página actual llegó completa (length === size), probablemente hay más. Mismo
@@ -50,7 +53,7 @@ export class GestionPalabrasClave implements OnInit {
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      nombre: ['', [Validators.required, Validators.maxLength(80), sinSoloEspacios]]
+      nombre: ['', [Validators.required, Validators.maxLength(80), sinSoloEspacios, sinCodigo]]
     });
     this.cargar();
   }
@@ -110,14 +113,17 @@ export class GestionPalabrasClave implements OnInit {
       error: err => {
         this.guardando = false;
         const msg = err?.error?.mensaje ?? 'Error al guardar';
-        Swal.fire({ icon: 'error', title: msg });
+        // titleText: el mensaje del back puede repetir lo que se escribió; nunca se pinta como HTML.
+        Swal.fire({ icon: 'error', titleText: msg });
       }
     });
   }
 
   eliminar(p: IPalabraClave): void {
+    // titleText y no title: con title el nombre se pintaba como HTML (QA 2026-12-17, la categoría
+    // «<script>alert(1)</script>» salía en blanco en este aviso porque el navegador la tomaba como etiqueta).
     Swal.fire({
-      title: `¿Eliminar "${p.nombre}"?`,
+      titleText: `¿Eliminar "${p.nombre}"?`,
       text:  'Los productos y artículos que la usan quedarán sin categoría.',
       icon:  'warning',
       showCancelButton:   true,
@@ -133,7 +139,11 @@ export class GestionPalabrasClave implements OnInit {
           this.cargar();
           Swal.fire({ icon: 'success', title: 'Eliminada', timer: 1200, showConfirmButton: false });
         },
-        error: () => Swal.fire({ icon: 'error', title: 'Error al eliminar' })
+        error: err => Swal.fire({
+          icon: 'error',
+          titleText: 'Error al eliminar',
+          text: err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo eliminar la categoría. Intenta de nuevo.'
+        })
       });
     });
   }

@@ -15,12 +15,15 @@
                [placeholder]="editandoId ? 'Nuevo nombre…' : 'Nueva categoría…'"
                autocomplete="off"
                maxlength="80" />
-        <small class="pk-error" *ngIf="ctrl?.invalid && ctrl?.touched">
-          El nombre es obligatorio
-        </small>
+        <ng-container *ngIf="ctrl?.invalid && (ctrl?.touched || ctrl?.dirty)">
+          <small class="pk-error" *ngIf="ctrl?.hasError('required')">El nombre es obligatorio</small>
+          <small class="pk-error" *ngIf="ctrl?.hasError('soloEspacios')">No puede quedar con solo espacios</small>
+          <small class="pk-error" *ngIf="ctrl?.hasError('llevaCodigo')">{{ mensajeSinCodigo }}</small>
+          <small class="pk-error" *ngIf="ctrl?.hasError('maxlength')">Hasta 80 letras</small>
+        </ng-container>
       </div>
 
-      <button class="pk-btn pk-btn--save" type="submit" [disabled]="guardando">
+      <button class="pk-btn pk-btn--save" type="submit" [disabled]="guardando || (ctrl?.dirty && ctrl?.invalid)">
         {{ editandoId ? '💾 Actualizar' : '➕ Agregar' }}
       </button>
 

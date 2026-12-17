@@ -9,6 +9,18 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-17 Categorías: el nombre no lleva código y el aviso de eliminar no pinta HTML
+Dónde vive: `palabras-clave/gestion/gestion-palabras-clave.component` (`sinCodigo` en el form, mensajes por error, `titleText` en los Swal de guardar y eliminar, mensaje del back al fallar el borrado).
+
+Debe comprobar:
+- [ ] Escribir `<script>alert(1)</script>` → sale «No puede llevar código. Escribe solo el texto.» y ➕ Agregar queda deshabilitado; no se llama al back.
+- [ ] Escribir solo espacios → «No puede quedar con solo espacios» y Agregar deshabilitado; vaciar el campo después de escribir → «El nombre es obligatorio».
+- [ ] `TALLA <3` → no marca error y se guarda.
+- [ ] Editar una categoría y poner una etiqueta de script → «💾 Actualizar» deshabilitado con el mismo mensaje.
+- [ ] Si el back responde 400 con `mensaje`, el Swal muestra ese texto tal cual (como texto, no HTML).
+- [ ] 🗑️ sobre una categoría cuyo nombre trae `<b>X</b>` (creada por BD) → el aviso dice literalmente `¿Eliminar "<B>X</B>"?`, sin negritas.
+- [ ] Si el borrado falla, el Swal dice «Error al eliminar» y abajo el mensaje del back (o «No se pudo eliminar la categoría. Intenta de nuevo.»).
+
 ### 2026-12-16 Descuento solo a algunas piezas del mismo artículo (hotfix: termo $350, 2 piezas, 1 a $320)
 Dónde vive: `variante/models/partes-de-linea.ts`, `CarritoVarianteService.cambiarPiezasConOtroPrecio`, `venta-variante` (control «N de M con descuento» y el `flatMap` del pedido), `venta-directa` (precarga del carrito y `puedeSumarPieza`) y el 💲 de `buscar.component.ts` (`abrirModalPrecio`).
 

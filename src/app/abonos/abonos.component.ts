@@ -1,4 +1,5 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { DineroDevueltoService, preguntarDestinoDelDinero } from 'src/app/shared/dinero-al-cancelar.util';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, finalize, take, takeUntil } from 'rxjs/operators';
@@ -99,6 +100,9 @@ export class AbonosComponent implements OnInit, OnDestroy {
   // ── Usuario ───────────────────────────────────────────────────────
   idUsuario = 0;
   private destroy$ = new Subject<void>();
+
+  /** Dinero al cancelar (R-D1). Con inject() para no cambiar el constructor. */
+  private readonly dineroDevuelto = inject(DineroDevueltoService);
 
   constructor(
     private readonly abonoService:    AbonoService,
@@ -277,10 +281,14 @@ export class AbonosComponent implements OnInit, OnDestroy {
       confirmButtonColor:  'var(--pk-danger)',
       didOpen:    motivoFrag.didOpen,
       preConfirm: motivoFrag.preConfirm
-    }).then(result => {
+    }).then(async result => {
       if (!result.isConfirmed) return;
       const motivo = result.value as string;
-      this.abonoService.cancelar(opts.pedidoId, { motivo }).subscribe({
+      // R-D1: si el pedido tiene dinero, quien cancela elige si se le regresa o se queda a favor del cliente.
+      const info = await this.dineroDevuelto.delPedidoOSinDatos(opts.pedidoId);
+      const dinero = await preguntarDestinoDelDinero(info);
+      if (!dinero.seguir) return;
+      this.abonoService.cancelar(opts.pedidoId, { motivo, destinoDinero: dinero.destino }).subscribe({
         next: res => {
           const data     = res?.data;
           const stockMsg = data?.stockDevuelto ? ' El stock fue devuelto.' : '';
@@ -309,18 +317,19 @@ export class AbonosComponent implements OnInit, OnDestroy {
               Swal.fire({
                 icon:               'success',
                 title:              'Cancelado',
-                html:               `<p style="margin:0">${(data?.mensaje ?? 'Pedido cancelado.') + stockMsg}</p>`,
+                html:               `<p style="margin:0">${escaparHtml((data?.mensaje ?? 'Pedido cancelado.') + stockMsg)}</p>`,
                 showConfirmButton:  !!htmlTicket,
                 confirmButtonText:  '🖨️ Imprimir ticket',
                 showCancelButton:   !!htmlTicket,
                 cancelButtonText:   'Cerrar',
-                timer:              htmlTicket ? undefined : 3500
+                timer:              htmlTicket || data?.destinoDinero ? undefined : 3500
               }).then(result => {
                 if (result.isConfirmed && htmlTicket) imprimirTicket(htmlTicket);
               });
             },
             error: () => {
-              Swal.fire({ icon: 'success', title: 'Cancelado', text: (data?.mensaje ?? 'Pedido cancelado.') + stockMsg, timer: 3500, showConfirmButton: false });
+              Swal.fire({ icon: 'success', title: 'Cancelado', text: (data?.mensaje ?? 'Pedido cancelado.') + stockMsg,
+                timer: data?.destinoDinero ? undefined : 3500, showConfirmButton: !!data?.destinoDinero });
             }
           });
         },

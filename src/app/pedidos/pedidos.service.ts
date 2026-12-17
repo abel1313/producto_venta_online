@@ -82,8 +82,10 @@ export class PedidosService extends CrudGenericService<IPedidos> {
       return this.http.delete<ResponseGeneric<string>>(`${this.url}/v1/pedidos/${pedidoId}/detalle/${productoId}?cantidad=${cantidad}${linea}`);
     }
 
-    cancelarConMotivo(id: number, motivo: string): Observable<any> {
-      return this.http.delete<any>(`${this.url}/v1/pedidos/delete/${id}?motivo=${encodeURIComponent(motivo)}`);
+    /** `destinoDinero` (R-D1): qué pasa con lo que ya pagó el cliente; sin él, el back lo deja a su favor. */
+    cancelarConMotivo(id: number, motivo: string, destinoDinero?: string): Observable<any> {
+      const destino = destinoDinero ? `&destinoDinero=${encodeURIComponent(destinoDinero)}` : '';
+      return this.http.delete<any>(`${this.url}/v1/pedidos/delete/${id}?motivo=${encodeURIComponent(motivo)}${destino}`);
     }
 
     /** 📦 Entregar: el cliente ya se lo llevó (si está unido, todo el grupo). Dominio entrega. */

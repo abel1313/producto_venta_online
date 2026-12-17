@@ -186,6 +186,8 @@ export interface PedidoPagado {
 export interface CancelarAbonoRequest {
   motivo?:       string;
   notificacion?: INotificacionRequest;
+  /** R-D1: REGRESARLO o DEJARLO_A_FAVOR; sin él, el back deja el dinero a favor del cliente. */
+  destinoDinero?: 'REGRESARLO' | 'DEJARLO_A_FAVOR';
 }
 
 export interface CancelarAbonoResponse {
@@ -196,6 +198,10 @@ export interface CancelarAbonoResponse {
   totalPendiente: number;
   stockDevuelto: boolean;
   mensaje: string;
+  /** Solo si había dinero: qué se hizo con él, cuánto y lo que el cliente tiene a favor después. */
+  destinoDinero?: 'REGRESARLO' | 'DEJARLO_A_FAVOR';
+  montoDelCliente?: number;
+  saldoAFavor?: number;
 }
 
 export interface TransferirAbonoRequest {

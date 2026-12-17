@@ -1,0 +1,5 @@
+<button *ngIf="seMuestra" type="button" class="apa" (click)="abrirAtrasados()"
+        [attr.aria-label]="etiqueta" [title]="etiqueta + ' — toca para verlos en Pedidos'">
+  <span class="apa__reloj" aria-hidden="true">⏰</span>
+  <span class="apa__n" aria-hidden="true">{{ cantidad }}</span>
+</button>

@@ -13,6 +13,7 @@ import { BotonVolverComponent } from './boton-volver/boton-volver.component';
 import { SelectorFechaComponent } from './selector-fecha/selector-fecha.component';
 import { AyudaPantallaComponent } from './ayuda-pantalla/ayuda-pantalla.component';
 import { AvisoWhatsappComponent } from './aviso-whatsapp/aviso-whatsapp.component';
+import { AvisoPedidosAtrasadosComponent } from './aviso-pedidos-atrasados/aviso-pedidos-atrasados.component';
 import { AyudaOpcionesComponent } from './ayuda-opciones/ayuda-opciones.component';
 import { AltaArticulosComponent } from './alta-articulos/alta-articulos.component';
 import { FiltroBuscableComponent } from './filtro-buscable/filtro-buscable.component';
@@ -38,6 +39,7 @@ import { CalculadoraPrecioComponent } from './calculadora-precio/calculadora-pre
     SelectorFechaComponent,
     AyudaPantallaComponent,
     AvisoWhatsappComponent,
+    AvisoPedidosAtrasadosComponent,
     AyudaOpcionesComponent,
     AltaArticulosComponent,
     FiltroBuscableComponent,
@@ -60,6 +62,7 @@ import { CalculadoraPrecioComponent } from './calculadora-precio/calculadora-pre
     SelectorFechaComponent,
     AyudaPantallaComponent,
     AvisoWhatsappComponent,
+    AvisoPedidosAtrasadosComponent,
     AyudaOpcionesComponent,
     AltaArticulosComponent,
     FiltroBuscableComponent,

@@ -31,8 +31,13 @@
 <app-loading></app-loading>
 <app-chatbot></app-chatbot>
 
-<!-- Sobre ✉️ parpadeante: hay conversaciones de WhatsApp esperando a una persona (solo dentro de horario y solo con el permiso admin/whatsapp). -->
-<app-aviso-whatsapp></app-aviso-whatsapp>
+<!-- Avisos flotantes arriba a la derecha, uno junto al otro:
+     ✉️ hay conversaciones de WhatsApp esperando a una persona (solo dentro de horario y con el permiso admin/whatsapp);
+     ⏰ hay pedidos atrasados (con la acción aviso-atrasados de Mis pedidos; al tocarlo abre «Solo atrasados»). -->
+<div class="avisos-flotantes">
+  <app-aviso-whatsapp></app-aviso-whatsapp>
+  <app-aviso-pedidos-atrasados></app-aviso-pedidos-atrasados>
+</div>
 
 <!-- Ayuda contextual del admin: una sola instancia cubre todas las pantallas porque el
      componente resuelve el texto por la ruta activa. Se oculta solo en las pantallas que no

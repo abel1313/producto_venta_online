@@ -179,6 +179,15 @@
     </div>
   </div>
 
+  <!-- ⏰ Solo atrasados: lo abre el aviso junto al sobre de WhatsApp; no se guarda en los filtros -->
+  <div class="mp-solo-atrasados" *ngIf="isAdminUser && soloAtrasados" role="status">
+    <span>
+      ⏰ <strong>Solo pedidos atrasados:</strong> Pendientes que no se han entregado y cuya fecha de entrega ya pasó,
+      o sin fecha y hechos hace 2 días o más. Este filtro no se guarda.
+    </span>
+    <button type="button" class="mp-solo-atrasados__quitar" (click)="quitarSoloAtrasados()">Quitar</button>
+  </div>
+
   <!-- Resumen de filtros activos y cuántos pedidos salen -->
   <div class="mp-descripcion-busqueda" *ngIf="isAdminUser && (descripcionBusqueda || totalRegistros > 0)">
     <i class="pi pi-filter"></i>

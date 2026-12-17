@@ -67,6 +67,11 @@ export class PedidosService extends CrudGenericService<IPedidos> {
     return this.http.get<ResponseGeneric<IPedidosEncontrados>>(`${this.url}/v1/pedidos/buscar`, { params });
   }
 
+  /** Cuántos pedidos atrasados hay para el aviso ⏰ (back GET /v1/pedidos/atrasados/conteo, 2026-12-17). */
+  contarAtrasados(): Observable<ResponseGeneric<{ cantidad: number }>> {
+    return this.http.get<ResponseGeneric<{ cantidad: number }>>(`${this.url}/v1/pedidos/atrasados/conteo`);
+  }
+
     updateService(id:number,data: IPedidoGenerico): Observable<ResponseGeneric<IPedidoGenerico>> {
       return this.http.put<ResponseGeneric<IPedidoGenerico>>(`${this.url}/v1/pedidos/confirmar/${id}`, data);
     }

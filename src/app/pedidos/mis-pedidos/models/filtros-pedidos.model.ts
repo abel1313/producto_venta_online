@@ -21,7 +21,8 @@ export type FormaCobroFiltro = 'CONTADO' | 'APARTADO' | 'IR_PAGANDO';
 // SIN_TERMINAR no es un chip: lo manda la pantalla sola al abrir (sin lo pagado y entregado ni lo cancelado).
 export type EstadoFiltro     = 'PENDIENTE' | 'FALTA_PAGAR' | 'PAGADO' | 'CANCELADO' | 'FALTA_ENTREGAR' | 'ENTREGADO' | 'SIN_TERMINAR';
 export type DineroFiltro     = 'CON_SALDO' | 'SIN_ABONOS' | 'SALDO_A_FAVOR';
-export type EntregaFiltro    = 'HOY' | 'MANANA' | 'ESTA_SEMANA' | 'ATRASADOS';
+// PENDIENTES_ATRASADOS no es un chip: lo pone el aviso ⏰ (P-A1 del back, 2026-12-17) y nunca se guarda.
+export type EntregaFiltro    = 'HOY' | 'MANANA' | 'ESTA_SEMANA' | 'ATRASADOS' | 'PENDIENTES_ATRASADOS';
 export type ModoEntregaFiltro = 'RECOGE_EN_TIENDA' | 'ENVIO';
 export type UnidosFiltro     = 'SOLO_UNIDOS' | 'SIN_UNIR';
 export type OrdenPedidos     = 'RECIENTES' | 'ANTIGUOS' | 'ENTREGA_PROXIMA' | 'MAYOR_SALDO';

@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { DetallePedidoComponent } from '../detalle-pedido/detalle-pedido.component';
 import { Subject, of } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, switchMap, take, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, skip, switchMap, take, takeUntil } from 'rxjs/operators';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PedidosService } from '../pedidos.service';
@@ -27,6 +27,7 @@ import { GrupoPedidoService } from '../grupo-pedido.service';
 import { GrupoEnLista } from '../models/grupo-pedido.model';
 import { EstadoPago, EtiquetaCard, etiquetaEntrega, etiquetaPago, preguntarYEntregar } from '../entrega/entrega';
 import { PreferenciaFiltroService } from 'src/app/shared/preferencia-filtro.service';
+import { SoloAtrasadosEnPantallaService } from 'src/app/shared/aviso-pedidos-atrasados/solo-atrasados-en-pantalla.service';
 import {
   filtrosPedidosVacios, IFiltrosPedidos, IOpcionFiltro, IPedidosEncontrados,
   OPCIONES_DINERO, OPCIONES_ENTREGA, OPCIONES_ESTADO, OPCIONES_ESTADO_ENTREGA, OPCIONES_ESTADO_PAGO, ESTADOS_ANTERIORES, OPCIONES_FORMA, OPCIONES_MODO, OPCIONES_ORDEN, OPCIONES_UNIDOS
@@ -266,11 +267,49 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   private guardarFiltros(): void {
+    // «Solo atrasados» es de un rato (lo abre el aviso ⏰): no pisa los filtros que la persona guardó.
+    if (this.soloAtrasados) return;
     if (this.filtrosActivos === 0 && this.filtros.orden === 'RECIENTES') {
       this.preferenciaFiltro.borrar('pedidos-mis-pedidos');
     } else {
       this.preferenciaFiltro.guardar('pedidos-mis-pedidos', { ...this.filtros });
     }
+  }
+
+  // ── ⏰ Solo atrasados (aviso junto al sobre de WhatsApp; P-A1 del back, 2026-12-17) ───────
+  // Lo abre el aviso con ?atrasados=1. No es un chip del panel, no se guarda y «Quitar» regresa a
+  // los filtros que había antes (o a los guardados si se llegó directo desde el aviso).
+  private filtrosAntesDeAtrasados: IFiltrosPedidos | null = null;
+
+  get soloAtrasados(): boolean {
+    return this.filtros.entrega === 'PENDIENTES_ATRASADOS';
+  }
+
+  private mostrarSoloAtrasados(): void {
+    if (!this.soloAtrasados) this.filtrosAntesDeAtrasados = { ...this.filtros };
+    this.filtros = { ...filtrosPedidosVacios(), entrega: 'PENDIENTES_ATRASADOS' };
+    this.terminoLugar = '';
+    this.buscarProd = '';
+    // Se quita ?atrasados=1 de la dirección: así el siguiente toque del ⏰ vuelve a avisar a esta pantalla
+    // y recargar la página no deja el filtro pegado.
+    this.router.navigate([], { relativeTo: this.route, queryParams: { atrasados: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.buscarPedidoAdmin();
+  }
+
+  quitarSoloAtrasados(): void {
+    const filtrosAnteriores = this.filtrosAntesDeAtrasados;
+    this.filtrosAntesDeAtrasados = null;
+    if (filtrosAnteriores) {
+      this.filtros = filtrosAnteriores;
+      this.terminoLugar = filtrosAnteriores.lugarEntregaId ? filtrosAnteriores.lugarNombre : '';
+      this.buscarPedidoAdmin();
+      return;
+    }
+    this.filtros = filtrosPedidosVacios();
+    this.preferenciaFiltro.obtener('pedidos-mis-pedidos').pipe(take(1), takeUntil(this.destroy$)).subscribe(guardados => {
+      this.aplicarFiltrosGuardados(guardados);
+      this.buscarPedidoAdmin();
+    });
   }
 
   /** Lo guardado se copia campo por campo: un valor raro o de otra versión no rompe la pantalla. */
@@ -334,7 +373,8 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     if (f.registroDesde || f.registroHasta) {
       partes.push(`registrado ${f.registroDesde ? 'desde ' + f.registroDesde : ''}${f.registroDesde && f.registroHasta ? ' ' : ''}${f.registroHasta ? 'hasta ' + f.registroHasta : ''}`);
     }
-    if (f.entrega) partes.push(`entrega: ${textos([f.entrega], OPCIONES_ENTREGA)[0]}`);
+    if (this.soloAtrasados) partes.push('⏰ Solo atrasados');
+    else if (f.entrega) partes.push(`entrega: ${textos([f.entrega], OPCIONES_ENTREGA)[0]}`);
     if (f.lugarEntregaId && this.terminoLugar) partes.push(`lugar "${this.terminoLugar}"`);
     if (f.modoEntrega) partes.push(textos([f.modoEntrega], OPCIONES_MODO)[0]);
     if (f.unidos) partes.push(textos([f.unidos], OPCIONES_UNIDOS)[0]);
@@ -373,6 +413,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     private readonly negocioService: NegocioService,
     private readonly router: Router,
     private readonly route: ActivatedRoute,
+    private readonly pantallaDeAtrasados: SoloAtrasadosEnPantallaService,
     private readonly lugarEntregaService: LugarEntregaService,
     private readonly usuarioService: UsuarioService,
     private readonly floresService: FloresService,
@@ -395,6 +436,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   private readonly busquedaAdmin$ = new Subject<{ buscar: string; filtros: IFiltrosPedidos; pagina: number }>();
 
   ngOnDestroy(): void {
+    this.pantallaDeAtrasados.mostrandoSoloAtrasados = false;
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -462,6 +504,9 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
       if (this.pedidoIdDesdeUrl) {
         this.buscarProd = String(this.pedidoIdDesdeUrl);
         this.buscarPedidoAdmin();
+      } else if (this.route.snapshot.queryParamMap.get('atrasados') === '1') {
+        // Llegó desde el aviso ⏰: solo los atrasados, sin leer ni guardar los filtros de la persona.
+        this.mostrarSoloAtrasados();
       } else {
         // Los filtros guardados de esta persona (si no hay o falla, la lista sale sin filtros).
         this.preferenciaFiltro.obtener('pedidos-mis-pedidos').pipe(takeUntil(this.destroy$)).subscribe(g => {
@@ -469,6 +514,10 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
           this.buscarPedidoAdmin();
         });
       }
+      // Tocar el ⏰ estando ya en Pedidos no vuelve a crear la pantalla: se escucha el cambio de dirección.
+      this.route.queryParamMap.pipe(skip(1), takeUntil(this.destroy$)).subscribe(parametros => {
+        if (parametros.get('atrasados') === '1') this.mostrarSoloAtrasados();
+      });
     } else {
       this.prepararBusquedaCliente();
       // ⚠️ Antes esto usaba `getDataOneCliente(idUsuario)`, que pega a
@@ -1448,6 +1497,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     }
     this.avisoBusqueda = null;
     this.cargando = true;
+    this.pantallaDeAtrasados.mostrandoSoloAtrasados = this.soloAtrasados;
     // Abrir un pedido por su número (link desde Abonos o desde otro pedido del grupo) no debe
     // depender de los filtros puestos: con "Pagados" marcado, un Por cobrar no saldría nunca.
     const base = this.pedidoIdDesdeUrl ? filtrosPedidosVacios() : this.filtros;

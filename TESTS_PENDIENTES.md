@@ -9,6 +9,19 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-17 Zonas de entrega: el nombre no lleva código y los negativos avisan
+Dónde vive: `GestionLugaresComponent` (`lugares-entrega/gestion`): validadores del `form`, getter `hayDatosNoValidos`, `guardar()` y `eliminar()`.
+
+Debe comprobar:
+- [ ] Escribir `Qa zona <script>alert(1)</script>` → sale «No puede llevar código. Escribe solo el texto.» y ➕ Agregar queda desactivado.
+- [ ] Solo espacios → «No puede quedar con solo espacios» y no se manda nada.
+- [ ] Envío `-50` → «El envío no puede ser negativo» y el botón desactivado; `0` → se guarda.
+- [ ] Horas extra `-3` o `721` → «Las horas extra van de 0 a 720»; `24` → se guarda.
+- [ ] Con envío negativo escrito, prender 🏬 Recoger en tienda → el botón se vuelve a activar (envío y horas no aplican al local y se mandan en null).
+- [ ] 🗑️ en una zona cuyo nombre trae `<b>` o una etiqueta de script (creada por API viejo) → el aviso muestra el nombre tal cual como texto, sin pintar HTML.
+- [ ] Si el back responde 400 al guardar, el mensaje sale como texto (`titleText`).
+- [ ] Al abrir la pantalla con el formulario vacío, Agregar no aparece desactivado; al presionarlo sale «El nombre es obligatorio».
+
 ### 2026-12-17 Categorías: el nombre no lleva código y el aviso de eliminar no pinta HTML
 Dónde vive: `palabras-clave/gestion/gestion-palabras-clave.component` (`sinCodigo` en el form, mensajes por error, `titleText` en los Swal de guardar y eliminar, mensaje del back al fallar el borrado).
 

@@ -6,9 +6,14 @@ import { environment } from 'src/environments/environment';
 
 export interface ReporteDiario {
   fecha:          string;
+  /** Dinero que entró ese día: ventas de contado y abonos (R-A1, 2026-12-18). */
   totalVenta:     number;
   totalGanancia:  number;
   cantidadVentas: number;
+  /** Dinero que se le regresó al cliente (R-A1). Puede faltar si el back es viejo. */
+  salidasDeDinero?: number;
+  /** totalVenta − salidasDeDinero. */
+  dineroNeto?:      number;
 }
 
 export interface ReportePorDia {
@@ -16,6 +21,10 @@ export interface ReportePorDia {
   totalVenta:     number;
   totalGanancia:  number;
   cantidadVentas: number;
+  /** Dinero que se le regresó al cliente (R-A1). Puede faltar si el back es viejo. */
+  salidasDeDinero?: number;
+  /** totalVenta − salidasDeDinero. */
+  dineroNeto?:      number;
 }
 
 export interface ReporteMensual {
@@ -24,6 +33,8 @@ export interface ReporteMensual {
   totalGanancia:  number;
   cantidadVentas: number;
   porDia:         ReportePorDia[];
+  salidasDeDinero?: number;
+  dineroNeto?:      number;
 }
 
 export interface VentaResumen {

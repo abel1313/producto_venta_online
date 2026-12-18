@@ -16,6 +16,8 @@ export abstract class FormularioCobroBase {
   @Output() cobrado = new EventEmitter<void>();
 
   monto = 0;
+  /** Parte del monto que sale del saldo a favor del cliente (`app-usar-saldo-a-favor`); 0 = no se usa. */
+  montoConSaldo = 0;
   metodoPago: MetodoCobro = 'EFECTIVO';
   montoDado = 0;
   nota = '';
@@ -34,9 +36,14 @@ export abstract class FormularioCobroBase {
   /** Liquidar: el monto es lo que se debe y no se escribe. */
   abstract readonly montoFijo: boolean;
 
+  /** Lo que se cobra en efectivo o transferencia: el monto menos lo que sale del saldo a favor. */
+  get montoACobrar(): number {
+    return Math.max(0, +(this.monto - this.montoConSaldo).toFixed(2));
+  }
+
   get cambio(): number {
-    return this.metodoPago === 'EFECTIVO' && this.montoDado > this.monto
-      ? +(this.montoDado - this.monto).toFixed(2)
+    return this.metodoPago === 'EFECTIVO' && this.montoACobrar > 0 && this.montoDado > this.montoACobrar
+      ? +(this.montoDado - this.montoACobrar).toFixed(2)
       : 0;
   }
 
@@ -81,8 +88,8 @@ export abstract class FormularioCobroBase {
   protected validar(): string | null {
     if (!(this.monto > 0)) return 'El monto tiene que ser mayor a cero.';
     if (this.monto - this.saldo > 0.01) return `El monto es mayor a lo que se debe ($${this.saldo.toFixed(2)}).`;
-    if (this.metodoPago === 'EFECTIVO' && this.montoDado > 0 && this.montoDado < this.monto) {
-      return 'Lo que entregó el cliente es menos que el monto.';
+    if (this.metodoPago === 'EFECTIVO' && this.montoACobrar > 0 && this.montoDado > 0 && this.montoDado < this.montoACobrar) {
+      return 'Lo que entregó el cliente es menos de lo que se cobra.';
     }
     return null;
   }

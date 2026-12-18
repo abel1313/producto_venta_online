@@ -297,7 +297,10 @@
       </div>
     </div>
 
-    <div class="ab-field">
+    <app-usar-saldo-a-favor [pedidoId]="pedidoSeleccionado?.pedidoId ?? null" [monto]="abonoForm.monto"
+                            (montoConSaldoChange)="montoConSaldo = $event"></app-usar-saldo-a-favor>
+
+    <div class="ab-field" *ngIf="montoACobrar > 0 || !(abonoForm.monto > 0)">
       <label class="ab-label">Método de pago</label>
       <div class="ab-metodos">
         <button *ngFor="let m of metodos"
@@ -312,15 +315,15 @@
     </div>
 
     <!-- NF-3: Monto dado por el cliente -->
-    <div class="ab-field" *ngIf="abonoForm.metodoPago === 'EFECTIVO'">
+    <div class="ab-field" *ngIf="abonoForm.metodoPago === 'EFECTIVO' && montoACobrar > 0">
       <label class="ab-label">💵 Monto recibido <span class="ab-optional">(opcional)</span></label>
       <input class="ab-input" type="number" min="0" step="0.01"
              [(ngModel)]="montoDado" placeholder="Ej: 200.00">
-      <div class="ab-cambio" *ngIf="montoDado > 0 && montoDado >= abonoForm.monto">
+      <div class="ab-cambio" *ngIf="montoDado > 0 && montoDado >= montoACobrar">
         Cambio a devolver: <strong>${{ cambio | number:'1.2-2' }}</strong>
       </div>
-      <div class="ab-cambio ab-cambio--warn" *ngIf="montoDado > 0 && montoDado < abonoForm.monto">
-        ⚠️ El monto recibido es menor al abono
+      <div class="ab-cambio ab-cambio--warn" *ngIf="montoDado > 0 && montoDado < montoACobrar">
+        ⚠️ El monto recibido es menor a lo que se cobra
       </div>
     </div>
 

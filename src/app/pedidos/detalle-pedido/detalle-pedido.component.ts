@@ -593,9 +593,17 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     return this.detalle?.fechaHoraRegistro ?? this.detalle?.fechaPedido ?? null;
   }
 
+  /** Parte del abono que sale del saldo a favor del cliente (`app-usar-saldo-a-favor`, R8 del back); 0 = no se usa. */
+  montoConSaldo = 0;
+
+  /** Lo que se cobra en efectivo o transferencia. */
+  get montoACobrar(): number {
+    return Math.max(0, +((this.abonoForm.monto || 0) - this.montoConSaldo).toFixed(2));
+  }
+
   get cambio(): number {
-    return this.montoDado > 0 && this.montoDado > this.abonoForm.monto
-      ? +(this.montoDado - this.abonoForm.monto).toFixed(2)
+    return this.montoDado > 0 && this.montoACobrar > 0 && this.montoDado > this.montoACobrar
+      ? +(this.montoDado - this.montoACobrar).toFixed(2)
       : 0;
   }
 
@@ -783,6 +791,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
   abrirFormAbono(): void {
     this.abonoForm = { monto: this.esApartado ? this.saldoPendiente : 0, fechaPago: this.hoy(), metodoPago: 'EFECTIVO', nota: '' };
     this.montoDado = 0;
+    this.montoConSaldo = 0;
     this.verPorqueMontoFijo = false;
     this.mostrarFormAbono = true;
   }
@@ -849,12 +858,13 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
   private ejecutarAbono(): void {
     this.registrandoAbono = true;
     const body: AbonoRequest = {
-      monto:      this.abonoForm.monto,
+      monto:         this.abonoForm.monto,
+      montoConSaldo: this.montoConSaldo > 0 ? this.montoConSaldo : undefined,
       usuarioId:  this.idUsuario,
       fechaPago:  this.abonoForm.fechaPago  || undefined,
       metodoPago: this.abonoForm.metodoPago || undefined,
       nota:       this.abonoForm.nota       || undefined,
-      montoDado:  this.abonoForm.metodoPago === 'EFECTIVO' && this.montoDado > 0 ? this.montoDado : undefined
+      montoDado:  this.abonoForm.metodoPago === 'EFECTIVO' && this.montoACobrar > 0 && this.montoDado > 0 ? this.montoDado : undefined
     };
     const correoDisponibleSnap = this.correoDisponible;
     const enviarCorreoSnap     = this.enviarCorreo;
@@ -877,7 +887,8 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
         // abono en vez de después, mostrando un mensaje que no cuadraba con lo recién pagado.
         const saldoCalculado = +(totalPedidoSnap - totalPagadoPrevio - body.monto).toFixed(2);
         const liquidado      = data?.estadoPedido === 'PAGADO' || saldoCalculado <= 0;
-        const txtCambio      = cambioMostrar > 0 ? ` Cambio al cliente: $${cambioMostrar.toFixed(2)}.` : '';
+        const txtSaldo       = body.montoConSaldo ? ` Del saldo a favor: $${body.montoConSaldo.toFixed(2)}.` : '';
+        const txtCambio      = txtSaldo + (cambioMostrar > 0 ? ` Cambio al cliente: $${cambioMostrar.toFixed(2)}.` : '');
 
         const titulo = liquidado ? '¡Pedido liquidado!' : 'Abono registrado';
         const texto  = liquidado

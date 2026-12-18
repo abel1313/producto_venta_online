@@ -27,7 +27,11 @@
         <small class="cb-aviso" *ngIf="detalle.tieneJuguetesConPrecioDeCampana">{{ avisoIrPagandoCampana }}</small>
       </div>
 
-      <app-campo-pago [(metodoPago)]="metodoPago" [(montoDado)]="montoDado" [monto]="monto" [cambio]="cambio"></app-campo-pago>
+      <app-usar-saldo-a-favor [pedidoId]="detalle.pedidoId" [monto]="monto"
+                              (montoConSaldoChange)="montoConSaldo = $event"></app-usar-saldo-a-favor>
+
+      <app-campo-pago *ngIf="montoACobrar > 0 || !(monto > 0)"
+                      [(metodoPago)]="metodoPago" [(montoDado)]="montoDado" [monto]="montoACobrar" [cambio]="cambio"></app-campo-pago>
 
       <div class="cb-field">
         <span class="cb-label">Fecha de pago</span>

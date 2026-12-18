@@ -1,4 +1,4 @@
-export type MetodoPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA';
+export type MetodoPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'SALDO_A_FAVOR';
 export type TipoPedidoAbono = 'APARTADO' | 'FIADO' | 'NORMAL';
 
 export interface INotificacionRequest {
@@ -14,6 +14,8 @@ export interface AbonoRequest {
   usuarioId?:     number;
   fechaPago?:     string;
   metodoPago?:    MetodoPago;
+  /** Parte de `monto` que sale del saldo a favor del cliente; el resto se cobra con `metodoPago` (R8 del back, 2026-12-18). */
+  montoConSaldo?: number;
   nota?:          string;
   montoDado?:     number;
   notificacion?:  INotificacionRequest;
@@ -25,6 +27,8 @@ export interface AbonoResponse {
   fechaPago:        string;
   metodoPago:       string;
   nota:             string | null;
+  /** Solo al registrar: lo que salió del saldo a favor; `monto` es el total del pago. */
+  montoConSaldo?:   number | null;
   // Solo presentes en POST (registrar abono); ausentes en GET (historial)
   estadoPedido?:    string | null;
   saldoRestante?:   number | null;

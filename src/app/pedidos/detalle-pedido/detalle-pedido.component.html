@@ -113,6 +113,14 @@
         💵 Regresarlo o dejarlo a favor
       </button>
     </div>
+    <!-- R-G2: el cliente regresa piezas de un pedido ya cobrado. -->
+    <div class="dp-estado__fila" *ngIf="puedeDevolverArticulos">
+      <span class="dp-estado__campo">Devolver</span>
+      <button type="button" class="dp-estado__btn" [disabled]="devolviendoArticulos" (click)="devolverArticulos()">
+        ↩ Devolver artículos
+      </button>
+      <span class="dp-estado__nota">Las buenas regresan al stock y las dañadas se anotan como pérdida.</span>
+    </div>
     <div class="dp-estado__fila">
       <span class="dp-estado__campo">Entrega</span>
       <span class="dp-estado__chip" [class.dp-estado__chip--on]="entregadoDetalle !== true">Falta entregar</span>

@@ -9,6 +9,18 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-18 Reportes de ventas: el dinero cuenta el día que entra (R-A1)
+Dónde vive: `ReportesComponent` (tarjetas «Dinero que entró», «Dinero regresado» y «Queda» del diario y del mensual, nota `rp-nota`, columnas «Entró ($)» y «Regresado ($)» de la tabla por día, título y etiqueta de la gráfica); `ReportesService` (campos opcionales `salidasDeDinero` y `dineroNeto`). Back: `hexagonal/dineroporfecha`.
+
+Debe comprobar:
+- [ ] Reporte diario con `totalVenta` 300, `salidasDeDinero` 0 → sale «Dinero que entró $300.00» y no salen «Dinero regresado» ni «Queda».
+- [ ] `salidasDeDinero` 60 y `dineroNeto` 240 → salen «Dinero regresado −$60.00» y «Queda $240.00».
+- [ ] Día con abonos y sin ventas (`cantidadVentas` 0, `totalVenta` 100) → no sale «Sin ventas»; sí sale el dinero.
+- [ ] Día sin nada (`totalVenta` 0 y 0 ventas) → sale «Sin ventas».
+- [ ] Mensual: la tabla tiene «Entró ($)» y «Regresado ($)» por día; un día sin salidas muestra $0.00.
+- [ ] Back viejo (sin `salidasDeDinero` ni `dineroNeto`) → no truena: sin tarjetas de regresado ni queda y la columna sale en $0.00.
+- [ ] La gráfica dice «Dinero que entró vs Ganancia por día» y su serie «Dinero que entró ($)».
+
 ### 2026-12-18 Al bajarle el total a un pedido ya pagado se pregunta qué hacer con el dinero de más
 Dónde vive: `DetallePedidoComponent` (`revisarDineroDeMas`, `dineroDeMasDelDetalle`, `puedeResolverDineroDeMas`, `decidirDineroDeMas`; lo prenden `reducirCantidad`, `guardarArticulo` al cambiar, `reintentarCambio` y `quitarPromocion`); fila «Sobran» de «Estado del pedido»; `shared/dinero-al-cancelar.util.ts` (`preguntarDestinoDelDineroDeMas`, `DineroDevueltoService.resolverDineroDeMas`). Back: R-E1, `POST /v1/dinero-devuelto/pedido/{id}/dinero-de-mas`.
 

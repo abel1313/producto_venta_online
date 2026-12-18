@@ -9,6 +9,22 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-18 Devolver artículos de un pedido ya cobrado (R-G2)
+Dónde vive: `DetallePedidoComponent` (`puedeDevolverArticulos`, `devolverArticulos`, `leerLaDevolucion`; fila «Devolver» de «Estado del pedido»); `PedidosService.devolverArticulos`; `pedidos/models/devolucion.model.ts`; `ReportesComponent` (tarjeta «Pérdida por dañados» del diario y del mensual, columna «Dañados ($)» por día) y campo opcional `perdidaPorDanados` en `ReportesService`. Back: `POST /v1/devoluciones/pedido/{id}`.
+
+Debe comprobar:
+- [ ] Sin la acción `devolver-articulos` → no sale la fila «Devolver».
+- [ ] Con la acción: contado «Entregado» o crédito «PAGADO» → sale «↩ Devolver artículos»; pedido pendiente, crédito sin liquidar, cancelado o ramo de flores → no sale.
+- [ ] La ventana lista cada línea con «Tiene», «Buenas» y «Dañadas»; una línea de promoción dice «se devuelve completa».
+- [ ] Todo en 0 → «Escribe cuántas piezas regresan.» y no manda nada.
+- [ ] Buenas 2 + dañadas 2 en una línea de 3 → «De «…» solo hay 3.».
+- [ ] Nota con `<script>` o `javascript:` → «La nota no puede llevar código…»; nota con «<3» sí pasa.
+- [ ] Con datos del cliente salen las dos opciones del dinero y viene marcada «Dejarlo a favor»; manda `DEJARLO_A_FAVOR` o `REGRESARLO` según lo elegido.
+- [ ] Sin datos del cliente sale el aviso de que se le regresa y manda `REGRESARLO`.
+- [ ] Manda `{ lineas:[{detalleId, buenas, danadas}], nota, destinoDinero }` solo con las líneas que tienen piezas; nota vacía va como null.
+- [ ] Respuesta OK → sale el `mensaje` del back y se recarga el detalle. Error 400 → sale el mensaje del back (ej. «para eso cancélalo»).
+- [ ] Reportes: `perdidaPorDanados` 60 → tarjeta «Pérdida por dañados −$60.00» en diario y mensual; en 0 o sin el campo (back viejo) no sale; la tabla por día muestra «Dañados ($)» solo con valor.
+
 ### 2026-12-18 Reportes de ventas: el dinero cuenta el día que entra (R-A1)
 Dónde vive: `ReportesComponent` (tarjetas «Dinero que entró», «Dinero regresado» y «Queda» del diario y del mensual, nota `rp-nota`, columnas «Entró ($)» y «Regresado ($)» de la tabla por día, título y etiqueta de la gráfica); `ReportesService` (campos opcionales `salidasDeDinero` y `dineroNeto`). Back: `hexagonal/dineroporfecha`.
 

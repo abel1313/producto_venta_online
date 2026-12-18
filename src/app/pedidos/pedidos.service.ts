@@ -15,6 +15,7 @@ import {
   CambiarArticuloRequest,
   CambiarTipoPedidoRequest
 } from './models/editar-pedido.model';
+import { DevolucionResponse, DevolverArticulosRequest } from './models/devolucion.model';
 
 @Injectable({
   providedIn: 'root'
@@ -187,5 +188,10 @@ export class PedidosService extends CrudGenericService<IPedidos> {
     /** Quita una promoción completa del pedido — todas sus líneas de una vez. */
     quitarPromocion(pedidoId: number, promocionId: number): Observable<ResponseGeneric<PedidoDetalleResponse>> {
       return this.http.delete<ResponseGeneric<PedidoDetalleResponse>>(`${this.url}/v1/pedidos/${pedidoId}/promociones/${promocionId}`);
+    }
+
+    /** R-G2: devuelve piezas de un pedido ya cobrado. Las buenas regresan al stock y las dañadas quedan como pérdida. */
+    devolverArticulos(pedidoId: number, peticion: DevolverArticulosRequest): Observable<ResponseGeneric<DevolucionResponse>> {
+      return this.http.post<ResponseGeneric<DevolucionResponse>>(`${this.url}/v1/devoluciones/pedido/${pedidoId}`, peticion);
     }
 }

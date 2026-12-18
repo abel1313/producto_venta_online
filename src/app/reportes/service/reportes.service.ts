@@ -14,6 +14,8 @@ export interface ReporteDiario {
   salidasDeDinero?: number;
   /** totalVenta − salidasDeDinero. */
   dineroNeto?:      number;
+  /** Lo que costaron las piezas que el cliente regresó dañadas (R-G2). No es dinero que salió: es mercancía perdida. */
+  perdidaPorDanados?: number;
 }
 
 export interface ReportePorDia {
@@ -25,6 +27,8 @@ export interface ReportePorDia {
   salidasDeDinero?: number;
   /** totalVenta − salidasDeDinero. */
   dineroNeto?:      number;
+  /** Lo que costaron las piezas que el cliente regresó dañadas (R-G2). No es dinero que salió: es mercancía perdida. */
+  perdidaPorDanados?: number;
 }
 
 export interface ReporteMensual {
@@ -35,6 +39,8 @@ export interface ReporteMensual {
   porDia:         ReportePorDia[];
   salidasDeDinero?: number;
   dineroNeto?:      number;
+  /** Lo que costaron las piezas que el cliente regresó dañadas (R-G2). No es dinero que salió: es mercancía perdida. */
+  perdidaPorDanados?: number;
 }
 
 export interface VentaResumen {

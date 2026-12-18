@@ -30,7 +30,9 @@ import {
 
 import { hoyIso } from '../../shared/fecha.util';
 import { escaparHtml } from '../../shared/escapar-html.util';
-import { DineroDevueltoService, preguntarDestinoDelDineroDeMas } from '../../shared/dinero-al-cancelar.util';
+import { ETIQUETA_O_SCRIPT } from '../../shared/sin-codigo.validator';
+import { LineaADevolver } from '../models/devolucion.model';
+import { DestinoDelDinero, DineroDevueltoService, preguntarDestinoDelDineroDeMas } from '../../shared/dinero-al-cancelar.util';
 import { pedirDatosDelCliente } from '../datos-cliente-form.util';
 import { preguntarYEntregar } from '../entrega/entrega';
 import { GrupoPedidos } from '../models/grupo-pedido.model';
@@ -720,6 +722,128 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
         this.cargarDetalleCompleto();
       }
     });
+  }
+
+  // ── Devolver artículos de un pedido ya cobrado (R-G2, 2026-12-18) ─────────────────────
+  devolviendoArticulos = false;
+
+  /**
+   * Solo un pedido ya cobrado: de contado entregado o a crédito liquidado. Uno sin cobrar se edita o se cancela.
+   * Los ramos no, porque llevan líneas internas (el papel) que no se devuelven solas.
+   */
+  get puedeDevolverArticulos(): boolean {
+    if (!this.isAdmin || this.esPedidoDeFlores || this.estaCancelado
+        || !this.authService.tieneAccion('pedidos/mis-pedidos', 'devolver-articulos')) {
+      return false;
+    }
+    const estado = (this.detalle?.estadoPedido ?? '').toUpperCase();
+    return this.esCredito ? estado === 'PAGADO' : this.esContadoEntregado;
+  }
+
+  /** La ventana: por cada línea cuántas piezas regresan buenas y cuántas dañadas, una nota y, si sobra dinero, qué se hace. */
+  async devolverArticulos(): Promise<void> {
+    if (this.devolviendoArticulos || !this.puedeDevolverArticulos || !this.detalle) return;
+    const pedidoId = this.pedido.pedido.id;
+    const lineasDelPedido = (this.detalle.detalles ?? []).filter(linea => linea.id != null && linea.cantidad > 0);
+    if (!lineasDelPedido.length) return;
+
+    this.devolviendoArticulos = true;
+    const dineroDelPedido = await this.dineroDevuelto.delPedidoOSinDatos(pedidoId);
+    const puedeDejarseAFavor = !!dineroDelPedido?.puedeDejarseAFavor;
+    const nombreDelCliente = dineroDelPedido?.duenoNombre?.trim() ? escaparHtml(dineroDelPedido.duenoNombre.trim()) : 'el cliente';
+
+    const renglones = lineasDelPedido.map((linea, posicion) => {
+      const nombre = escaparHtml(this.nombreVisible(linea.productoNombre) + (linea.talla ? ` · ${linea.talla}` : '') + (linea.color ? ` · ${linea.color}` : ''));
+      const deUnaPromocion = linea.promocionId ? '<br><small style="color:#6b7280">🏷️ De una promoción: se devuelve completa</small>' : '';
+      return `<tr>
+        <td style="text-align:left;padding:4px">${nombre}${deUnaPromocion}</td>
+        <td style="padding:4px">${linea.cantidad}</td>
+        <td style="padding:4px"><input id="dev-buenas-${posicion}" type="number" min="0" max="${linea.cantidad}" value="0" class="swal2-input" style="width:70px;margin:0"></td>
+        <td style="padding:4px"><input id="dev-danadas-${posicion}" type="number" min="0" max="${linea.cantidad}" value="0" class="swal2-input" style="width:70px;margin:0"></td>
+      </tr>`;
+    }).join('');
+    const queHacerConElDinero = puedeDejarseAFavor
+      ? `<p style="margin:12px 0 4px;text-align:left"><b>Si sobra dinero de lo que pagó:</b></p>
+         <label style="display:block;text-align:left"><input type="radio" name="dev-destino" value="DEJARLO_A_FAVOR" checked> Dejarlo a favor de ${nombreDelCliente}</label>
+         <label style="display:block;text-align:left"><input type="radio" name="dev-destino" value="REGRESARLO"> Regresárselo (queda como salida de dinero de hoy)</label>`
+      : `<p style="margin:12px 0 0;text-align:left;font-size:.85rem">Si sobra dinero de lo que pagó, se le regresa y queda como salida de dinero de hoy, porque el pedido no tiene datos del cliente para dejárselo a favor.</p>`;
+
+    const respuesta = await Swal.fire<{ lineas: LineaADevolver[]; nota: string | null; destino: DestinoDelDinero }>({
+      title: 'Devolver artículos',
+      width: 640,
+      html: `<p style="margin:0 0 8px;text-align:left;font-size:.9rem">Las piezas <b>buenas</b> regresan al stock. Las <b>dañadas</b> no regresan y se anotan como pérdida, a lo que costaron.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:.9rem">
+          <thead><tr><th style="text-align:left">Artículo</th><th>Tiene</th><th>Buenas</th><th>Dañadas</th></tr></thead>
+          <tbody>${renglones}</tbody>
+        </table>
+        <textarea id="dev-nota" class="swal2-textarea" maxlength="200" placeholder="Nota (opcional): por qué lo devolvió" style="margin:12px 0 0;width:100%"></textarea>
+        ${queHacerConElDinero}`,
+      showCancelButton: true,
+      confirmButtonText: 'Devolver',
+      cancelButtonText: 'Cerrar',
+      focusConfirm: false,
+      preConfirm: () => this.leerLaDevolucion(lineasDelPedido, puedeDejarseAFavor)
+    });
+    if (!respuesta.isConfirmed || !respuesta.value) {
+      this.devolviendoArticulos = false;
+      return;
+    }
+
+    const { lineas, nota, destino } = respuesta.value;
+    this.pedidosService.devolverArticulos(pedidoId, { lineas, nota, destinoDinero: destino }).subscribe({
+      next: resultado => {
+        this.devolviendoArticulos = false;
+        Swal.fire({ icon: 'success', title: 'Listo', text: resultado?.data?.mensaje || 'Se devolvieron los artículos.' });
+        this.cargarDetalleCompleto();
+      },
+      error: err => {
+        this.devolviendoArticulos = false;
+        this.avisarError(err, 'No se pudieron devolver los artículos.');
+        this.cargarDetalleCompleto();
+      }
+    });
+  }
+
+  /** Lee la ventana y revisa lo mismo que el back antes de mandarlo. Regresa false y marca el error si algo no cuadra. */
+  private leerLaDevolucion(lineasDelPedido: PedidoDetalleItem[], puedeDejarseAFavor: boolean)
+      : { lineas: LineaADevolver[]; nota: string | null; destino: DestinoDelDinero } | false {
+    const piezasDe = (idDelCampo: string): number => {
+      const valor = Number((document.getElementById(idDelCampo) as HTMLInputElement | null)?.value ?? 0);
+      return Number.isFinite(valor) ? Math.floor(valor) : 0;
+    };
+    const lineas: LineaADevolver[] = [];
+    for (let posicion = 0; posicion < lineasDelPedido.length; posicion++) {
+      const linea = lineasDelPedido[posicion];
+      const buenas = piezasDe(`dev-buenas-${posicion}`);
+      const danadas = piezasDe(`dev-danadas-${posicion}`);
+      if (buenas < 0 || danadas < 0) {
+        Swal.showValidationMessage('Las piezas no pueden ser negativas.');
+        return false;
+      }
+      if (buenas + danadas > linea.cantidad) {
+        Swal.showValidationMessage(`De «${this.nombreVisible(linea.productoNombre)}» solo hay ${linea.cantidad}.`);
+        return false;
+      }
+      if (buenas + danadas > 0) {
+        lineas.push({ detalleId: linea.id as number, buenas, danadas });
+      }
+    }
+    if (!lineas.length) {
+      Swal.showValidationMessage('Escribe cuántas piezas regresan.');
+      return false;
+    }
+    const notaEscrita = ((document.getElementById('dev-nota') as HTMLTextAreaElement | null)?.value ?? '').trim();
+    if (notaEscrita.length > 200) {
+      Swal.showValidationMessage('La nota puede tener hasta 200 letras.');
+      return false;
+    }
+    if (ETIQUETA_O_SCRIPT.test(notaEscrita)) {
+      Swal.showValidationMessage('La nota no puede llevar código. Escribe solo el texto.');
+      return false;
+    }
+    const destinoElegido = (document.querySelector('input[name="dev-destino"]:checked') as HTMLInputElement | null)?.value;
+    const destino: DestinoDelDinero = puedeDejarseAFavor && destinoElegido === 'DEJARLO_A_FAVOR' ? 'DEJARLO_A_FAVOR' : 'REGRESARLO';
+    return { lineas, nota: notaEscrita || null, destino };
   }
 
   // ── Anular un pago (2026-12-11) ──────────────────────────────────────────────────

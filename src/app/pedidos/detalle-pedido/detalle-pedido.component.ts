@@ -30,6 +30,7 @@ import {
 
 import { hoyIso } from '../../shared/fecha.util';
 import { escaparHtml } from '../../shared/escapar-html.util';
+import { DineroDevueltoService, preguntarDestinoDelDineroDeMas } from '../../shared/dinero-al-cancelar.util';
 import { pedirDatosDelCliente } from '../datos-cliente-form.util';
 import { preguntarYEntregar } from '../entrega/entrega';
 import { GrupoPedidos } from '../models/grupo-pedido.model';
@@ -619,7 +620,8 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     private readonly router:         Router,
     private readonly grupoPedidoService: GrupoPedidoService,
     private readonly campanasService: CampanasService,
-    private readonly clienteService: ClienteService
+    private readonly clienteService: ClienteService,
+    private readonly dineroDevuelto: DineroDevueltoService
   ) {}
 
   ngOnInit(): void {
@@ -652,6 +654,11 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       next: r => {
         this.detalle = r?.data ?? null;
         this.cargandoDetalle = false;
+        // Después de bajarle el total a un pedido ya pagado, se pregunta qué pasa con lo que sobra (R-E1).
+        if (this.revisarDineroDeMas) {
+          this.revisarDineroDeMas = false;
+          if (this.dineroDeMasDelDetalle > 0 && this.puedeResolverDineroDeMas) this.decidirDineroDeMas(false);
+        }
         // Se pidió entrar directo a cambiar la forma de cobro: una sola vez, ya con el detalle (el aviso de campaña depende de él).
         const tipo = this.abrirCambioDeTipo;
         if (tipo && this.puedeCambiarTipo && this.puedeAbrirFormTipo && tipo !== this.tipoVigente) {
@@ -661,6 +668,57 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
         }
       },
       error: () => { this.cargandoDetalle = false; }
+    });
+  }
+
+  // ── Dinero de más al editar un pedido ya pagado (R-E1, 2026-12-18) ─────────────────
+  /** Lo pone una edición que pudo bajar el total; al llegar el detalle nuevo se pregunta qué hacer con lo que sobra. */
+  private revisarDineroDeMas = false;
+  decidiendoDineroDeMas = false;
+
+  /** Lo que el cliente pagó de más en un Apartado o Ir pagando al que se le bajó el total; 0 = nada. */
+  get dineroDeMasDelDetalle(): number {
+    if (!this.detalle || !this.esCredito || this.estaCancelado) return 0;
+    const sobra = (this.detalle.totalPagado ?? 0) - (this.detalle.totalPedido ?? 0);
+    return sobra > 0.005 ? Math.round(sobra * 100) / 100 : 0;
+  }
+
+  /** Mismos permisos que el back: quien puede bajar el total (cambiar artículo, quitar promoción) o decidir el dinero al cancelar. */
+  get puedeResolverDineroDeMas(): boolean {
+    return this.isAdmin && (this.authService.tieneAccion('pedidos/mis-pedidos', 'cambiar-articulo')
+        || this.authService.tieneAccion('pedidos/mis-pedidos', 'quitar-promocion')
+        || this.authService.tieneAccion('pedidos/mis-pedidos', 'cancelar-pedido'));
+  }
+
+  /** Pregunta si el dinero de más se le regresa al cliente o se le deja a favor, y lo anota. */
+  async decidirDineroDeMas(desdeElBoton: boolean): Promise<void> {
+    if (this.decidiendoDineroDeMas) return;
+    const pedidoId = this.pedido.pedido.id;
+    this.decidiendoDineroDeMas = true;
+    const info = await this.dineroDevuelto.delPedidoOSinDatos(pedidoId);
+    if (!info || !info.disponible || !((info.dineroDeMas ?? 0) > 0)) {
+      this.decidiendoDineroDeMas = false;
+      if (desdeElBoton) {
+        Swal.fire({ icon: 'info', title: 'No se pudo revisar', text: 'Todavía no se puede anotar el dinero de más de este pedido. Vuelve a entrar e inténtalo otra vez.' });
+      }
+      return;
+    }
+    const destino = await preguntarDestinoDelDineroDeMas(info);
+    if (!destino) {
+      this.decidiendoDineroDeMas = false;
+      return;
+    }
+    this.dineroDevuelto.resolverDineroDeMas(pedidoId, destino).subscribe({
+      next: r => {
+        this.decidiendoDineroDeMas = false;
+        Swal.fire({ icon: 'success', title: 'Listo', text: r?.data?.mensaje || 'Quedó anotado.' });
+        this.cargarDetalleCompleto();
+      },
+      error: err => {
+        this.decidiendoDineroDeMas = false;
+        this.avisarError(err, 'No se pudo anotar el dinero de más.');
+        this.cargarDetalleCompleto();
+      }
     });
   }
 
@@ -792,6 +850,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
           // Apartado / Ir pagando: al bajar el total puede quedar Pagado (lo abonado ya lo cubre);
           // sin recargar, el estado de arriba seguía diciendo que debía hasta salir y volver a entrar.
           this.eliminando.delete(item);
+          this.revisarDineroDeMas = pedidoId === this.pedido.pedido.id;
           this.cargarDetalleCompleto();
           return;
         }
@@ -1868,6 +1927,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
         const eraCambio = !!this.lineaACambiar;
         const quedan = (this.lineaACambiar?.cantidad ?? 0) - piezas;
         if (!this.destinoEsOtro) this.detalle = r?.data ?? this.detalle;
+        this.revisarDineroDeMas = eraCambio && !this.destinoEsOtro;
         this.cerrarBuscadorArticulo();
         Swal.fire({
           icon: 'success',
@@ -1944,6 +2004,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       next: r => {
         this.guardandoArticulo = false;
         if (!esOtro) this.detalle = r?.data ?? this.detalle;
+        this.revisarDineroDeMas = !esOtro;
         this.cerrarBuscadorArticulo();
         Swal.fire({
           icon: 'success',
@@ -2006,6 +2067,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       next: r => {
         this.quitandoPromocion = false;
         if (pedidoId === this.pedido.pedido.id) this.detalle = r?.data ?? this.detalle;
+        this.revisarDineroDeMas = pedidoId === this.pedido.pedido.id;
         Swal.fire({
           icon: 'success',
           title: 'Promoción quitada',

@@ -104,6 +104,15 @@
       </button>
       <span class="dp-estado__nota">{{ notaPago }}</span>
     </div>
+    <!-- R-E1: al bajarle el total a un pedido ya pagado sobra dinero; se regresa o se deja a favor del cliente. -->
+    <div class="dp-estado__fila" *ngIf="dineroDeMasDelDetalle > 0">
+      <span class="dp-estado__campo">Sobran</span>
+      <span class="dp-estado__nota">El cliente pagó {{ dineroDeMasDelDetalle | currency:'$' }} de más: el pedido ahora cuesta menos.</span>
+      <button type="button" class="dp-estado__btn" *ngIf="puedeResolverDineroDeMas" [disabled]="decidiendoDineroDeMas"
+              (click)="decidirDineroDeMas(true)">
+        💵 Regresarlo o dejarlo a favor
+      </button>
+    </div>
     <div class="dp-estado__fila">
       <span class="dp-estado__campo">Entrega</span>
       <span class="dp-estado__chip" [class.dp-estado__chip--on]="entregadoDetalle !== true">Falta entregar</span>

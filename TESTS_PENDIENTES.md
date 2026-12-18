@@ -9,6 +9,21 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-18 Al bajarle el total a un pedido ya pagado se pregunta qué hacer con el dinero de más
+Dónde vive: `DetallePedidoComponent` (`revisarDineroDeMas`, `dineroDeMasDelDetalle`, `puedeResolverDineroDeMas`, `decidirDineroDeMas`; lo prenden `reducirCantidad`, `guardarArticulo` al cambiar, `reintentarCambio` y `quitarPromocion`); fila «Sobran» de «Estado del pedido»; `shared/dinero-al-cancelar.util.ts` (`preguntarDestinoDelDineroDeMas`, `DineroDevueltoService.resolverDineroDeMas`). Back: R-E1, `POST /v1/dinero-devuelto/pedido/{id}/dinero-de-mas`.
+
+Debe comprobar:
+- [ ] Ir pagando de 2 piezas ($300) pagado de un cliente sin registro, bajar la línea a 1 con − → al llegar el detalle sale «Sobran $150.00 de lo que pagó el cliente» con «Dejarle $150.00 a favor» y «Regresarle $150.00», sin poder cerrarlo con Esc ni con clic afuera.
+- [ ] Elegir «Dejarle…» → POST con `destinoDinero=DEJARLO_A_FAVOR`, sale «Listo» con el mensaje del back y la fila «Sobran» desaparece.
+- [ ] Elegir «Regresarle…» → POST con `REGRESARLO`; igual.
+- [ ] Pedido sin datos del cliente → solo «Regresarle $X» y «Decidir después»; con «Decidir después» no se llama al POST y queda la fila «Sobran» con su botón.
+- [ ] El botón «💵 Regresarlo o dejarlo a favor» de la fila abre la misma pregunta.
+- [ ] Cambiar un artículo por uno más barato o quitar una promoción en un pedido pagado → misma pregunta. Agregar un artículo, o editar un pedido de contado → no pregunta.
+- [ ] Editar otro pedido del grupo desde este detalle → no pregunta por este.
+- [ ] Sin permisos `cambiar-articulo`, `quitar-promocion` ni `cancelar-pedido` → no pregunta y la fila sale sin botón.
+- [ ] Back viejo (sin `dineroDeMas`) → no pregunta; desde el botón sale «No se pudo revisar».
+- [ ] Error del POST (400) → `avisarError` con el mensaje del back y el detalle se recarga.
+
 ### 2026-12-18 El aviso «Anular este pago» dice cuando es un pago mixto y que el saldo regresa al cliente
 Dónde vive: `DetallePedidoComponent.avisoDeAnularPago` y `nombreDeFormaDePago` (los usa `anularPago`); `AbonoDetalleItem.pagoRef`. Back: `detalle.abonos[].pagoRef` (2026-12-18).
 

@@ -9,6 +9,17 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-18 El aviso «Anular este pago» dice cuando es un pago mixto y que el saldo regresa al cliente
+Dónde vive: `DetallePedidoComponent.avisoDeAnularPago` y `nombreDeFormaDePago` (los usa `anularPago`); `AbonoDetalleItem.pagoRef`. Back: `detalle.abonos[].pagoRef` (2026-12-18).
+
+Debe comprobar:
+- [ ] Apartado pagado con $130 del saldo y $20 en efectivo (dos renglones con el mismo `pagoRef`), anular el de $20 → «Pago de $150.00 del {fecha}: $130.00 del saldo a favor y $20.00 en efectivo», «Se anulan las dos partes… los $130.00 del saldo regresan a favor del cliente». Igual si se anula el de $130.
+- [ ] El mismo con la otra parte por transferencia → «… y $20.00 por transferencia».
+- [ ] Abono de $30 todo con el saldo (un renglón `SALDO_A_FAVOR`, `pagoRef` null) → «Pago de $30.00 del {fecha}, hecho con el saldo a favor» y «los $30.00 regresan a favor del cliente».
+- [ ] Abono normal en efectivo → el texto de antes: «Pago de $X del {fecha}» y «El pedido vuelve a deber ese dinero…».
+- [ ] Pago del grupo (nota «Abono del grupo…» o pedido en grupo) → el texto del grupo de antes, sin cambios.
+- [ ] Back viejo sin `pagoRef` → cada renglón se trata solo (el de efectivo sale con el texto de antes).
+
 ### 2026-12-18 Pagar con el saldo a favor: todo o una parte y el resto en efectivo o transferencia
 Dónde vive: `UsarSaldoAFavorComponent` (`shared/usar-saldo-a-favor`); `FormularioCobroBase.montoConSaldo` y `montoACobrar`; `CobroPedidoBase.cobrar` (💳 Dar abono y 💵 Liquidar de la card); `AbonosComponent` (`montoConSaldo`, `montoACobrar`, `ejecutarAbono`); `DetallePedidoComponent` (`montoConSaldo`, `montoACobrar`, `ejecutarAbono`); `ticket.util` (`pagoConSaldo`). Back: R8 de `hexagonal/dinerodevuelto`.
 

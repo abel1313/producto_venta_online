@@ -681,18 +681,56 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Lo que pasa al anular: un pago mixto se anula completo y lo que salió del saldo regresa a favor del cliente. */
+  private avisoDeAnularPago(pagoElegido: AbonoDetalleItem, esDelGrupo: boolean): string {
+    const enPesos = (cantidad: number) => escaparHtml(cantidad.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }));
+    const partesDelPago = pagoElegido.pagoRef
+      ? (this.detalle?.abonos ?? []).filter(abono => abono.pagoRef === pagoElegido.pagoRef)
+      : [pagoElegido];
+    const totalDelPago = partesDelPago.reduce((suma, parte) => suma + parte.monto, 0);
+    const delSaldoAFavor = partesDelPago.filter(parte => parte.metodoPago === 'SALDO_A_FAVOR')
+      .reduce((suma, parte) => suma + parte.monto, 0);
+    const cobrado = totalDelPago - delSaldoAFavor;
+    const fecha = escaparHtml(pagoElegido.fechaPago ?? '');
+    const parrafo = (texto: string, chico = false) =>
+      `<p style="${chico ? 'font-size:.85rem;' : ''}margin:0 0 .5rem">${texto}</p>`;
+
+    if (esDelGrupo) {
+      return parrafo(`Pago de <b>${enPesos(pagoElegido.monto)}</b> del ${fecha}.`)
+        + parrafo('Es un pago del grupo: se anula <b>completo</b> (todas sus partes) y el grupo vuelve a deber ese dinero.', true);
+    }
+    if (delSaldoAFavor > 0 && cobrado > 0) {
+      const formaDeCobro = this.nombreDeFormaDePago(partesDelPago.find(parte => parte.metodoPago !== 'SALDO_A_FAVOR')?.metodoPago);
+      return parrafo(`Pago de <b>${enPesos(totalDelPago)}</b> del ${fecha}: <b>${enPesos(delSaldoAFavor)}</b> del saldo a favor`
+          + ` y <b>${enPesos(cobrado)}</b> ${formaDeCobro}.`)
+        + parrafo(`Se anulan <b>las dos partes</b>. El pedido vuelve a deber ${enPesos(totalDelPago)} y los`
+          + ` <b>${enPesos(delSaldoAFavor)}</b> del saldo regresan a favor del cliente. Si ya estaba pagado, regresa a «Falta pagar».`, true);
+    }
+    if (delSaldoAFavor > 0) {
+      return parrafo(`Pago de <b>${enPesos(totalDelPago)}</b> del ${fecha}, hecho con el saldo a favor.`)
+        + parrafo(`El pedido vuelve a deber ese dinero y los ${enPesos(delSaldoAFavor)} regresan a favor del cliente.`
+          + ' Si ya estaba pagado, regresa a «Falta pagar».', true);
+    }
+    return parrafo(`Pago de <b>${enPesos(pagoElegido.monto)}</b> del ${fecha}.`)
+      + parrafo('El pedido vuelve a deber ese dinero. Si ya estaba pagado, regresa a «Falta pagar».', true);
+  }
+
+  private nombreDeFormaDePago(metodoPago: string | undefined): string {
+    switch (metodoPago) {
+      case 'TRANSFERENCIA': return 'por transferencia';
+      case 'TARJETA':       return 'con tarjeta';
+      default:              return 'en efectivo';
+    }
+  }
+
   /** Anula un pago dado por error. Sin motivo no se deja: queda en el historial de pagos anulados. */
   async anularPago(a: AbonoDetalleItem): Promise<void> {
     if (this.anulandoPago || !this.puedeAnularPago) return;
     const esDelGrupo = !!this.grupo || (a.nota ?? '').startsWith('Abono del grupo');
-    const monto = a.monto.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
     const r = await Swal.fire({
       icon: 'warning',
       title: 'Anular este pago',
-      html: `<p style="margin:0 0 .5rem">Pago de <b>${escaparHtml(monto)}</b> del ${escaparHtml(a.fechaPago ?? '')}.</p>`
-        + `<p style="font-size:.85rem;margin:0 0 .5rem">${esDelGrupo
-            ? 'Es un pago del grupo: se anula <b>completo</b> (todas sus partes) y el grupo vuelve a deber ese dinero.'
-            : 'El pedido vuelve a deber ese dinero. Si ya estaba pagado, regresa a «Falta pagar».'}</p>`,
+      html: this.avisoDeAnularPago(a, esDelGrupo),
       input: 'textarea',
       inputLabel: '¿Por qué se anula? (obligatorio)',
       inputPlaceholder: 'Ej. me equivoqué de cliente, no había pagado, era transferencia…',

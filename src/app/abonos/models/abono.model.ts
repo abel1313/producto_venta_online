@@ -63,6 +63,8 @@ export interface AbonoDetalleItem {
   metodoPago: string;
   nota:       string | null;
   montoDado:  number | null;
+  /** Las partes de un mismo pago (pago mixto con saldo a favor, pago al grupo) traen el mismo valor; null si fue un pago solo (back 2026-12-18). */
+  pagoRef?:   string | null;
 }
 
 export interface PedidoDetalleResponse {

@@ -9,6 +9,20 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-18 Pagar con el saldo a favor: todo o una parte y el resto en efectivo o transferencia
+Dónde vive: `UsarSaldoAFavorComponent` (`shared/usar-saldo-a-favor`); `FormularioCobroBase.montoConSaldo` y `montoACobrar`; `CobroPedidoBase.cobrar` (💳 Dar abono y 💵 Liquidar de la card); `AbonosComponent` (`montoConSaldo`, `montoACobrar`, `ejecutarAbono`); `DetallePedidoComponent` (`montoConSaldo`, `montoACobrar`, `ejecutarAbono`); `ticket.util` (`pagoConSaldo`). Back: R8 de `hexagonal/dinerodevuelto`.
+
+Debe comprobar:
+- [ ] `GET /v1/dinero-devuelto/pedido/{id}` con `saldoAFavor: 80, puedeDejarseAFavor: true, disponible: true` → sale «💚 {nombre} tiene $80.00 a favor» con la casilla sin marcar. Con saldo 0, `puedeDejarseAFavor: false`, `disponible: false`, 403 o error de red → no sale nada y el cobro funciona como antes.
+- [ ] Ir pagando, monto 30, marcar la casilla → «Del saldo: $30.00 · No se cobra nada · Le quedarán $50.00»; se esconden método y monto recibido; el POST manda `monto: 30, montoConSaldo: 30` y sin `montoDado`.
+- [ ] Apartado de $150 con $50 a favor, marcar → «Del saldo: $50.00 · Por cobrar: $100.00»; monto recibido 200 → cambio $100; el POST manda `monto: 150, montoConSaldo: 50, metodoPago: EFECTIVO, montoDado: 200`.
+- [ ] Monto recibido 90 con $100 por cobrar → aviso «menor a lo que se cobra» y (en la card) no deja guardar.
+- [ ] Desmarcar la casilla → `montoConSaldo` vuelve a 0, regresan método y monto recibido y el cambio se calcula contra el monto completo.
+- [ ] Cambiar el monto con la casilla marcada (Ir pagando) → el reparto se recalcula al escribir.
+- [ ] Abrir el cobro de otro pedido → la casilla empieza sin marcar y el saldo es el del nuevo pedido (no se queda el del anterior aunque la respuesta vieja llegue tarde).
+- [ ] Mensaje de éxito: dice «Del saldo a favor: $X.» antes del cambio. Ticket: renglón «DEL SALDO A FAVOR» y, si todo salió del saldo, «MÉTODO: SALDO A FAVOR»; texto de WhatsApp con «Del saldo a favor».
+- [ ] Abono al grupo (card de grupo) no muestra la casilla y sigue igual.
+
 ### 2026-12-17 Pedidos atrasados: aviso ⏰ junto al sobre y filtro «Solo atrasados» que no se guarda
 Dónde vive: `AvisoPedidosAtrasadosComponent` (`shared/aviso-pedidos-atrasados`), `SoloAtrasadosEnPantallaService`, `PedidosService.contarAtrasados`, `.avisos-flotantes` en `app.component`; en `MisPedidosComponent`: `soloAtrasados`, `mostrarSoloAtrasados`, `quitarSoloAtrasados`, `guardarFiltros` y la lectura de `?atrasados=1`.
 

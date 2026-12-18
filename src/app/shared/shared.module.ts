@@ -25,6 +25,7 @@ import { EntradaCodigoQrComponent } from './entrada-codigo-qr/entrada-codigo-qr.
 import { FotoCelularComponent } from './foto-celular/foto-celular.component';
 import { CobroTarjetaComponent } from '../pedidos/cobro/cobro-tarjeta/cobro-tarjeta.component';
 import { CalculadoraPrecioComponent } from './calculadora-precio/calculadora-precio.component';
+import { UsarSaldoAFavorComponent } from './usar-saldo-a-favor/usar-saldo-a-favor.component';
 
 @NgModule({
   declarations: [
@@ -47,7 +48,8 @@ import { CalculadoraPrecioComponent } from './calculadora-precio/calculadora-pre
     EscanerCelularComponent,
     EntradaCodigoQrComponent,
     FotoCelularComponent,
-    CalculadoraPrecioComponent
+    CalculadoraPrecioComponent,
+    UsarSaldoAFavorComponent
   ],
   imports:  [CommonModule, FormsModule, OverlayModule, DialogModule, PrimeSharedModule, QRCodeModule],
   exports:  [
@@ -70,7 +72,8 @@ import { CalculadoraPrecioComponent } from './calculadora-precio/calculadora-pre
     EscanerCelularComponent,
     EntradaCodigoQrComponent,
     FotoCelularComponent,
-    CalculadoraPrecioComponent
+    CalculadoraPrecioComponent,
+    UsarSaldoAFavorComponent
   ]
 })
 export class SharedModule {}

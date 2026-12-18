@@ -44,6 +44,8 @@ export interface ITicketData {
   // fecha se dio cada pago, no solo el acumulado.
   abonos?:         ITicketAbonoItem[] | null;
   metodoPago:      string;
+  /** Lo que salió del saldo a favor del cliente en este pago (R8 del back); el resto se cobró con `metodoPago`. */
+  pagoConSaldo?:   number | null;
   montoDado?:      number | null;
   cambio?:         number | null;
   motivo?:         string | null;
@@ -137,6 +139,9 @@ export function generarHtmlTicket(d: ITicketData): string {
        <div class="fila"><span>CAMBIO:</span><span>${fmt(d.cambio)}</span></div>`
     : `<div class="fila"><span>MÉTODO:</span><span>${esc((d.metodoPago || 'N/A').toUpperCase())}</span></div>`;
 
+  const filaSaldoAFavor = d.pagoConSaldo != null && d.pagoConSaldo > 0
+    ? `<div class="fila"><span>DEL SALDO A FAVOR:</span><span>${fmt(d.pagoConSaldo)}</span></div>` : '';
+
   const filaTotal = d.total != null ? `<div class="fila total"><span>TOTAL:</span><span>${fmt(d.total)}</span></div>` : '';
 
   // Si hay historial completo, se listan los abonos uno por uno con su fecha ("Abono 1",
@@ -188,7 +193,7 @@ export function generarHtmlTicket(d: ITicketData): string {
     <div class="linea"></div>
     ${filaTotal}${filaHistorialAbonos}${filaTotalPagado}${filaAbono}${filaSaldo}${filaLiquidado}${filaMotivo}${filaSinIntereses}
     <div class="linea"></div>
-    ${filaPago}
+    ${filaSaldoAFavor}${filaPago}
     <div class="linea"></div>
     <div class="centro">¡Gracias por tu compra!</div>
     <div class="centro" style="font-size:9px">Garantía de 90 días desde que lo recibes</div>
@@ -223,6 +228,7 @@ export function generarTextoWhatsapp(d: ITicketData): string {
   if (d.motivo)                                     lineas.push(`Motivo cancelación: ${d.motivo}`);
 
   lineas.push('─────────────────────');
+  if (d.pagoConSaldo != null && d.pagoConSaldo > 0) lineas.push(`Del saldo a favor: ${fmt(d.pagoConSaldo)}`);
   lineas.push(`Método: ${d.metodoPago}`);
   if ((d.metodoPago ?? '').toUpperCase() === 'EFECTIVO' && d.montoDado) {
     lineas.push(`Entregó: ${fmt(d.montoDado)}`);

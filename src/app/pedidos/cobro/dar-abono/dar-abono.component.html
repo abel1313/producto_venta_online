@@ -27,7 +27,11 @@
         <button type="button" class="cb-link" *ngIf="saldo > 0.005" (click)="monto = saldo">Liquidar todo (${{ saldo | number:'1.2-2' }})</button>
       </div>
 
-      <app-campo-pago [(metodoPago)]="metodoPago" [(montoDado)]="montoDado" [monto]="monto" [cambio]="cambio"></app-campo-pago>
+      <app-usar-saldo-a-favor [pedidoId]="detalle.pedidoId" [monto]="monto"
+                              (montoConSaldoChange)="montoConSaldo = $event"></app-usar-saldo-a-favor>
+
+      <app-campo-pago *ngIf="montoACobrar > 0 || !(monto > 0)"
+                      [(metodoPago)]="metodoPago" [(montoDado)]="montoDado" [monto]="montoACobrar" [cambio]="cambio"></app-campo-pago>
 
       <div class="cb-field">
         <span class="cb-label">Fecha de pago</span>

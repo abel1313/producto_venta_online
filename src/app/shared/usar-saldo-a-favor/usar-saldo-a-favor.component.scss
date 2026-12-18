@@ -1,0 +1,21 @@
+.saf {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  padding: .6rem .75rem;
+  border: 1px solid var(--pk-success);
+  border-radius: 10px;
+  background: var(--pk-success-soft);
+  font-size: .82rem;
+  color: var(--app-text);
+  margin-bottom: .75rem;
+
+  &__titulo { margin: 0; }
+  &__check  { display: flex; align-items: center; gap: .4rem; cursor: pointer; font-weight: 600; }
+  &__reparto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+  }
+  &__queda, &__nota { opacity: .75; }
+}

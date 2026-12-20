@@ -123,6 +123,9 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   pedidoACobrar: IPedidoGenerico | null = null;
 
   opcionesEstructuradas: IOpcionPagoDto[] = [];
+  /** Cobrar pedido (R12, 2026-12-20): lo que sale del saldo a favor del cliente; 0 = no se usa. */
+  montoConSaldoCobro = 0;
+  private opcionesSinTarjeta: { de: IOpcionPagoDto[]; quedan: IOpcionPagoDto[] } = { de: [], quedan: [] };
   tipoPagoActivo: IOpcionPagoDto | null = null;
   mesesSeleccionado: IOpcionMesesDto | null = null;
   pagosYMesesId: number | null = null;
@@ -1211,6 +1214,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     const item = this.pedidoACobrar;
     item.pedido.estado_pedido = 'Entregado';
     item.pagosYMesesId = this.pagosYMesesId ?? 0;
+    item.montoConSaldo = this.montoConSaldoCobro > 0 ? this.montoConSaldoCobro : undefined;
     this.pedidoService.updateService(item.pedido.id, item).subscribe(
       () => {
         this.mostrarDialogoCobro = false;
@@ -1277,15 +1281,45 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     this.errorTerminal = null;
     this.intentId = null;
     this.moduloTarjeta = false;
+    this.montoConSaldoCobro = 0;
   }
 
   get esTarjeta(): boolean {
-    if (this.tipoPagoActivo == null) return false;
-    if (this.tipoPagoActivo.requiereTerminal != null) return this.tipoPagoActivo.requiereTerminal;
-    const f = (this.tipoPagoActivo.formaPago ?? '').toLowerCase();
+    return this.tipoPagoActivo != null && this.esFormaConTarjeta(this.tipoPagoActivo);
+  }
+
+  private esFormaConTarjeta(opcion: IOpcionPagoDto): boolean {
+    if (opcion.requiereTerminal != null) return opcion.requiereTerminal;
+    const f = (opcion.formaPago ?? '').toLowerCase();
     return f.includes('tarjeta') || f.includes('debito') || f.includes('débito')
         || f.includes('credito') || f.includes('crédito')
-        || this.tipoPagoActivo.mostrarMeses;
+        || !!opcion.mostrarMeses;
+  }
+
+  /** Con saldo a favor el resto se cobra en efectivo o transferencia (R12): la tarjeta no se ofrece. Misma lista mientras no cambie. */
+  get opcionesDelCobro(): IOpcionPagoDto[] {
+    if (!(this.montoConSaldoCobro > 0)) return this.opcionesEstructuradas;
+    if (this.opcionesSinTarjeta.de !== this.opcionesEstructuradas) {
+      this.opcionesSinTarjeta = {
+        de: this.opcionesEstructuradas,
+        quedan: this.opcionesEstructuradas.filter(opcion => !this.esFormaConTarjeta(opcion))
+      };
+    }
+    return this.opcionesSinTarjeta.quedan;
+  }
+
+  /** Lo que queda por cobrar en efectivo o transferencia después del saldo a favor. */
+  get restoPorCobrar(): number {
+    return Math.max(0, +(this.totalPedido - this.montoConSaldoCobro).toFixed(2));
+  }
+
+  alCambiarSaldoDelCobro(montoConSaldo: number): void {
+    this.montoConSaldoCobro = montoConSaldo;
+    if (montoConSaldo > 0 && this.esTarjeta) {
+      this.tipoPagoActivo = null;
+      this.mesesSeleccionado = null;
+      this.pagosYMesesId = null;
+    }
   }
 
   get totalPedido(): number {

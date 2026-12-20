@@ -139,9 +139,53 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     return (this.tipoPagoActivo?.formaPago ?? '').toUpperCase() === 'EFECTIVO';
   }
 
+  /**
+   * Saldo a favor en contado (R12 del back, 2026-12-20): lo que sale del saldo del cliente sin registro elegido. Solo cuenta en contado y con
+   * ese cliente: si se cambia a Apartado / Ir pagando o se quita el cliente, ya no se manda.
+   */
+  montoConSaldoContado = 0;
+  private opcionesSinTarjeta: { de: IOpcionPagoDto[]; quedan: IOpcionPagoDto[] } = { de: [], quedan: [] };
+
+  get saldoUsadoEnContado(): number {
+    return !this.esCredito && this.clienteSinRegistroId ? this.montoConSaldoContado : 0;
+  }
+
+  /** Lo que se cobra en efectivo o transferencia: el total menos lo que sale del saldo a favor. */
+  get porCobrarContado(): number {
+    return Math.max(0, +(this.totalVenta - this.saldoUsadoEnContado).toFixed(2));
+  }
+
+  /** Con saldo a favor el resto no se cobra con tarjeta (R12): esas formas no se ofrecen. Misma lista mientras no cambie. */
+  get opcionesDeContado(): IOpcionPagoDto[] {
+    if (!(this.saldoUsadoEnContado > 0)) return this.opcionesEstructuradas;
+    if (this.opcionesSinTarjeta.de !== this.opcionesEstructuradas) {
+      this.opcionesSinTarjeta = {
+        de: this.opcionesEstructuradas,
+        quedan: this.opcionesEstructuradas.filter(opcion => !this.esFormaConTarjeta(opcion))
+      };
+    }
+    return this.opcionesSinTarjeta.quedan;
+  }
+
+  private esFormaConTarjeta(opcion: IOpcionPagoDto): boolean {
+    if (opcion.requiereTerminal != null) return opcion.requiereTerminal;
+    const forma = (opcion.formaPago ?? '').toLowerCase();
+    return forma.includes('tarjeta') || forma.includes('debito') || forma.includes('débito')
+        || forma.includes('credito') || forma.includes('crédito') || !!opcion.mostrarMeses;
+  }
+
+  alCambiarSaldoContado(montoConSaldo: number): void {
+    this.montoConSaldoContado = montoConSaldo;
+    if (montoConSaldo > 0 && this.tipoPagoActivo && this.esFormaConTarjeta(this.tipoPagoActivo)) {
+      this.tipoPagoActivo    = null;
+      this.mesesSeleccionado = null;
+      this.pagosYMesesId     = null;
+    }
+  }
+
   get cambioContado(): number {
-    return this.montoDadoContado > this.totalVenta
-      ? +(this.montoDadoContado - this.totalVenta).toFixed(2)
+    return this.montoDadoContado > this.porCobrarContado
+      ? +(this.montoDadoContado - this.porCobrarContado).toFixed(2)
       : 0;
   }
 
@@ -1008,6 +1052,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   }
 
   private limpiarTodo(): void {
+    this.montoConSaldoContado = 0;
     this.lineas = [];
     this.clienteSeleccionado = null;
     this.clienteSinRegistroModal = null as any;
@@ -1363,7 +1408,10 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     })) as ITicketArticulo[];
     const totalSnap           = this.totalVenta;
     const clienteSnap         = this.nombreClienteTicket;
-    const metodoPagoSnap      = this.tipoPagoActivo?.formaPago ?? 'EFECTIVO';
+    const saldoUsadoSnap      = this.saldoUsadoEnContado;
+    const metodoPagoSnap      = saldoUsadoSnap > 0
+      ? `${this.tipoPagoActivo?.formaPago ?? 'EFECTIVO'} + $${saldoUsadoSnap.toFixed(2)} del saldo a favor`
+      : (this.tipoPagoActivo?.formaPago ?? 'EFECTIVO');
     const montoDadoSnap       = this.esEfectivoContado && this.montoDadoContado > 0 ? this.montoDadoContado : null;
     const cambioSnap          = this.esEfectivoContado ? this.cambioContado : null;
     const correoDisponibleSnap = this.correoDisponible;
@@ -1422,6 +1470,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     } else {
       request.pagosYMesesId = this.pagosYMesesId!;
       if (montoDadoSnap !== null) request.montoDado = montoDadoSnap;
+      if (saldoUsadoSnap > 0) request.montoConSaldo = saldoUsadoSnap;
       // El ticket por correo YA NO va en este request (antes se armaba aquí con los precios de la pantalla): se manda al responder el back,
       // con sus renglones, total y cambio reales (ver enviarTicketPorCorreo).
     }
@@ -1507,7 +1556,8 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
             total:     totalTicket,
             metodoPago: metodoPagoSnap,
             montoDado:  montoDadoSnap,
-            cambio:     cambioSnap !== null && montoDadoSnap !== null ? Math.max(0, +(montoDadoSnap - totalTicket).toFixed(2)) : cambioSnap,
+            cambio:     cambioSnap !== null && montoDadoSnap !== null
+              ? Math.max(0, +(montoDadoSnap - (totalTicket - saldoUsadoSnap)).toFixed(2)) : cambioSnap,
             qrTienda:   this.qrTienda,
             qrWhatsapp: this.qrWhatsapp,
             qrFacebook: this.qrFacebook,

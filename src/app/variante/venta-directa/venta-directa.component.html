@@ -249,8 +249,13 @@
         </div>
 
         <!-- Pago al contado -->
+        <!-- R12 (2026-12-20): un cliente sin registro con saldo a favor lo puede usar en el contado; el resto, en efectivo o transferencia -->
+        <app-usar-saldo-a-favor *ngIf="!esCredito && clienteSinRegistroId"
+            [clienteSinRegistroId]="clienteSinRegistroId" [monto]="totalVenta"
+            (montoConSaldoChange)="alCambiarSaldoContado($event)"></app-usar-saldo-a-favor>
+
         <p-dropdown *ngIf="!cargandoPagos && !esCredito && opcionesEstructuradas.length > 0"
-            [options]="opcionesEstructuradas"
+            [options]="opcionesDeContado"
             [(ngModel)]="tipoPagoActivo"
             optionLabel="formaPago"
             placeholder="Selecciona forma de pago"
@@ -277,11 +282,11 @@
           <input type="number" class="vd-monto-input"
                  [(ngModel)]="montoDadoContado" min="0" step="0.01"
                  placeholder="Billete que da el cliente (ej: 200.00)">
-          <div class="vd-cambio" *ngIf="montoDadoContado > 0 && montoDadoContado >= totalVenta">
-            Cambio a devolver: <strong>{{ montoDadoContado - totalVenta | currency:'$' }}</strong>
+          <div class="vd-cambio" *ngIf="montoDadoContado > 0 && montoDadoContado >= porCobrarContado">
+            Cambio a devolver: <strong>{{ montoDadoContado - porCobrarContado | currency:'$' }}</strong>
           </div>
-          <div class="vd-cambio vd-cambio--warn" *ngIf="montoDadoContado > 0 && montoDadoContado < totalVenta">
-            ⚠️ El monto recibido es menor al total
+          <div class="vd-cambio vd-cambio--warn" *ngIf="montoDadoContado > 0 && montoDadoContado < porCobrarContado">
+            ⚠️ El monto recibido es menor a lo que hay que cobrar
           </div>
         </ng-container>
 

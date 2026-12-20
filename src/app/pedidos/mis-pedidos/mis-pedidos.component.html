@@ -477,10 +477,19 @@
             </p>
         </div>
 
+        <!-- R12 (2026-12-20): pagar el contado con el saldo a favor del cliente; el resto, en efectivo o transferencia -->
+        <div class="field mb-3" *ngIf="!grupoACobrar">
+            <app-usar-saldo-a-favor [pedidoId]="pedidoACobrar.pedido.id" [monto]="totalPedido"
+                (montoConSaldoChange)="alCambiarSaldoDelCobro($event)"></app-usar-saldo-a-favor>
+            <small *ngIf="montoConSaldoCobro > 0 && restoPorCobrar > 0">
+                Lo que falta (${{ restoPorCobrar | number:'1.2-2' }}) se cobra en efectivo o transferencia.
+            </small>
+        </div>
+
         <div class="field mb-3">
             <label for="tipoPago">Forma de pago</label>
             <p-dropdown id="tipoPago"
-                [options]="opcionesEstructuradas"
+                [options]="opcionesDelCobro"
                 [(ngModel)]="tipoPagoActivo"
                 optionLabel="formaPago"
                 placeholder="Seleccione una forma de pago"

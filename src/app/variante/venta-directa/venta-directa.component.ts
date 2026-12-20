@@ -11,7 +11,7 @@ import { IOpcionMesesDto, IOpcionPagoDto, ITerminalIniciarRequest } from 'src/ap
 import Swal from 'sweetalert2';
 import { preguntarSiSeLoLlevo } from 'src/app/pedidos/entrega/entrega';
 import { IVarianteResumen } from '../models/variante.model';
-import { VarianteService, IVentaDirectaRequest, IVentaDirectaResponse, IClienteSinRegistro } from '../service/variante.service';
+import { VarianteService, IVentaDirectaRequest, IVentaDirectaResponse, IClienteSinRegistro, IClienteSinRegistroEncontrado } from '../service/variante.service';
 import { CarritoVarianteService } from '../service/carrito-variante.service';
 import { partesDeLinea } from '../models/partes-de-linea';
 import { IItemPromoCarrito } from 'src/app/promociones/models/promocion.model';
@@ -86,6 +86,8 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   // ── Cliente ────────────────────────────────────────────────────────
   terminoCliente       = '';
   clientes:            IClienteBusquedaDto[] = [];
+  /** Clientes sin registro que ya compraron y salen con lo que se escribió: elegir uno deja usar su saldo a favor (R12). */
+  clientesSinRegistroEncontrados: IClienteSinRegistroEncontrado[] = [];
   buscandoCliente      = false;
   clienteSeleccionado: IClienteBusquedaDto | null = null;
   private cliSub$      = new Subject<string>();
@@ -1155,12 +1157,40 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       next: (res: any) => { this.clientes = res.data?.list ?? []; this.buscandoCliente = false; },
       error: () => { this.buscandoCliente = false; }
     });
+    this.buscarClientesSinRegistro();
+  }
+
+  /** Los sin registro van aparte: si su búsqueda falla, la de clientes registrados sigue sirviendo. */
+  private buscarClientesSinRegistro(): void {
+    this.varianteService.buscarClientesSinRegistro(this.terminoCliente).subscribe({
+      next: encontrados => { this.clientesSinRegistroEncontrados = encontrados; },
+      error: () => { this.clientesSinRegistroEncontrados = []; }
+    });
+  }
+
+  /** Elegir a un cliente sin registro que ya compró, como si se hubiera dado de alta en esta venta (sin crear otro). */
+  seleccionarClienteSinRegistro(encontrado: IClienteSinRegistroEncontrado): void {
+    this.clienteSeleccionado = null;
+    this.clienteSinRegistroId = encontrado.id;
+    this.clienteSinRegistroCorreoVerificado = encontrado.correoVerificado;
+    this.clienteSinRegistroModal = {
+      nombre_persona: encontrado.nombrePersona, segundo_nombre: '', apeido_Paterno: encontrado.apeidoPaterno ?? '', apeido_Materno: '',
+      fecha_Nacimiento: '', sexo: '', correo_Electronico: encontrado.correoElectronico ?? '', numero_Telefonico: encontrado.numeroTelefonico ?? ''
+    } as IClienteSinRegistro;
+    this.terminoCliente = encontrado.nombreCompleto;
+    this.clientes = [];
+    this.clientesSinRegistroEncontrados = [];
+    this.olvidarCodigoDelClienteAnterior();
+    this.consultarAvanceDelCliente();
+    this.actualizarCheckboxesTicket();
+    this.recalcularSubtotales();
   }
 
   seleccionarCliente(c: IClienteBusquedaDto): void {
     this.clienteSeleccionado = c;
     this.terminoCliente = `${c.nombrePersona} ${c.apeidoPaterno}`;
     this.clientes = [];
+    this.clientesSinRegistroEncontrados = [];
     this.olvidarCodigoDelClienteAnterior();
     this.consultarAvanceDelCliente();
     this.actualizarCheckboxesTicket();
@@ -1171,6 +1201,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     this.olvidarCodigoDelClienteAnterior();
     this.terminoCliente = '';
     this.clientes = [];
+    this.clientesSinRegistroEncontrados = [];
     this.actualizarCheckboxesTicket();
   }
 

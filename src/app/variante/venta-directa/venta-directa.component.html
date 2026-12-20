@@ -399,7 +399,7 @@
                      autocomplete="off"
                      appUppercase>
             </div>
-            <div *ngIf="clientes.length > 0" class="vd-client-dropdown">
+            <div *ngIf="clientes.length > 0 || clientesSinRegistroEncontrados.length > 0" class="vd-client-dropdown">
               <div class="vd-client-option" *ngFor="let c of clientes" (click)="seleccionarCliente(c)">
                 <div class="vd-client-option__row">
                   <strong>{{ c.nombrePersona }} {{ c.apeidoPaterno }}</strong>
@@ -407,6 +407,15 @@
                   <span *ngIf="c.correoVerificado === false" class="vd-verif-badge vd-verif-badge--warn" title="Correo sin verificar">⚠️</span>
                 </div>
                 <small *ngIf="c.numeroTelefonico">{{ c.numeroTelefonico }}</small>
+              </div>
+              <p *ngIf="clientesSinRegistroEncontrados.length > 0" class="vd-client-dropdown__titulo">Sin registro, ya compraron</p>
+              <div class="vd-client-option" *ngFor="let encontrado of clientesSinRegistroEncontrados"
+                   (click)="seleccionarClienteSinRegistro(encontrado)">
+                <div class="vd-client-option__row">
+                  <strong>{{ encontrado.nombreCompleto }}</strong>
+                  <span *ngIf="encontrado.correoVerificado" class="vd-verif-badge vd-verif-badge--ok" title="Correo verificado">✅</span>
+                </div>
+                <small *ngIf="encontrado.numeroTelefonico">{{ encontrado.numeroTelefonico }}</small>
               </div>
             </div>
           </div>

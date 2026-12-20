@@ -16,7 +16,7 @@ import { NegocioService } from 'src/app/negocio/negocio.service';
 import { FloresService } from 'src/app/flores/service/flores.service';
 import { onImagenError } from 'src/app/shared/imagen-placeholder';
 import Swal from 'sweetalert2';
-import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData } from 'src/app/shared/ticket.util';
+import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData, pagoParaReimprimir } from 'src/app/shared/ticket.util';
 
 import { VarianteService } from 'src/app/variante/service/variante.service';
 import { ClienteService } from 'src/app/clietes/cliente.service';
@@ -1227,7 +1227,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       numero:         d.pedidoId,
       fecha:          this.formatearFechaTicket(d),
       cliente:        d.clienteNombre || this.pedido.cliente.nombreCliente,
-      metodoPago:     d.metodoPago ?? '',
+      ...pagoParaReimprimir(d),
       total:          d.totalPedido,
       totalPagado:    d.totalPagado ?? null,
       saldoPendiente: d.saldoPendiente > 0 ? d.saldoPendiente : null,
@@ -1270,7 +1270,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
             confirmButtonText: '🖨️ Imprimir ticket',
             cancelButtonText: 'Cancelar'
           }).then(res => {
-            if (res.isConfirmed) this.imprimirConDetalle(d, d.metodoPago ?? '', d.montoDado ?? null);
+            if (res.isConfirmed) this.imprimirConDetalle(d, null);
           });
           return;
         }
@@ -1288,7 +1288,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
           cancelButtonText: 'Cancelar',
           inputValidator: v => (!v ? 'Selecciona la forma de pago' : null)
         }).then(res => {
-          if (res.isConfirmed) this.imprimirConDetalle(d, res.value, null);
+          if (res.isConfirmed) this.imprimirConDetalle(d, res.value);
         });
       },
       error: err => {
@@ -1298,11 +1298,10 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     });
   }
 
-  private imprimirConDetalle(d: PedidoDetalleResponse, metodoPago: string, montoDadoOrig: number | null): void {
+  private imprimirConDetalle(d: PedidoDetalleResponse, metodoElegido: string | null): void {
     const tipo: ITicketData['tipo'] = d.estadoPedido === 'Entregado' || d.estadoPedido === 'PAGADO' ? 'venta'
       : d.tipoPedido === 'APARTADO' || d.tipoPedido === 'FIADO' ? 'abono' : 'venta';
-    const montoDado = metodoPago === 'EFECTIVO' && montoDadoOrig ? montoDadoOrig : null;
-    const cambio    = montoDado && montoDado > d.totalPedido ? +(montoDado - d.totalPedido).toFixed(2) : null;
+    const { metodoPago, montoDado, cambio } = pagoParaReimprimir(d, metodoElegido);
     imprimirTicket(generarHtmlTicket({
       tipo,
       numero:         d.pedidoId,

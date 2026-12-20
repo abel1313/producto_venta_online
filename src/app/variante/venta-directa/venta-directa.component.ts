@@ -76,6 +76,10 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   terminoVariante  = '';
   resultados:      IVarianteResumen[] = [];
   buscandoVariante = false;
+  /** Ya se escribió algo y la búsqueda espera los 400 ms del tecleo: todavía no es «Sin resultados». */
+  esperandoBusqueda = false;
+  /** Lo último que se mandó a buscar; el debounce no lo repite si el Enter ya lo buscó. */
+  private terminoYaBuscado: string | null = null;
   private varSub$  = new Subject<string>();
 
   // ── Líneas de venta ────────────────────────────────────────────────
@@ -536,12 +540,15 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       error: () => {}
     });
 
-    // Búsqueda de variantes con debounce
+    // Búsqueda de variantes con debounce. Sin distinctUntilChanged: después de borrar con ✕ el mismo
+    // código ya no se volvía a buscar y salía «Sin resultados» (QA 2026-12-20, prueba 33).
     this.varianteSub = this.varSub$.pipe(
       filter(t => t.trim().length >= 3),
-      debounceTime(400),
-      distinctUntilChanged()
-    ).subscribe(t => this.buscarVariantes(t));
+      debounceTime(400)
+    ).subscribe(t => {
+      if (t === this.terminoYaBuscado) { this.esperandoBusqueda = false; return; }   // ya lo buscó el Enter
+      this.buscarVariantes(t);
+    });
 
     // Búsqueda de clientes con debounce
     this.clienteSub = this.cliSub$.pipe(
@@ -648,15 +655,37 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   }
 
   onInputVariante(): void {
-    if (!this.terminoVariante.trim()) { this.resultados = []; return; }
+    this.terminoYaBuscado = null;
+    if (!this.terminoVariante.trim()) { this.borrarBusquedaVariante(); return; }
+    this.esperandoBusqueda = this.terminoVariante.trim().length >= 3;
     this.varSub$.next(this.terminoVariante);
   }
 
+  /**
+   * Enter (el lector de código de barras lo manda solo al final): busca en ese momento, sin esperar
+   * los 400 ms del tecleo.
+   */
+  buscarVarianteAhora(): void {
+    const termino = this.terminoVariante.trim();
+    if (termino.length >= 3) this.buscarVariantes(this.terminoVariante);
+  }
+
+  /** ✕ del buscador: vacía la búsqueda y los resultados. */
+  borrarBusquedaVariante(): void {
+    this.terminoVariante = '';
+    this.resultados = [];
+    this.terminoYaBuscado = null;
+    this.esperandoBusqueda = false;
+  }
+
   private buscarVariantes(termino: string): void {
+    this.terminoYaBuscado = termino;
+    this.esperandoBusqueda = false;
     this.buscandoVariante = true;
     this.varianteService.buscar({ termino, pagina: 1, size: 10 }).subscribe({
       next: res => { this.resultados = res.t ?? []; this.buscandoVariante = false; },
-      error: ()  => { this.buscandoVariante = false; }
+      // El back responde error cuando no encuentra nada: sin esto se quedaba la lista de la búsqueda anterior.
+      error: ()  => { this.resultados = []; this.buscandoVariante = false; }
     });
   }
 

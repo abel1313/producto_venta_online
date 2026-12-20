@@ -491,7 +491,11 @@
             </small>
         </div>
 
-        <div class="field mb-3">
+        <p class="cobro-grupo-nota" *ngIf="todoSaleDelSaldo && pagosYMesesId">
+            Todo sale del saldo a favor: no se cobra nada, así que no hace falta elegir forma de pago.
+        </p>
+
+        <div class="field mb-3" *ngIf="!(todoSaleDelSaldo && pagosYMesesId)">
             <label for="tipoPago">Forma de pago</label>
             <p-dropdown id="tipoPago"
                 [options]="opcionesDelCobro"

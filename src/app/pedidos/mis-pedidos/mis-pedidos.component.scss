@@ -962,3 +962,11 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     }
   }
 }
+
+.motivo-sin-cancelar {
+  width: 100%;
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-color-secondary, #6b7280);
+  text-align: center;
+}

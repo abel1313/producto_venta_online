@@ -16,7 +16,7 @@ import { PagoTarjetaService } from '../pago-tarjeta.service';
 import { IOpcionMesesDto, IOpcionPagoDto, ITerminalIniciarRequest } from './models/IPago.model';
 import Swal from 'sweetalert2';
 import * as L from 'leaflet';
-import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData } from 'src/app/shared/ticket.util';
+import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData, pagoParaReimprimir } from 'src/app/shared/ticket.util';
 import { NegocioService } from 'src/app/negocio/negocio.service';
 import { PedidoDetalleResponse } from 'src/app/abonos/models/abono.model';
 import { motivoCancelacionSwalFragment, MOTIVOS_CANCELACION } from 'src/app/shared/motivo-cancelacion.util';
@@ -1282,6 +1282,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     this.intentId = null;
     this.moduloTarjeta = false;
     this.montoConSaldoCobro = 0;
+    this.formaElegidaPorElSaldo = false;
   }
 
   get esTarjeta(): boolean {
@@ -1320,6 +1321,33 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
       this.mesesSeleccionado = null;
       this.pagosYMesesId = null;
     }
+    if (this.todoSaleDelSaldo) {
+      this.elegirFormaSinCobro();
+    } else if (this.formaElegidaPorElSaldo) {
+      // Ya no alcanza el saldo para todo: quien cobra elige con qué se paga el resto.
+      this.formaElegidaPorElSaldo = false;
+      this.tipoPagoActivo = null;
+      this.pagosYMesesId = null;
+    }
+  }
+
+  /** El saldo a favor cubre todo el pedido: no se cobra nada y no se pide forma de pago (QA 2026-12-20, prueba 33). */
+  get todoSaleDelSaldo(): boolean {
+    return !this.grupoACobrar && this.montoConSaldoCobro > 0 && this.restoPorCobrar === 0;
+  }
+
+  /** La forma de pago la eligió el cobro solo porque todo salió del saldo; si se quita el saldo se vuelve a preguntar. */
+  private formaElegidaPorElSaldo = false;
+
+  /**
+   * La venta siempre guarda una forma de pago (el back la pide). Si todo sale del saldo no se cobra nada, así que se
+   * usa Efectivo, que no lleva terminal ni comisión, sin preguntarle a quien cobra.
+   */
+  private elegirFormaSinCobro(): void {
+    const opcionEfectivo = this.opcionesDelCobro.find(opcion => (opcion.formaPago ?? '').toLowerCase().includes('efectivo'));
+    if (!opcionEfectivo) return;   // sin Efectivo en el catálogo se pide la forma como antes
+    this.seleccionarTipoPago(opcionEfectivo);
+    this.formaElegidaPorElSaldo = true;
   }
 
   get totalPedido(): number {
@@ -1857,7 +1885,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
             confirmButtonText: '🖨️ Imprimir ticket',
             cancelButtonText: 'Cancelar'
           }).then(swRes => {
-            if (swRes.isConfirmed) this.buildAndPrintTicket(d, item, d.metodoPago ?? '', d.montoDado ?? null);
+            if (swRes.isConfirmed) this.buildAndPrintTicket(d, item, null);
           });
           return;
         }
@@ -1875,7 +1903,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
           cancelButtonText: 'Cancelar',
           inputValidator: v => (!v ? 'Selecciona la forma de pago' : null)
         }).then(swRes => {
-          if (swRes.isConfirmed) this.buildAndPrintTicket(d, item, swRes.value, null);
+          if (swRes.isConfirmed) this.buildAndPrintTicket(d, item, swRes.value);
         });
       },
       error: err => {
@@ -1893,11 +1921,10 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     });
   }
 
-  private buildAndPrintTicket(d: PedidoDetalleResponse, item: IPedidoGenerico, metodoPago: string, montoDadoOrig: number | null): void {
+  private buildAndPrintTicket(d: PedidoDetalleResponse, item: IPedidoGenerico, metodoElegido: string | null): void {
     const tipo: ITicketData['tipo'] = d.estadoPedido === 'Entregado' || d.estadoPedido === 'PAGADO' ? 'venta'
       : d.tipoPedido === 'APARTADO' || d.tipoPedido === 'FIADO' ? 'abono' : 'venta';
-    const montoDado = metodoPago === 'EFECTIVO' && montoDadoOrig ? montoDadoOrig : null;
-    const cambio    = montoDado && montoDado > d.totalPedido ? +(montoDado - d.totalPedido).toFixed(2) : null;
+    const { metodoPago, montoDado, cambio } = pagoParaReimprimir(d, metodoElegido);
     imprimirTicket(generarHtmlTicket({
       tipo,
       numero:         d.pedidoId,
@@ -2008,8 +2035,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   private enviarComprobanteConDatos(pedidoId: number, item: IPedidoGenerico, d: PedidoDetalleResponse, correo: string, metodo: string): void {
-    const montoDado = metodo === 'EFECTIVO' && d.montoDado ? d.montoDado : null;
-    const cambio    = montoDado && montoDado > d.totalPedido ? +(montoDado - d.totalPedido).toFixed(2) : null;
+    const { metodoPago, montoDado, cambio } = pagoParaReimprimir(d, metodo);
     const tipo: ITicketData['tipo'] = d.estadoPedido === 'Entregado' || d.estadoPedido === 'PAGADO' ? 'venta'
       : d.tipoPedido === 'APARTADO' || d.tipoPedido === 'FIADO' ? 'abono' : 'venta';
 
@@ -2018,7 +2044,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
       numero:         d.pedidoId,
       fecha:          this.formatearFechaTicket(d),
       cliente:        d.clienteNombre || item.cliente.nombreCliente,
-      metodoPago:     metodo,
+      metodoPago,
       total:          d.totalPedido,
       totalPagado:    d.totalPagado ?? null,
       saldoPendiente: d.saldoPendiente > 0 ? d.saldoPendiente : null,

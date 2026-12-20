@@ -118,6 +118,45 @@ export function fmtFecha(raw?: string | null): string {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+/** Lo que se imprime de la forma de pago al reimprimir o reenviar el ticket de un pedido que ya existe. */
+export interface PagoParaReimprimir {
+  metodoPago: string;
+  montoDado:  number | null;
+  cambio:     number | null;
+}
+
+/** Abono que se pagó del saldo a favor del cliente (no entró dinero). */
+const ABONO_DEL_SALDO = 'SALDO_A_FAVOR';
+
+/**
+ * La forma de pago que lleva el ticket reimpreso de un pedido. Un Apartado o un Ir pagando no guarda la forma de pago en
+ * el pedido sino en cada abono, y por eso su ticket decía «MÉTODO: N/A» aunque se cobró en efectivo (prueba 32, 2026-12-20).
+ * Orden: la que eligió quien imprime, la del pedido y, si no hay, la del último abono que sí trajo dinero. Si todos los abonos
+ * salieron del saldo a favor, dice «SALDO A FAVOR».
+ */
+export function pagoParaReimprimir(
+  pedido: { metodoPago?: string | null; montoDado?: number | null; totalPedido: number;
+            abonos?: { id: number; monto: number; metodoPago: string; montoDado: number | null }[] | null },
+  metodoElegido?: string | null
+): PagoParaReimprimir {
+  const metodoDelPedido = metodoElegido || pedido.metodoPago;
+  if (metodoDelPedido) {
+    const montoDado = metodoDelPedido === 'EFECTIVO' && pedido.montoDado ? pedido.montoDado : null;
+    return { metodoPago: metodoDelPedido, montoDado, cambio: cambioDe(montoDado, pedido.totalPedido) };
+  }
+  const abonosDelMasViejoAlMasNuevo = [...(pedido.abonos ?? [])].sort((a, b) => a.id - b.id);
+  const ultimoAbonoConDinero = abonosDelMasViejoAlMasNuevo.filter(abono => abono.metodoPago !== ABONO_DEL_SALDO).pop();
+  if (ultimoAbonoConDinero) {
+    const montoDado = ultimoAbonoConDinero.metodoPago === 'EFECTIVO' && ultimoAbonoConDinero.montoDado ? ultimoAbonoConDinero.montoDado : null;
+    return { metodoPago: ultimoAbonoConDinero.metodoPago, montoDado, cambio: cambioDe(montoDado, ultimoAbonoConDinero.monto) };
+  }
+  return { metodoPago: abonosDelMasViejoAlMasNuevo.length ? 'SALDO A FAVOR' : '', montoDado: null, cambio: null };
+}
+
+function cambioDe(montoDado: number | null, montoCobrado: number): number | null {
+  return montoDado && montoDado > montoCobrado ? +(montoDado - montoCobrado).toFixed(2) : null;
+}
+
 export function generarHtmlTicket(d: ITicketData): string {
   const hoy = fmtFecha(d.fecha);
 
@@ -134,10 +173,11 @@ export function generarHtmlTicket(d: ITicketData): string {
       : '')
   ).join('');
 
-  const filaPago = (d.metodoPago ?? '').toUpperCase() === 'EFECTIVO'
+  // ENTREGÓ y CAMBIO solo si se sabe cuánto dio; si no, se dice la forma de pago (antes salían los dos renglones vacíos).
+  const filaPago = (d.metodoPago ?? '').toUpperCase() === 'EFECTIVO' && d.montoDado != null && d.montoDado > 0
     ? `<div class="fila"><span>ENTREGÓ:</span><span>${fmt(d.montoDado)}</span></div>
        <div class="fila"><span>CAMBIO:</span><span>${fmt(d.cambio)}</span></div>`
-    : `<div class="fila"><span>MÉTODO:</span><span>${esc((d.metodoPago || 'N/A').toUpperCase())}</span></div>`;
+    : `<div class="fila"><span>MÉTODO:</span><span>${esc((d.metodoPago || 'N/A').replace(/_/g, ' ').toUpperCase())}</span></div>`;
 
   const filaSaldoAFavor = d.pagoConSaldo != null && d.pagoConSaldo > 0
     ? `<div class="fila"><span>DEL SALDO A FAVOR:</span><span>${fmt(d.pagoConSaldo)}</span></div>` : '';

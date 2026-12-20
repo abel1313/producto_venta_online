@@ -8,6 +8,40 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-20 — El ticket reimpreso de un Apartado o Ir pagando dice con qué se pagó (antes «MÉTODO: N/A»)
+Dónde vive: `pagoParaReimprimir` y la fila de pago de `generarHtmlTicket` en `shared/ticket.util.ts`; la usan `DetallePedidoComponent.imprimirConDetalle` / `enviarTicketConDetalle` y `MisPedidosComponent.buildAndPrintTicket` / `enviarComprobanteConDatos`.
+
+Debe comprobar:
+- [ ] Ir pagando con un abono de $50 en efectivo, entregó $100 → el ticket reimpreso dice «ENTREGÓ: $100.00» y «CAMBIO: $50.00», no «MÉTODO: N/A».
+- [ ] Apartado cuyo último abono fue por transferencia → «MÉTODO: TRANSFERENCIA».
+- [ ] Pago mixto (una parte del saldo a favor y otra en efectivo) → toma la parte en efectivo, no «SALDO_A_FAVOR».
+- [ ] Todos los abonos salieron del saldo a favor → «MÉTODO: SALDO A FAVOR» (con espacio, sin guion bajo).
+- [ ] Pedido de contado con `metodoPago` guardado → sale igual que antes.
+- [ ] Contado viejo sin `metodoPago`: se elige «Tarjeta» en la pregunta → «MÉTODO: TARJETA».
+- [ ] Efectivo sin monto entregado → «MÉTODO: EFECTIVO» y no dos renglones vacíos de ENTREGÓ y CAMBIO.
+
+### 2026-12-20 — Cobrar pedido no pide forma de pago si todo sale del saldo a favor
+Dónde vive: `MisPedidosComponent.todoSaleDelSaldo`, `elegirFormaSinCobro` y `alCambiarSaldoDelCobro`; aviso en el diálogo «Cobrar pedido».
+
+Debe comprobar:
+- [ ] Contado de $150 con $160 a favor, marcar «Usar el saldo a favor» → desaparece «Forma de pago», sale «Todo sale del saldo a favor…» y «Confirmar cobro» se puede presionar.
+- [ ] Confirmar → el pedido queda Pagado; la venta se guarda con Efectivo y los reportes no suben dinero.
+- [ ] Desmarcar el saldo → vuelve «Forma de pago» vacío y Confirmar se apaga hasta elegir una.
+- [ ] Saldo de $120 para $150 → «Forma de pago» sigue y pide el resto, sin tarjeta.
+- [ ] El catálogo no tiene Efectivo → se pide la forma de pago como antes.
+- [ ] Cobro de un grupo → no cambia nada.
+
+### 2026-12-20 — Venta directa: buscar el mismo código otra vez y con Enter
+Dónde vive: `VentaDirectaComponent.onInputVariante`, `buscarVarianteAhora`, `borrarBusquedaVariante` y `buscarVariantes`; buscador «Buscar artículo por nombre o código de barras…».
+
+Debe comprobar:
+- [ ] Buscar 2098000000104, borrar con ✕ y teclear el mismo código + Enter → sale el artículo (antes «Sin resultados»).
+- [ ] Teclear el código y Enter → busca en ese momento y una sola vez.
+- [ ] Mientras espera la búsqueda sale «🔎 Buscando…», no «Sin resultados».
+- [ ] Un texto sin coincidencias → «Sin resultados» y ya no se queda la lista de la búsqueda anterior.
+- [ ] Menos de 3 caracteres → «Escribe mínimo 3 caracteres» y Enter no busca.
+- [ ] El escáner del celular (📱) sigue agregando el código al buscador y buscándolo.
+
 ### 2026-12-20 — La card dice por qué no se puede cancelar (hotfix, caso #139 unido con #138)
 Dónde vive: `MisPedidosComponent.motivoSinCancelar` y el párrafo `.motivo-sin-cancelar` debajo de ✖ Cancelar.
 

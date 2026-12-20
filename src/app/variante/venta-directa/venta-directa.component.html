@@ -40,11 +40,12 @@
                placeholder="Buscar artículo por nombre o código de barras…"
                [(ngModel)]="terminoVariante"
                (input)="onInputVariante()"
+               (keydown.enter)="buscarVarianteAhora()"
                autocomplete="off"
                appUppercase>
         <app-escaner-celular (codigo)="alRecibirCodigoDelCelular($event)"></app-escaner-celular>
         <button type="button" aria-label="Borrar búsqueda" *ngIf="terminoVariante" class="vd-search__clear"
-                (click)="terminoVariante = ''; resultados = []">✕</button>
+                (click)="borrarBusquedaVariante()">✕</button>
       </div>
 
       <div class="vd-results" *ngIf="resultados.length > 0; else sinResultados">
@@ -79,7 +80,10 @@
       </div>
 
       <ng-template #sinResultados>
-        <div class="vd-empty" *ngIf="terminoVariante.length >= 3 && !buscandoVariante">
+        <div class="vd-hint" *ngIf="terminoVariante.length >= 3 && (buscandoVariante || esperandoBusqueda)">
+          <span>🔎 Buscando…</span>
+        </div>
+        <div class="vd-empty" *ngIf="terminoVariante.length >= 3 && !buscandoVariante && !esperandoBusqueda">
           <span>🗂️</span><p>Sin resultados</p>
         </div>
         <div class="vd-hint" *ngIf="terminoVariante.length < 3">

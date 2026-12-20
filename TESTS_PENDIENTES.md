@@ -8,6 +8,16 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-20 — La card dice por qué no se puede cancelar (hotfix, caso #139 unido con #138)
+Dónde vive: `MisPedidosComponent.motivoSinCancelar` y el párrafo `.motivo-sin-cancelar` debajo de ✖ Cancelar.
+
+Debe comprobar:
+- [ ] Pedido normal sin cancelar → Cancelar activo y sin texto abajo.
+- [ ] Pedido cancelado suelto → Cancelar apagado y abajo «Este pedido ya está cancelado.».
+- [ ] Card de un grupo cuyo titular (#139) está cancelado y con #138 vivo → apagado y «El pedido #139 ya está cancelado. Del grupo sigue #138: hay que arreglar el grupo para que salga con su propia card.».
+- [ ] Usuario sin ROLE_ADMIN con un pedido Entregado → apagado y «Solo un administrador puede cancelar un pedido ya entregado.».
+- [ ] Sin la acción `cancelar-pedido` no sale ni el botón ni el texto.
+
 ### 2026-12-16 — Debajo de las fotos va el nombre del producto o artículo, no el del archivo (hotfix)
 
 Pedido del dueño: "el nombre de la foto no es el que debe aparecer … debe aparecer … el nombre del producto o del artículo". Antes se veía el nombre del archivo como se subió (ej. `IMG_1605.JPG`).

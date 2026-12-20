@@ -71,6 +71,7 @@ export abstract class CobroGrupoBase extends FormularioCobroBase implements OnIn
     const html = renglon('Pagado hoy', monto, true)
       + (g ? renglon('Pagado del grupo', g.pagadoGrupo) + renglon('Falta', g.saldoGrupo, true) : '')
       + (res && res.cambio > 0 ? renglon('Cambio para el cliente', res.cambio, true) : '');
-    Swal.fire({ icon: 'success', title: g && g.saldoGrupo <= 0.001 ? 'Grupo pagado' : 'Abono registrado', html });
+    this.avisosDespuesDeCobrar = Swal.fire({ icon: 'success', title: g && g.saldoGrupo <= 0.001 ? 'Grupo pagado' : 'Abono registrado', html })
+      .then(() => undefined);
   }
 }

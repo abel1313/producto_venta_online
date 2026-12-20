@@ -22,6 +22,13 @@ export abstract class FormularioCobroBase {
   guardando = false;
   cargando = true;
 
+  /**
+   * Los avisos que el formulario muestra después de cobrar (resultado, ticket, correo). Hasta que se
+   * cierran no se avisa `cobrado`: si no, la lista pregunta «¿Ya se lo llevó?» encima y los tapa
+   * (hotfix 2026-12-16). Cada formulario lo pone en su `cobrar()`.
+   */
+  protected avisosDespuesDeCobrar: Promise<void> = Promise.resolve();
+
   /** Lo que se debe hoy (del pedido o del grupo). */
   abstract get saldo(): number;
   /** Liquidar: el monto es lo que se debe y no se escribe. */
@@ -52,10 +59,16 @@ export abstract class FormularioCobroBase {
       return;
     }
     this.guardando = true;
+    this.avisosDespuesDeCobrar = Promise.resolve();
     this.antesDeCobrar().subscribe(seguir => {
       if (!seguir) { this.guardando = false; return; }
       this.cobrar().subscribe({
-        next: () => { this.guardando = false; this.cobrado.emit(); },
+        next: () => {
+          // Sigue «guardando» mientras están los avisos, para que no se cobre dos veces.
+          this.avisosDespuesDeCobrar
+            .catch(() => undefined)
+            .then(() => { this.guardando = false; this.cobrado.emit(); });
+        },
         error: err => { this.guardando = false; this.avisarError(err); }
       });
     });

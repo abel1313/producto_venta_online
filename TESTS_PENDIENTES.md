@@ -18,6 +18,20 @@ Debe comprobar:
 - [ ] Usuario sin ROLE_ADMIN con un pedido Entregado → apagado y «Solo un administrador puede cancelar un pedido ya entregado.».
 - [ ] Sin la acción `cancelar-pedido` no sale ni el botón ni el texto.
 
+### 2026-12-16 — Liquidar / abonar desde Mis pedidos: «¿Ya se lo llevó?» sale después del aviso del cobro (hotfix)
+
+Pedido del dueño: al dar Liquidar salía primero el aviso del cobro y enseguida «¿Ya se lo llevó?» lo tapaba. Ahora sale uno y, ya que se cierra, el siguiente.
+
+Dónde: `FormularioCobroBase.guardar` espera `avisosDespuesDeCobrar` antes de emitir `cobrado`; lo llenan `CobroPedidoBase.mostrarResultado` (resultado → imprimir ticket → pedir correo) y `CobroGrupoBase.mostrarResultado`.
+
+Debe comprobar:
+- [ ] Liquidar un apartado de $250 → sale «¡Pedido liquidado!» y se queda hasta que se pulsa «Cerrar» o «Imprimir ticket»; recién entonces sale «¿Ya se lo llevó?».
+- [ ] Cliente sin correo → después del resultado sale «¿Enviar ticket por correo?»; con «No, gracias» sigue «¿Ya se lo llevó?»; con un correo, sale «✅ Enviado» (o el error) y después «¿Ya se lo llevó?».
+- [ ] Abono que no liquida → sale «Abono registrado» y no sale «¿Ya se lo llevó?» (la card se recarga al cerrarlo).
+- [ ] Liquidar un grupo → «Grupo pagado» y, al cerrarlo, «¿Ya se lo llevó?».
+- [ ] Mientras está el aviso del cobro, el botón de cobrar sigue apagado: no se puede cobrar dos veces.
+- [ ] Si el cobro falla → sale «No se pudo cobrar» y el formulario se queda abierto, como antes.
+
 ### 2026-12-16 — Debajo de las fotos va el nombre del producto o artículo, no el del archivo (hotfix)
 
 Pedido del dueño: "el nombre de la foto no es el que debe aparecer … debe aparecer … el nombre del producto o del artículo". Antes se veía el nombre del archivo como se subió (ej. `IMG_1605.JPG`).

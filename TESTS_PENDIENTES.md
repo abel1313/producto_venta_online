@@ -1744,3 +1744,17 @@ etiqueta «💚 Saldo a favor» en el historial de pagos del detalle.
 - Un nombre como `<img src=x onerror=alert(1)>` en `duenoNombre` o en el mensaje del back se ve como texto, no se ejecuta.
 - Mis pedidos: el aviso de éxito muestra el texto del back («…Quedan $200.00 a favor de …») y espera Aceptar cuando hubo dinero.
 - `DELETE /v1/pedidos/delete/{id}` lleva `&destinoDinero=` solo cuando se eligió.
+
+## 2026-12-20 · Ticket con la hora: la del pedido y la de cuando se imprime o se envía
+
+**Qué se hizo:** el ticket decía solo el día. Ahora el renglón del folio trae también la hora del pedido («20/12/2026 17:26 hrs»), y el ticket de un pedido que ya existe (reimpreso o reenviado) agrega «Ticket del: dd/MM/yyyy HH:mm hrs» con el momento en que se armó. Pedido del dueño, 2026-12-20.
+**Dónde vive:** `shared/ticket.util.ts` (`fmtHora`, `fechaHoraDeAhora`, `fechaConHora`, `generarHtmlTicket`, `generarTextoWhatsapp`).
+
+**Debe comprobar:**
+- `fmtHora('20/12/2026, 05:26 p. m.')` → `17:26`; con `12:10 a. m.` → `00:10`; con `12:30 p. m.` → `12:30`; con `17:26` (sin a. m./p. m.) → `17:26`.
+- `fmtHora('20/12/2026')` y `fmtHora('2026-12-20')` → `''` (no inventa «00:00»); el folio muestra solo la fecha.
+- `fmtHora('2026-12-20T23:26:00Z')` → la hora local (en México, `17:26`). `fmtHora()` sin nada → la hora de ahora.
+- Reimprimir el ticket de un pedido (Mis pedidos o Detalle) → «Folio #N  20/12/2026 17:26 hrs» y debajo «Ticket del: <hoy> <hora de ahora> hrs».
+- Ticket de una venta nueva (Venta directa, Cobrar, abono): no trae `fecha`, así que muestra la fecha y hora de ahora en el folio y **no** sale el renglón «Ticket del».
+- Texto de WhatsApp de un pedido que ya existe: «Folio #N — 20/12/2026 17:26 hrs» y la línea «Ticket del …».
+- El correo del ticket (`ticket-correo.util.ts`) muestra los mismos renglones.

@@ -1,5 +1,5 @@
 import { CampanasService } from 'src/app/campanas/campanas.service';
-import { AVISO_IR_PAGANDO_CAMPANA } from '../aviso-ir-pagando-campana';
+import { avisoIrPagandoConMontos, enPesos, subidaAlQuitarPrecioDeCampana } from '../aviso-ir-pagando-campana';
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { Router } from '@angular/router';
 import { Constants } from 'src/app/Constants';
@@ -69,7 +69,10 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
   @Input() abrirCambioDeTipo: TipoPedido | null = null;
 
   /** El aviso de campaña al pasar a Ir pagando (el mismo texto que Mis pedidos). */
-  readonly avisoIrPagandoCampana = AVISO_IR_PAGANDO_CAMPANA;
+  /** R-C1: el aviso de campaña al pasar a Ir pagando dice cuánto sube el total y a cuánto queda. */
+  get avisoIrPagandoCampana(): string {
+    return avisoIrPagandoConMontos(this.totalGeneral, subidaAlQuitarPrecioDeCampana(this.detalle?.detalles));
+  }
 
   // Base correcta del microservicio de imágenes: GET /v1/imagenes/{productoId}
   public env: string = environment.api_Url + '/v1/imagenes/';
@@ -1806,6 +1809,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     };
 
     const teniaCampana = !!this.detalle?.tieneJuguetesConPrecioDeCampana;
+    const totalAntes   = this.totalGeneral;
     this.pedidosService.cambiarTipoPedido(this.pedido.pedido.id, body).subscribe({
       next: r => {
         this.cambiandoTipo   = false;
@@ -1820,7 +1824,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
           icon: 'success',
           title: `Quedó como ${this.etiquetaTipo(body.tipoPedido)}`,
           html: (cobro > 0 ? `<p>Se registró el cobro de <b>$${cobro.toFixed(2)}</b>.</p>` : '')
-            + (sinCampana ? `<p>Los artículos regresaron a su precio normal: el total ahora es <b>$${this.totalGeneral.toFixed(2)}</b>.</p>` : '')
+            + (sinCampana ? `<p>Los artículos regresaron a su precio normal: el total pasó de <b>${enPesos(totalAntes)}</b> a <b>${enPesos(this.totalGeneral)}</b>.</p>` : '')
             + `<p>${this.queSigueTrasCambiarTipo(body.tipoPedido)}</p>`,
           confirmButtonText: 'Entendido'
         });

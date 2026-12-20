@@ -794,9 +794,26 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
 
   /** El precio de campaña de la línea, o null si no le toca (no es juguete, no es recurrente o la venta es Ir pagando). */
   private precioCampanaDe(l: ILineaVenta): number | null {
-    if (!this.campana || this.cobroSinDatos || !this.esRecurrente || this.tipoPedido === 'FIADO') return null;
+    return this.tipoPedido === 'FIADO' ? null : this.precioCampanaSinMirarFormaDeCobro(l);
+  }
+
+  /** El precio de campaña que le tocaría a la línea si no fuera Ir pagando (no es juguete o no es recurrente → null). */
+  private precioCampanaSinMirarFormaDeCobro(l: ILineaVenta): number | null {
+    if (!this.campana || this.cobroSinDatos || !this.esRecurrente) return null;
     const p = this.campana.productos.find(x => x.productoId === l.variante.productoId);
     return p && p.precio < (l.variante.precio ?? 0) ? p.precio : null;
+  }
+
+  /** R-C1: con Ir pagando, cuánto más paga el cliente que con Apartado o contado (el precio de campaña que pierde). 0 si no es Ir pagando. */
+  get subidaPorIrPagando(): number {
+    if (this.tipoPedido !== 'FIADO') return 0;
+    const subida = this.lineas.reduce((suma, linea) => {
+      const precioCobrado = this.precioUnitarioDe(linea);
+      const precioDeCampana = this.precioCampanaSinMirarFormaDeCobro(linea);
+      return precioDeCampana !== null && precioDeCampana < precioCobrado
+        ? suma + (precioCobrado - precioDeCampana) * linea.cantidad : suma;
+    }, 0);
+    return +subida.toFixed(2);
   }
 
   /** Aviso cuando se pasa a Ir pagando una venta que sí llevaría precio de campaña. */

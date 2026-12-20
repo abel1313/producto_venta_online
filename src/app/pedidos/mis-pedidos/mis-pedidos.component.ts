@@ -1637,6 +1637,25 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
 
   // El back guarda 'cancelado' en minúscula; comparar contra 'Cancelado' nunca coincidía, así
   // que la card no se enteraba y el botón Cancelar quedaba habilitado.
+  /**
+   * Por qué no se puede cancelar desde la card; null = sí se puede. Se escribe en la card porque el title no se ve en el celular.
+   * Caso real (#139 unido con #138): el pedido que paga y recoge el grupo ya estaba cancelado y la card salía con el botón apagado sin
+   * decir nada. Desde el hotfix del back del 2026-12-17 ya no queda así un grupo nuevo; los de antes se arreglan con su script.
+   */
+  motivoSinCancelar(item: IPedidoGenerico): string | null {
+    if (this.esCancelado(item)) {
+      const otros = item.pedido.grupo?.otrosPedidos ?? [];
+      return otros.length
+        ? `El pedido #${item.pedido.id} ya está cancelado. Del grupo sigue ${this.numerosDe(otros)}: `
+          + 'hay que arreglar el grupo para que salga con su propia card.'
+        : 'Este pedido ya está cancelado.';
+    }
+    if (!this.isAdminUser && item.pedido.estado_pedido === 'Entregado') {
+      return 'Solo un administrador puede cancelar un pedido ya entregado.';
+    }
+    return null;
+  }
+
   esCancelado(item: IPedidoGenerico): boolean {
     return (item.pedido.estado_pedido ?? '').toLowerCase() === 'cancelado';
   }

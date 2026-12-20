@@ -481,6 +481,13 @@ $t:  all 0.22s ease;
   max-height: 220px; overflow-y: auto;
 }
 
+.vd-client-dropdown__titulo {
+  margin: 0; padding: 8px 14px 4px;
+  font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--card-text-muted); border-top: 1px solid var(--card-border);
+  &:first-child { border-top: none; }
+}
+
 .vd-client-option {
   padding: 10px 14px; cursor: pointer;
   display: flex; flex-direction: column; gap: 2px;

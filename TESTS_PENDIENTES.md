@@ -9,6 +9,17 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-20 Venta directa: elegir a un cliente sin registro que ya compró
+Dónde vive: `VarianteService.buscarClientesSinRegistro` (`GET /v1/clientes-sin-registro/buscar`); Venta directa, `buscarClientes`, `buscarClientesSinRegistro` y `seleccionarClienteSinRegistro`; grupo «Sin registro, ya compraron» del desplegable de clientes.
+
+Debe comprobar:
+- [ ] Escribir «PRUEBA 33» en «Buscar cliente por nombre…» → el desplegable trae los clientes registrados y, abajo, «Sin registro, ya compraron» con «Prueba 33 SR».
+- [ ] Sin clientes registrados que coincidan pero sí sin registro → el desplegable sale solo con ese grupo. Sin nada → no sale.
+- [ ] Si la búsqueda de sin registro falla (500 o 403), los registrados se siguen mostrando.
+- [ ] Elegir uno sin registro → sale su chip «sin registro» con nombre y teléfono, no se crea otro cliente (`POST /v1/clientes-sin-registro` no se llama) y la venta manda su `clienteSinRegistroId`.
+- [ ] De contado y con saldo a favor → aparece «Usar el saldo a favor» con su monto; con Apartado o Ir pagando no.
+- [ ] Quitar el chip (✕) → vuelve la búsqueda vacía, sin cliente y sin la casilla del saldo. Elegir un registrado después → no queda `clienteSinRegistroId`.
+
 ### 2026-12-20 Pagar de contado con el saldo a favor (R12 del back)
 Dónde vive: `shared/usar-saldo-a-favor` (nuevo `@Input clienteSinRegistroId`), `DineroDevueltoService.delClienteSinRegistroOSinDatos`; Mis pedidos, diálogo «Cobrar pedido» (`alCambiarSaldoDelCobro`, `opcionesDelCobro`, `confirmarCobro`); Venta directa (`alCambiarSaldoContado`, `opcionesDeContado`, `porCobrarContado`, request y ticket).
 

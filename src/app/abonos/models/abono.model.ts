@@ -33,6 +33,25 @@ export interface AbonoResponse {
   erroresEnvio?:    string[];
 }
 
+/** Un pago anulado (GET /v1/abonos/{pedidoId}/anulados): lo que se dio por error y por qué se anuló. */
+export interface AbonoAnulado {
+  id:              number;
+  pedidoId:        number;
+  monto:           number;
+  fechaPago:       string;
+  metodoPago:      string;
+  nota:            string | null;
+  motivo:          string;
+  fechaAnulacion:  string;
+  anuladoPor:      string | null;
+}
+
+export interface AnularAbonoRespuesta {
+  montoAnulado: number;
+  mensaje:      string;
+  pedidos: { pedidoId: number; tipoPedido: string; estadoPedido: string; totalPagado: number; saldo: number; entregado: boolean }[];
+}
+
 export interface AbonoDetalleItem {
   id:         number;
   monto:      number;

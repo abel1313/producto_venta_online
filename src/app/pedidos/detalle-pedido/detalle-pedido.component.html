@@ -353,10 +353,8 @@
     <strong>{{ grupo.tipoPedido === 'APARTADO' ? '💵 Pagar el grupo completo' : '💵 Abonar al grupo' }}</strong>, en el bloque de arriba.
   </p>
 
-  <!-- FORM DE ABONO (solo crédito, pedido suelto) -->
-  <div class="dp-abono-wrap" *ngIf="esCredito && !grupo">
-
-    <!-- Historial de pagos ya registrados — viene en la misma respuesta del detalle -->
+<!-- Pagos registrados (con «Anular») y pagos anulados (con su motivo). Pedido suelto y unido. -->
+<ng-template #historialPagos>
     <div class="dp-abono-historial" *ngIf="(detalle?.abonos?.length ?? 0) > 0">
       <p class="dp-abono-historial__title">📋 Pagos registrados</p>
       <div class="dp-abono-historial__item" *ngFor="let a of detalle?.abonos">
@@ -366,8 +364,36 @@
         </span>
         <span class="dp-abono-historial__fecha">{{ a.fechaPago | date:'dd/MM/yyyy' }}</span>
         <span class="dp-abono-historial__nota" *ngIf="a.nota">"{{ a.nota }}"</span>
+        <button type="button" class="dp-abono-historial__anular" *ngIf="puedeAnularPago"
+                [disabled]="anulandoPago" (click)="anularPago(a)"
+                title="Se dio por error: anular este pago (pide un motivo)">
+          ✖ Anular
+        </button>
       </div>
     </div>
+
+    <div class="dp-abono-historial dp-abono-historial--anulados" *ngIf="pagosAnulados.length > 0">
+      <p class="dp-abono-historial__title">🚫 Pagos anulados</p>
+      <div class="dp-abono-historial__item dp-abono-historial__item--anulado" *ngFor="let x of pagosAnulados">
+        <span class="dp-abono-historial__monto">{{ x.monto | currency:'$' }}</span>
+        <span class="dp-abono-historial__fecha">{{ x.fechaPago | date:'dd/MM/yyyy' }}</span>
+        <span class="dp-abono-historial__nota">Motivo: "{{ x.motivo }}"</span>
+        <span class="dp-abono-historial__fecha">
+          Anulado el {{ x.fechaAnulacion }}<ng-container *ngIf="x.anuladoPor"> por {{ x.anuladoPor }}</ng-container>
+        </span>
+      </div>
+    </div>
+</ng-template>
+
+  <!-- Unido: los pagos del grupo también se ven (y se anulan) aquí -->
+  <div class="dp-abono-wrap" *ngIf="esCredito && grupo">
+    <ng-container *ngTemplateOutlet="historialPagos"></ng-container>
+  </div>
+
+  <!-- FORM DE ABONO (solo crédito, pedido suelto) -->
+  <div class="dp-abono-wrap" *ngIf="esCredito && !grupo">
+
+    <ng-container *ngTemplateOutlet="historialPagos"></ng-container>
 
     <p class="dp-abono-liquidado" *ngIf="yaLiquidado">
       ✅ Este pedido ya está pagado por completo — no se pueden registrar más abonos.

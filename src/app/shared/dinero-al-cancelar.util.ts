@@ -30,6 +30,14 @@ export interface DineroDelPedido {
   dineroDeMas?: number;
 }
 
+/** `GET /v1/dinero-devuelto/cliente-sin-registro/{id}` (R12, 2026-12-20): saldo de un cliente antes de que exista su pedido. */
+export interface SaldoDelCliente {
+  clienteSinRegistroId: number;
+  nombre: string;
+  saldoAFavor: number;
+  disponible: boolean;
+}
+
 /** `POST /v1/dinero-devuelto/pedido/{id}/dinero-de-mas`. */
 export interface DineroDeMasResuelto {
   pedidoId: number;
@@ -54,6 +62,13 @@ export class DineroDevueltoService {
   resolverDineroDeMas(pedidoId: number, destino: DestinoDelDinero): Observable<ResponseGeneric<DineroDeMasResuelto>> {
     return this.http.post<ResponseGeneric<DineroDeMasResuelto>>(`${this.base}/pedido/${pedidoId}/dinero-de-mas`, null,
       { params: { destinoDinero: destino } });
+  }
+
+  /** R12: el saldo de un cliente sin registro, para Venta directa. Si falla (sin permiso, back viejo) da null y no se ofrece. */
+  delClienteSinRegistroOSinDatos(clienteSinRegistroId: number): Promise<SaldoDelCliente | null> {
+    return this.http.get<ResponseGeneric<SaldoDelCliente>>(`${this.base}/cliente-sin-registro/${clienteSinRegistroId}`).toPromise()
+      .then((respuesta) => respuesta?.data ?? null)
+      .catch(() => null);
   }
 
   /** Lo mismo como promesa; si falla (sin permiso, sin red) da null y la cancelación sigue como antes. */

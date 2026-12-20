@@ -382,6 +382,8 @@ export interface IVentaDirectaRequest {
   clienteId:     number;
   pagosYMesesId?: number;
   montoDado?:    number;
+  /** Parte del total de contado que sale del saldo a favor del cliente sin registro (R12 del back, 2026-12-20). */
+  montoConSaldo?: number;
   tipoPedido?:   'NORMAL' | 'APARTADO' | 'FIADO';
   observaciones?: string;
   nombreReceptor?: string;

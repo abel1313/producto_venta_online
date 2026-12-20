@@ -9,6 +9,19 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-20 Pagar de contado con el saldo a favor (R12 del back)
+Dónde vive: `shared/usar-saldo-a-favor` (nuevo `@Input clienteSinRegistroId`), `DineroDevueltoService.delClienteSinRegistroOSinDatos`; Mis pedidos, diálogo «Cobrar pedido» (`alCambiarSaldoDelCobro`, `opcionesDelCobro`, `confirmarCobro`); Venta directa (`alCambiarSaldoContado`, `opcionesDeContado`, `porCobrarContado`, request y ticket).
+
+Debe comprobar:
+- [ ] Cobrar pedido de un cliente con $80 a favor y total $150: sale «Usar el saldo a favor»; al marcarlo dice «Del saldo $80, por cobrar $70» y el aviso de efectivo o transferencia.
+- [ ] Con el saldo marcado, la lista de formas de pago no trae tarjeta; si ya estaba elegida tarjeta, se borra la elección y sale «Confirmar cobro».
+- [ ] Confirmar manda `montoConSaldo: 80` en `PUT /v1/pedidos/confirmar/{id}`; sin marcarlo no manda el campo. Un grupo de pedidos no muestra el saldo.
+- [ ] Cerrar y abrir el diálogo con otro pedido deja el saldo sin marcar y `montoConSaldo` en 0.
+- [ ] Venta directa de contado con un cliente sin registro con $60 a favor: llama `GET /v1/dinero-devuelto/cliente-sin-registro/{id}` y ofrece el saldo; con Apartado o Ir pagando no sale; sin cliente sin registro no sale.
+- [ ] Venta de $150 con $60 del saldo y efectivo $100 → cambio $10 (no −$50); manda `montoConSaldo: 60`; el ticket dice «EFECTIVO + $60.00 del saldo a favor» y cambio $10.
+- [ ] Cambiar a Ir pagando después de marcar el saldo → el request ya no lleva `montoConSaldo`.
+- [ ] Si el back responde 400 (saldo insuficiente, tarjeta), se ve el mensaje del back y no se limpia la venta.
+
 ### 2026-12-20 Aviso al pasar un Apartado a Ir pagando: cuánto sube el total (R-C1)
 Dónde vive: `pedidos/aviso-ir-pagando-campana.ts` (`subidaAlQuitarPrecioDeCampana`, `avisoIrPagandoConMontos`, `enPesos`); `DetallePedidoComponent` (getter `avisoIrPagandoCampana` y el aviso de éxito de `cambiarTipo`); `LiquidarApartadoComponent` (getter `avisoIrPagandoCampana`); `VentaDirectaComponent` (`precioCampanaSinMirarFormaDeCobro`, `subidaPorIrPagando` y sus dos avisos); `TerminosComponent` (Formas de pago → Ir pagando).
 

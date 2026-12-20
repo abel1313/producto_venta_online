@@ -118,6 +118,52 @@ export function fmtFecha(raw?: string | null): string {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+/**
+ * HH:mm (24 horas) de una fecha, para el ticket. Acepta lo mismo que `fmtFecha`: un texto «dd/MM/yyyy, hh:mm a. m./p. m.»
+ * (como lo arma `formatearFechaTicket` con `es-MX`), una fecha ISO con hora o nada (ahora). Una fecha ISO sin hora no trae
+ * hora, así que da texto vacío en vez de inventar «00:00».
+ */
+export function fmtHora(raw?: string | null): string {
+  const texto = (raw ?? '').toString().trim();
+  if (!texto) {
+    return horaDe(new Date());
+  }
+  const formateada = /^\d{1,2}\/\d{1,2}\/\d{4}\D+(\d{1,2}):(\d{2})\s*([ap])?/i.exec(texto);
+  if (formateada) {
+    return horaDeTexto(Number(formateada[1]), formateada[2], formateada[3]);
+  }
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(texto) || /^\d{4}-\d{2}-\d{2}$/.test(texto)) {
+    return '';
+  }
+  const fecha = new Date(texto);
+  return isNaN(fecha.getTime()) ? '' : horaDe(fecha);
+}
+
+/** Fecha y hora del momento en que se arma el ticket: lo que dice «Ticket del …» (cuándo se imprimió o se envió). */
+export function fechaHoraDeAhora(): string {
+  const ahora = new Date();
+  return `${fmtFecha(ahora.toISOString())} ${horaDe(ahora)} hrs`;
+}
+
+function horaDe(fecha: Date): string {
+  return `${String(fecha.getHours()).padStart(2, '0')}:${String(fecha.getMinutes()).padStart(2, '0')}`;
+}
+
+/** «05:26 p. m.» → «17:26»; «12:10 a. m.» → «00:10»; sin a. m./p. m. se deja como viene. */
+function horaDeTexto(horas: number, minutos: string, mananaOTarde?: string): string {
+  let horas24 = horas;
+  const marca = (mananaOTarde ?? '').toLowerCase();
+  if (marca === 'p' && horas < 12) horas24 = horas + 12;
+  if (marca === 'a' && horas === 12) horas24 = 0;
+  return `${String(horas24).padStart(2, '0')}:${minutos}`;
+}
+
+/** «20/12/2026 17:26 hrs», o solo la fecha si no se sabe la hora. */
+function fechaConHora(raw?: string | null): string {
+  const hora = fmtHora(raw);
+  return hora ? `${fmtFecha(raw)} ${hora} hrs` : fmtFecha(raw);
+}
+
 /** Lo que se imprime de la forma de pago al reimprimir o reenviar el ticket de un pedido que ya existe. */
 export interface PagoParaReimprimir {
   metodoPago: string;
@@ -158,7 +204,10 @@ function cambioDe(montoDado: number | null, montoCobrado: number): number | null
 }
 
 export function generarHtmlTicket(d: ITicketData): string {
-  const hoy = fmtFecha(d.fecha);
+  const hoy = fechaConHora(d.fecha);
+  // Un ticket de un pedido que ya existe (reimpreso o reenviado) dice además cuándo se imprimió o se envió (pedido del dueño, 2026-12-20).
+  const filaTicketDel = d.fecha
+    ? `<div class="fila"><span>Ticket del:</span><span>${fechaHoraDeAhora()}</span></div>` : '';
 
   let encabezado = '';
   if (d.tipo === 'venta')       encabezado = 'COMPROBANTE DE VENTA';
@@ -227,6 +276,7 @@ export function generarHtmlTicket(d: ITicketData): string {
     <div class="subtitulo">${encabezado}</div>
     <div class="linea"></div>
     <div class="fila"><span>Folio #${d.numero}</span><span>${hoy}</span></div>
+    ${filaTicketDel}
     <div class="cliente">Cliente: ${esc(d.cliente)}</div>
     <div class="linea"></div>
     ${filasArticulos}
@@ -242,7 +292,7 @@ export function generarHtmlTicket(d: ITicketData): string {
 }
 
 export function generarTextoWhatsapp(d: ITicketData): string {
-  const hoy = fmtFecha(d.fecha);
+  const hoy = fechaConHora(d.fecha);
   const tipo = d.tipo;
 
   const lineas: string[] = [
@@ -252,6 +302,7 @@ export function generarTextoWhatsapp(d: ITicketData): string {
     tipo === 'liquidado'   ? '✅ Apartado liquidado' :
                              '❌ Cancelación de pedido',
     `Folio #${d.numero} — ${hoy}`,
+    ...(d.fecha ? [`Ticket del ${fechaHoraDeAhora()}`] : []),
     `Cliente: ${d.cliente}`,
     '─────────────────────',
     ...d.articulos.map(a =>

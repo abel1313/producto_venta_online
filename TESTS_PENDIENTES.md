@@ -9,6 +9,19 @@ Formato de cada entrada:
 ```
 
 
+### 2026-12-20 Aviso al pasar un Apartado a Ir pagando: cuánto sube el total (R-C1)
+Dónde vive: `pedidos/aviso-ir-pagando-campana.ts` (`subidaAlQuitarPrecioDeCampana`, `avisoIrPagandoConMontos`, `enPesos`); `DetallePedidoComponent` (getter `avisoIrPagandoCampana` y el aviso de éxito de `cambiarTipo`); `LiquidarApartadoComponent` (getter `avisoIrPagandoCampana`); `VentaDirectaComponent` (`precioCampanaSinMirarFormaDeCobro`, `subidaPorIrPagando` y sus dos avisos); `TerminosComponent` (Formas de pago → Ir pagando).
+
+Debe comprobar:
+- [ ] `subidaAlQuitarPrecioDeCampana`: línea con campaña, 2 piezas, precio normal $150, subTotal $240 → 60; línea sin `conPrecioDeCampana` o sin `precioNormal` → 0; lista vacía o null → 0; una línea cuyo subTotal ya es mayor que el normal → cuenta 0, no negativo.
+- [ ] `avisoIrPagandoConMontos(240, 60)` → dice «sube $60.00», «pasa de $240.00 a $300.00» y «Avísale al cliente»; con subida 0 → regresa el texto general de siempre.
+- [ ] Detalle del pedido, Apartado con juguetes de campaña, elegir Ir pagando en «Cambiar forma de cobro» → el aviso trae los montos; Apartado sin campaña → no sale aviso.
+- [ ] Tras confirmar el cambio → el aviso de éxito dice «el total pasó de $A a $B» con el total de antes y el nuevo del back.
+- [ ] Mis pedidos → Liquidar de un Apartado con campaña → el aviso bajo «¿Dejó solo una parte?» trae los montos.
+- [ ] Venta directa con campaña y cliente recurrente: Apartado → sin aviso; Ir pagando → el aviso del panel de campaña dice cuánto sube y los dos totales; escribir enganche en Apartado (pasa solo a Ir pagando) → sale también el aviso junto a la forma de pago.
+- [ ] Venta directa: un juguete con precio por cantidad más bajo que el de campaña → no cuenta en la subida.
+- [ ] Términos y condiciones → Formas de pago → Ir pagando dice que no entra a precios de campaña.
+
 ### 2026-12-18 Devolver artículos de un pedido ya cobrado (R-G2)
 Dónde vive: `DetallePedidoComponent` (`puedeDevolverArticulos`, `devolverArticulos`, `leerLaDevolucion`; fila «Devolver» de «Estado del pedido»); `PedidosService.devolverArticulos`; `pedidos/models/devolucion.model.ts`; `ReportesComponent` (tarjeta «Pérdida por dañados» del diario y del mensual, columna «Dañados ($)» por día) y campo opcional `perdidaPorDanados` en `ReportesService`. Back: `POST /v1/devoluciones/pedido/{id}`.
 

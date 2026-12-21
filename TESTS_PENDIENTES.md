@@ -1758,3 +1758,16 @@ etiqueta «💚 Saldo a favor» en el historial de pagos del detalle.
 - Ticket de una venta nueva (Venta directa, Cobrar, abono): no trae `fecha`, así que muestra la fecha y hora de ahora en el folio y **no** sale el renglón «Ticket del».
 - Texto de WhatsApp de un pedido que ya existe: «Folio #N — 20/12/2026 17:26 hrs» y la línea «Ticket del …».
 - El correo del ticket (`ticket-correo.util.ts`) muestra los mismos renglones.
+
+## 2026-12-20 · Clientes (admin): editar un cliente que no tiene dirección
+
+**Qué se hizo:** al abrir un cliente sin direcciones ya no aparece una «Dirección 1» vacía con campos obligatorios; sale el aviso «Este cliente no tiene direcciones guardadas…» y «Guardar cambios» se puede usar. Una dirección recién agregada se puede quitar aunque sea la única.
+**Dónde vive:** `ClientesMostrarComponent` (`cargar`, `direccionesGuardadas`, `sePuedeQuitarDireccion`) y su HTML.
+
+**Debe comprobar:**
+- Cliente sin direcciones → no hay tarjeta de dirección, sale el aviso, y cambiar el apellido materno habilita «Guardar cambios»; al guardar, «Cliente actualizado» y el cambio queda.
+- Cliente sin direcciones → «Agregar» pone una tarjeta con «Eliminar»; quitarla vuelve al aviso y deja guardar.
+- Cliente sin direcciones → «Agregar» y dejarla a medias (sin código postal) → «Guardar cambios» gris hasta completarla o quitarla.
+- Cliente con 1 dirección guardada → no sale «Eliminar» en ella (no se puede dejar sin dirección por accidente); con 2 → sale en las dos.
+- Cliente con 1 dirección guardada + 1 agregada → «Eliminar» en ambas; quitar la agregada deja la guardada sin botón.
+- Después de guardar se recarga y el conteo de direcciones guardadas se actualiza (la agregada ya cuenta como guardada).

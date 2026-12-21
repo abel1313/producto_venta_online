@@ -188,6 +188,10 @@
           </button>
         </div>
 
+        <p class="md-hint" *ngIf="listDirecciones.length === 0">
+          Este cliente no tiene direcciones guardadas. Puedes guardar sus datos así, o tocar «Agregar» para darle una.
+        </p>
+
         <div *ngFor="let dir of listDirecciones.controls; let i = index"
              [formGroupName]="i" class="md-address-card">
 
@@ -195,7 +199,7 @@
             <span class="md-address-num">
               <i class="pi pi-map-marker"></i> Dirección {{ i + 1 }}
             </span>
-            <button type="button" class="md-btn-delete" *ngIf="listDirecciones.length > 1"
+            <button type="button" class="md-btn-delete" *ngIf="sePuedeQuitarDireccion(i)"
                     (click)="eliminarDireccion(i)">
               <i class="pi pi-trash"></i> Eliminar
             </button>

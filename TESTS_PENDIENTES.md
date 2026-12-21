@@ -1759,6 +1759,19 @@ etiqueta «💚 Saldo a favor» en el historial de pagos del detalle.
 - Texto de WhatsApp de un pedido que ya existe: «Folio #N — 20/12/2026 17:26 hrs» y la línea «Ticket del …».
 - El correo del ticket (`ticket-correo.util.ts`) muestra los mismos renglones.
 
+## 2026-12-20 · Historial Mercado Pago: «Rango MP» sin resultados y título
+
+**Qué se hizo:** el título ya no dice «Historial Mercado Pago 1»; la consulta «Rango MP» que vuelve vacía muestra «No hay registros para mostrar.» (antes no salía nada); en «Rango MP» ya no sale «Pedido #0» porque Mercado Pago no trae el pedido.
+**Dónde vive:** `HistorialMpComponent` (`rangoMpConsultado`, `setModo`, `cargar` caso `'mp'`) y su HTML.
+
+**Debe comprobar:**
+- El encabezado dice «Historial Mercado Pago», sin número.
+- Rango MP, Consultar con un rango que MP devuelve vacío → sale «No hay registros para mostrar.».
+- Rango MP antes de pulsar Consultar → no sale el mensaje de vacío.
+- Cambiar de Rango MP a otra pestaña y volver → el mensaje de vacío no se queda de la consulta anterior.
+- Rango MP con resultados → cada tarjeta no muestra el renglón «Pedido» (pedidoId 0); en Todos / Por pedido sí sale «Pedido #N».
+- Error del back en Rango MP → Swal «Error al cargar historial» con el `mensaje` del back.
+
 ## 2026-12-20 · Clientes (admin): editar un cliente que no tiene dirección
 
 **Qué se hizo:** al abrir un cliente sin direcciones ya no aparece una «Dirección 1» vacía con campos obligatorios; sale el aviso «Este cliente no tiene direcciones guardadas…» y «Guardar cambios» se puede usar. Una dirección recién agregada se puede quitar aunque sea la única.

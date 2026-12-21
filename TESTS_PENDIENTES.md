@@ -8,6 +8,17 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-21 — Botón 🔴/🟢 del menú lateral pregunta antes de abrir o cerrar el negocio
+Dónde vive: `toggleNegocioRapido`, `confirmarCambioDeNegocio` y `cambiarEstadoNegocio` de `NavbarComponent`. Antes abría o cerraba la tienda con un solo clic.
+
+Debe comprobar:
+- [ ] Negocio abierto, clic en 🟢 → sale «¿Cerrar el negocio?» con «Sí, cerrar» y «Cancelar»; el foco queda en «Cancelar».
+- [ ] Con «Cancelar» (o Esc, o clic fuera) → no se llama a `cerrar()` y el botón sigue en 🟢.
+- [ ] Con «Sí, cerrar» → se llama una vez a `cerrar()`, el botón pasa a 🔴 y sale «Negocio cerrado».
+- [ ] Negocio cerrado, clic en 🔴 → sale «¿Abrir el negocio?»; con «Sí, abrir» se llama a `abrir()` y pasa a 🟢.
+- [ ] Mientras `negocioAbierto` es null o `activandoNegocio` es true → el clic no abre el diálogo.
+- [ ] El back falla → aviso rojo «No se pudo cambiar el estado» con el `mensaje` del back y el botón no cambia.
+
 ### 2026-12-21 — Reconciliación de imágenes: «Limpiar BD» y «Limpiar disco» preguntan antes de borrar
 Dónde vive: `confirmarLimpiarBD`, `confirmarLimpiarDisco`, `limpiarBD` (ahora privado) y `verResultado` de `ReconciliacionImagenesComponent` (`admin/reconciliacion-imagenes`). Antes los dos botones borraban con un solo clic, el error de «Limpiar BD» no decía la razón y «Ver resultado» sin corridas previas no mostraba nada.
 

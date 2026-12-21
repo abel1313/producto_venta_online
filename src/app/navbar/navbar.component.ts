@@ -268,7 +268,32 @@ export class NavbarComponent implements OnInit {
   // Abre o cierra el negocio con la hora de apertura/cierre YA configurada en
   // Admin > Negocio & Contactos — este botón no toca esa configuración, solo
   // activa/desactiva "abierto" con un clic, sin tener que ir a esa pantalla.
-  toggleNegocioRapido(): void {
+  // Antes abría o cerraba con un solo clic y se podía tocar sin querer (hallazgo QA 2026-12-21):
+  // ahora pregunta primero y solo cambia el estado si se confirma.
+  async toggleNegocioRapido(): Promise<void> {
+    if (this.activandoNegocio || this.negocioAbierto === null) return;
+    if (!(await this.confirmarCambioDeNegocio())) return;
+    this.cambiarEstadoNegocio();
+  }
+
+  private async confirmarCambioDeNegocio(): Promise<boolean> {
+    const vaACerrar = this.negocioAbierto === true;
+    const respuesta = await Swal.fire({
+      icon: 'question',
+      title: vaACerrar ? '¿Cerrar el negocio?' : '¿Abrir el negocio?',
+      text: vaACerrar
+        ? 'La tienda se mostrará como cerrada a los clientes hasta que la vuelvas a abrir.'
+        : 'La tienda se mostrará como abierta a los clientes con el horario ya configurado.',
+      showCancelButton: true,
+      confirmButtonText: vaACerrar ? 'Sí, cerrar' : 'Sí, abrir',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+      focusCancel: true
+    });
+    return respuesta.isConfirmed;
+  }
+
+  private cambiarEstadoNegocio(): void {
     if (this.activandoNegocio || this.negocioAbierto === null) return;
     this.activandoNegocio = true;
     const accion$ = this.negocioAbierto ? this.negocioService.cerrar() : this.negocioService.abrir();

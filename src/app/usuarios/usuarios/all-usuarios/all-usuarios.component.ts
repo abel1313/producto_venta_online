@@ -199,23 +199,35 @@ export class AllUsuariosComponent implements OnInit {
     });
   }
 
-  removeUsuario(item: any) {
-    this.serviceUser.eliminarUsuarioDto(item.id).subscribe(eliminado=>{
-              Swal.fire({
-                title: `Se elimino el usuario correctamente`,
-                icon: "success",
-                draggable: true
-              });
-      // router.navigate a la MISMA ruta en la que ya estás no recarga nada (Angular no
-      // reejecuta el componente si la URL no cambia) -- por eso el usuario "eliminado" seguía
-      // viéndose hasta refrescar la página a mano. Se quita de la lista en memoria directo.
-      this.rows = this.rows.filter(u => u.id !== item.id);
-    },err=>{
-              Swal.fire({
-                title: `Ocurrio un erro al eliminar el usuario`,
-                icon: "error",
-                draggable: true
-              });
+  // QA 2026-12-21: «Eliminar» desactivaba al usuario con un solo toque, sin preguntar, y si el
+  // back lo rechazaba (por ejemplo, tu propia cuenta) salía un error sin decir por qué.
+  // Ahora pregunta antes y muestra el mensaje del back. Es baja lógica: se reactiva en «Ver desactivados».
+  removeUsuario(item: IUsuarioDto): void {
+    Swal.fire({
+      title: `¿Desactivar a ${escaparHtml(item.username)}?`,
+      text: 'Ya no podrá iniciar sesión. Puedes reactivarlo después en «Ver desactivados».',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, desactivar',
+      cancelButtonText: 'Cancelar'
+    }).then(respuesta => {
+      if (!respuesta.isConfirmed) return;
+      this.desactivarUsuarioConfirmado(item);
+    });
+  }
+
+  private desactivarUsuarioConfirmado(item: IUsuarioDto): void {
+    this.serviceUser.eliminarUsuarioDto(item.id!).subscribe({
+      next: () => {
+        // router.navigate a la MISMA ruta en la que ya estás no recarga nada (Angular no
+        // reejecuta el componente si la URL no cambia) -- por eso el usuario "eliminado" seguía
+        // viéndose hasta refrescar la página a mano. Se quita de la lista en memoria directo.
+        this.rows = this.rows.filter(u => u.id !== item.id);
+        Swal.fire({ icon: 'success', title: 'Usuario desactivado', timer: 1400, showConfirmButton: false });
+      },
+      error: (err) => {
+        Swal.fire({ icon: 'error', title: 'No se pudo desactivar', text: err?.error?.mensaje ?? err?.error?.message ?? 'Inténtalo de nuevo.' });
+      }
     });
   }
 

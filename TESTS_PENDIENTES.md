@@ -8,6 +8,15 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-21 — Usuarios: «Eliminar» pregunta antes de desactivar y dice por qué falló
+Dónde vive: `removeUsuario` y `desactivarUsuarioConfirmado` de `AllUsuariosComponent` (`usuarios/usuarios/all-usuarios`). Antes desactivaba con un solo toque y, si fallaba, salía «Ocurrio un erro al eliminar el usuario» sin razón.
+
+Debe comprobar:
+- [ ] Tocar «Eliminar» en otro usuario → sale «¿Desactivar a <usuario>?»; «Cancelar» no llama al back y el usuario sigue en la lista.
+- [ ] «Sí, desactivar» → «Usuario desactivado», sale de la lista y aparece en «Ver desactivados».
+- [ ] «Eliminar» en tu propia fila y «Sí, desactivar» → «No se pudo desactivar» con el mensaje del back «No puedes desactivar tu propia cuenta…»; sigues en la lista.
+- [ ] Un usuario con un nombre con etiquetas (ej. «<b>x</b>») → el título lo muestra como texto, no en negritas.
+
 ### 2026-12-21 — La pantalla del ganador de la rifa se dibuja completa (premio, palabra y botones)
 Dónde vive: getter `nombrePremioGanado` de `AgregarRifaComponent` (`rifas/agregar-rifa`), su uso en la pantalla «transición», y el modelo `IGanadorRifa` (`rifas/models/ganador-rifa.model.ts`), que ahora lee `varianteActual` como lo manda el back.
 

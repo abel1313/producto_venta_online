@@ -8,6 +8,17 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-21 — La pantalla del ganador de la rifa se dibuja completa (premio, palabra y botones)
+Dónde vive: getter `nombrePremioGanado` de `AgregarRifaComponent` (`rifas/agregar-rifa`), su uso en la pantalla «transición», y el modelo `IGanadorRifa` (`rifas/models/ganador-rifa.model.ts`), que ahora lee `varianteActual` como lo manda el back.
+
+Debe comprobar:
+- [ ] Rifa de prueba con 1 artículo y 1 participante, girar hasta el ganador → dice «Prueba Qa ganó Bolsa cartera», no «ganó» solo.
+- [ ] Debajo sale «Palabra: "BOLSA"».
+- [ ] La casilla «🧪 Es de prueba» sale marcada y con «🧪 Modo prueba».
+- [ ] Es el último artículo → sale el botón «🏁 Ver resumen final» y lleva al resumen.
+- [ ] Rifa con 2 artículos, ganador del primero → salen las opciones «Usar restantes» / «Todos desde cero» y se puede seguir con el segundo.
+- [ ] Si el resultado no trae el artículo → usa el nombre del artículo en curso; si tampoco hay, «—».
+
 ### 2026-12-20 — El ticket reimpreso de un Apartado o Ir pagando dice con qué se pagó (antes «MÉTODO: N/A»)
 Dónde vive: `pagoParaReimprimir` y la fila de pago de `generarHtmlTicket` en `shared/ticket.util.ts`; la usan `DetallePedidoComponent.imprimirConDetalle` / `enviarTicketConDetalle` y `MisPedidosComponent.buildAndPrintTicket` / `enviarComprobanteConDatos`.
 

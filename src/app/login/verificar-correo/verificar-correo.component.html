@@ -6,9 +6,15 @@
 
     <!-- Título -->
     <h1 class="vc-card__title">Verifica tu correo</h1>
-    <p class="vc-card__sub">
-      Enviamos un código de <strong>6 dígitos</strong> al correo vinculado a
-      <strong>{{ userName }}</strong>. Ingrésalo aquí para continuar.
+    <!-- R-07 (QA 2026-12-12): el texto no afirma que se mandó un código, porque el back no lo
+         confirma (no dice si la cuenta existe ni si ya está verificada). -->
+    <p class="vc-card__sub" *ngIf="codigoSolicitado">
+      Si tu cuenta necesita verificarse, te enviamos un código de <strong>6 dígitos</strong> al
+      correo vinculado a <strong>{{ userName }}</strong>. Ingrésalo aquí para continuar.
+    </p>
+    <p class="vc-card__sub" *ngIf="!codigoSolicitado">
+      Toca <strong>Enviar código</strong> para recibir un código de <strong>6 dígitos</strong> en el
+      correo vinculado a <strong>{{ userName }}</strong>.
     </p>
 
     <!-- Input código.
@@ -25,12 +31,19 @@
       inputmode="numeric"
       maxlength="6"
       placeholder="● ● ● ● ● ●"
-      [(ngModel)]="codigo"
+      pattern="[0-9]*"
+      [ngModel]="codigo"
+      (ngModelChange)="alCambiarCodigo($event)"
       (keydown)="soloNumeros($event)"
       autocomplete="off"
     />
 
     <p class="vc-hint">El código vence en 15 minutos.</p>
+
+    <!-- Aviso de envío -->
+    <div class="vc-aviso" *ngIf="avisoMsg && !errorMsg">
+      <span>📩</span> {{ avisoMsg }}
+    </div>
 
     <!-- Error -->
     <div class="vc-error" *ngIf="errorMsg">
@@ -47,9 +60,9 @@
 
     <!-- Reenviar -->
     <div class="vc-resend">
-      ¿No llegó el correo?
-      <button class="vc-resend__btn" [disabled]="cooldown > 0 || enviando" (click)="reenviarCodigo()">
-        {{ enviando ? 'Enviando…' : (cooldown > 0 ? 'Reenviar en ' + cooldown + 's' : 'Reenviar código') }}
+      <ng-container *ngIf="codigoSolicitado">¿No llegó el correo?</ng-container>
+      <button class="vc-resend__btn" [disabled]="cooldown > 0 || enviando" (click)="reenviarCodigo(codigoSolicitado)">
+        {{ enviando ? 'Enviando…' : (cooldown > 0 ? 'Reenviar en ' + cooldown + 's' : (codigoSolicitado ? 'Reenviar código' : 'Enviar código')) }}
       </button>
     </div>
 

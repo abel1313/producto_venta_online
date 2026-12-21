@@ -4,7 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { AccederService } from 'src/app/login/acceder.service';
-import { passwordFuerte, passwordsIguales } from 'src/app/validador/validador';
+import { passwordFuerte, passwordsIguales, sinSoloEspacios, PATRON_USUARIO_SIN_SIGNOS, PATRON_CORREO_CON_DOMINIO } from 'src/app/validador/validador';
 import Swal from 'sweetalert2';
 import { IUsuarioDto } from '../models/usuario.dto';
 import { AuthService } from 'src/app/auth/auth.service';
@@ -50,16 +50,26 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
   excepciones: IExcepcionSubmenu[] = [];
   cargandoExcepciones = false;
   guardandoExcepcionSubmenuId: number | null = null;
+  // ✏️ Editar por persona (2026-12-14): mismas 3 posiciones que las de Ver, pero para Editar.
+  excepcionesEditar: IExcepcionSubmenu[] = [];
+  guardandoEditarSubmenuId: number | null = null;
   grupoExcepcionAbierto: number | 'sin-grupo' | null = null;
   private readonly FALLBACK = [
     './../../../assets/imagenes/imagene1.jpeg',
     './../../../assets/imagenes/imagen2.jpeg',
     './../../../assets/imagenes/imagene3.jpeg',
   ];
+  /** Lugares (1, 2 o 3) cuya imagen de la API no cargó: muestran la de respaldo (H-01). */
+  private readonly lugaresConImagenRota = new Set<number>();
+
   imgSrc(orden: number): string {
     const img = this.imagenesV2.find(i => i.orden === orden && i.activo);
-    if (img) return this.presentacion.getImagenUrlV2(img);
+    if (img && !this.lugaresConImagenRota.has(orden)) return this.presentacion.getImagenUrlV2(img);
     return this.FALLBACK[orden - 1];
+  }
+
+  alFallarImagen(orden: number): void {
+    this.lugaresConImagenRota.add(orden);
   }
   imgDesc(orden: number): string {
     return this.imagenesV2.find(i => i.orden === orden)?.descripcion ?? '';
@@ -159,6 +169,7 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     if (!this.esActualizar) {
+      this.agregarValidacionesDelRegistro();
       this.negocioService.getContactosPublicos().subscribe({
         next: c => { this.contactos = c; },
         error: () => {}
@@ -346,6 +357,32 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
           text: "Ocurrio un error al registrarse"
         });
       });
+  }
+
+  /**
+   * Mismas reglas que `RegistroRequest` en el back, para que el error salga al escribir y no
+   * hasta mandar (QA 2026-12-12: R-04, R-09, B2.4, H-03, X13). Solo en el registro público: al
+   * actualizar un usuario que ya existe no se exigen, para no trabar cuentas viejas.
+   */
+  private agregarValidacionesDelRegistro(): void {
+    const campoUsuario = this.formRegistro.get('userName');
+    campoUsuario?.setValidators([
+      Validators.required,
+      Validators.minLength(3),
+      Validators.maxLength(100),
+      sinSoloEspacios,
+      Validators.pattern(PATRON_USUARIO_SIN_SIGNOS)
+    ]);
+    campoUsuario?.updateValueAndValidity({ emitEvent: false });
+
+    const campoCorreo = this.formRegistro.get('email');
+    campoCorreo?.setValidators([
+      Validators.required,
+      Validators.email,
+      Validators.maxLength(150),
+      Validators.pattern(PATRON_CORREO_CON_DOMINIO)
+    ]);
+    campoCorreo?.updateValueAndValidity({ emitEvent: false });
   }
 
   irAlLogin() {
@@ -734,6 +771,7 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
           next: excepciones => { this.excepciones = excepciones; this.cargandoExcepciones = false; },
           error: () => { this.cargandoExcepciones = false; }
         });
+        this.cargarExcepcionesEditar(usuarioId);
       });
     });
   }
@@ -748,7 +786,7 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   contarExcepcionesGrupo(g: GrupoSubmenusExcepcion): number {
-    const idsConExcepcion = new Set(this.excepciones.map(e => e.submenu.id));
+    const idsConExcepcion = new Set([...this.excepciones, ...this.excepcionesEditar].map(e => e.submenu.id));
     return g.submenus.filter(s => idsConExcepcion.has(s.id)).length;
   }
 
@@ -779,6 +817,48 @@ export class AddUsuariosComponent implements OnInit, AfterViewInit, OnDestroy {
       error: (err: any) => {
         this.guardandoExcepcionSubmenuId = null;
         Swal.fire({ icon: 'error', title: 'Error', text: err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo actualizar la excepción.' });
+      }
+    });
+  }
+
+  // ── ✏️ Editar por persona (2026-12-14, falla 1.3.4 de QA) ──────────────────────────────
+  // Encima de lo que su perfil deja editar: "suma" = puede editar esa pantalla aunque su perfil
+  // no lo dé; "quita" = ya no puede editarla aunque su perfil sí. Solo cuenta en pantallas que ve.
+
+  private cargarExcepcionesEditar(usuarioId: number): void {
+    this.usuario.listarExcepcionesEditar(usuarioId).subscribe({
+      next: excepcionesDeEditar => { this.excepcionesEditar = excepcionesDeEditar; },
+      error: () => { this.excepcionesEditar = []; }
+    });
+  }
+
+  estadoEditar(submenu: ISubmenu): EstadoExcepcion {
+    const excepcionDeEditar = this.excepcionesEditar.find(ex => ex.submenu.id === submenu.id);
+    if (!excepcionDeEditar) return 'ninguno';
+    return excepcionDeEditar.concedido ? 'suma' : 'quita';
+  }
+
+  // Clic = ciclo de 3 estados: según su perfil -> "puede editar" -> "no puede editar" -> según su perfil.
+  ciclarEditar(submenu: ISubmenu): void {
+    if (!this.updateUser.id) return;
+    const usuarioId = this.updateUser.id;
+    const estado = this.estadoEditar(submenu);
+    this.guardandoEditarSubmenuId = submenu.id;
+
+    const cambioDeEditar$: Observable<unknown> = estado === 'ninguno'
+      ? this.usuario.agregarExcepcionEditar(usuarioId, submenu.id, true)
+      : estado === 'suma'
+        ? this.usuario.agregarExcepcionEditar(usuarioId, submenu.id, false)
+        : this.usuario.quitarExcepcionEditar(usuarioId, submenu.id);
+
+    cambioDeEditar$.subscribe({
+      next: () => {
+        this.guardandoEditarSubmenuId = null;
+        this.cargarExcepcionesEditar(usuarioId);
+      },
+      error: (err: any) => {
+        this.guardandoEditarSubmenuId = null;
+        Swal.fire({ icon: 'error', title: 'Error', text: err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo cambiar el permiso de editar.' });
       }
     });
   }

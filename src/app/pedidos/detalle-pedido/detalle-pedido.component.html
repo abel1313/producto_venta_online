@@ -2,9 +2,7 @@
 
   <!-- HEADER -->
   <div class="detalle-header">
-    <button class="btn-regresar" (click)="irPedido()">
-      ← Volver
-    </button>
+    <app-boton-volver (alVolver)="irPedido()"></app-boton-volver>
     <div class="detalle-header__info">
       <span class="detalle-header__titulo">Pedido #{{ pedido.pedido.id }}</span>
       <span class="dp-tipo-badge dp-tipo-badge--apartado"
@@ -87,6 +85,49 @@
               [title]="pedidoEstaCerrado ? 'Un pedido entregado o cancelado ya no se puede editar' : 'Agregar un artículo a este pedido'">
         ➕ Agregar artículo
       </button>
+    </div>
+  </div>
+
+  <!-- ── ESTADO DEL PEDIDO: pago y entrega son dos cosas aparte; aquí salen todas las opciones de cada una,
+       y la que no se puede dice por qué (reglas: skill reglas-pedidos). -->
+  <div class="dp-estado" *ngIf="isAdmin && detalle && !estaCancelado">
+    <h4 class="dp-estado__titulo">Estado del pedido</h4>
+    <div class="dp-estado__fila">
+      <span class="dp-estado__campo">Pago</span>
+      <span class="dp-estado__chip" [class.dp-estado__chip--on]="!pagoOk">Falta pagar</span>
+      <span class="dp-estado__chip" [class.dp-estado__chip--on]="pagoOk">Pagado</span>
+      <button type="button" class="dp-estado__btn" *ngIf="!pagoOk && puedeAbonar && !yaLiquidado" (click)="abrirFormAbono()">
+        💳 Pasar a Pagado (registrar pago)
+      </button>
+      <button type="button" class="dp-estado__btn" *ngIf="puedePasarAFaltaPagar" [disabled]="anulandoPago" (click)="pasarAFaltaPagar()">
+        ↩️ Pasar a Falta pagar (anular el pago)
+      </button>
+      <span class="dp-estado__nota">{{ notaPago }}</span>
+    </div>
+    <!-- R-E1: al bajarle el total a un pedido ya pagado sobra dinero; se regresa o se deja a favor del cliente. -->
+    <div class="dp-estado__fila" *ngIf="dineroDeMasDelDetalle > 0">
+      <span class="dp-estado__campo">Sobran</span>
+      <span class="dp-estado__nota">El cliente pagó {{ dineroDeMasDelDetalle | currency:'$' }} de más: el pedido ahora cuesta menos.</span>
+      <button type="button" class="dp-estado__btn" *ngIf="puedeResolverDineroDeMas" [disabled]="decidiendoDineroDeMas"
+              (click)="decidirDineroDeMas(true)">
+        💵 Regresarlo o dejarlo a favor
+      </button>
+    </div>
+    <!-- R-G2: el cliente regresa piezas de un pedido ya cobrado. -->
+    <div class="dp-estado__fila" *ngIf="puedeDevolverArticulos">
+      <span class="dp-estado__campo">Devolver</span>
+      <button type="button" class="dp-estado__btn" [disabled]="devolviendoArticulos" (click)="devolverArticulos()">
+        ↩ Devolver artículos
+      </button>
+      <span class="dp-estado__nota">Las buenas regresan al stock y las dañadas se anotan como pérdida.</span>
+    </div>
+    <div class="dp-estado__fila">
+      <span class="dp-estado__campo">Entrega</span>
+      <span class="dp-estado__chip" [class.dp-estado__chip--on]="entregadoDetalle !== true">Falta entregar</span>
+      <span class="dp-estado__chip" [class.dp-estado__chip--on]="entregadoDetalle === true">Entregado</span>
+      <button type="button" class="dp-estado__btn" *ngIf="puedeEntregarDetalle" (click)="entregarDetalle()">📦 Pasar a Entregado</button>
+      <button type="button" class="dp-estado__btn" *ngIf="puedeRegresarEntregaDetalle" (click)="regresarEntregaDetalle()">↩️ Pasar a Falta entregar</button>
+      <span class="dp-estado__nota">{{ notaEntrega }}</span>
     </div>
   </div>
 
@@ -353,21 +394,47 @@
     <strong>{{ grupo.tipoPedido === 'APARTADO' ? '💵 Pagar el grupo completo' : '💵 Abonar al grupo' }}</strong>, en el bloque de arriba.
   </p>
 
-  <!-- FORM DE ABONO (solo crédito, pedido suelto) -->
-  <div class="dp-abono-wrap" *ngIf="esCredito && !grupo">
-
-    <!-- Historial de pagos ya registrados — viene en la misma respuesta del detalle -->
+<!-- Pagos registrados (con «Anular») y pagos anulados (con su motivo). Pedido suelto y unido. -->
+<ng-template #historialPagos>
     <div class="dp-abono-historial" *ngIf="(detalle?.abonos?.length ?? 0) > 0">
       <p class="dp-abono-historial__title">📋 Pagos registrados</p>
       <div class="dp-abono-historial__item" *ngFor="let a of detalle?.abonos">
         <span class="dp-abono-historial__monto">{{ a.monto | currency:'$' }}</span>
         <span class="dp-abono-historial__metodo">
-          {{ a.metodoPago === 'EFECTIVO' ? '💵 Efectivo' : a.metodoPago === 'TRANSFERENCIA' ? '🏦 Transferencia' : a.metodoPago }}
+          {{ a.metodoPago === 'EFECTIVO' ? '💵 Efectivo' : a.metodoPago === 'TRANSFERENCIA' ? '🏦 Transferencia' : a.metodoPago === 'SALDO_A_FAVOR' ? '💚 Saldo a favor' : a.metodoPago }}
         </span>
         <span class="dp-abono-historial__fecha">{{ a.fechaPago | date:'dd/MM/yyyy' }}</span>
         <span class="dp-abono-historial__nota" *ngIf="a.nota">"{{ a.nota }}"</span>
+        <button type="button" class="dp-abono-historial__anular" *ngIf="puedeAnularPago"
+                [disabled]="anulandoPago" (click)="anularPago(a)"
+                title="Se dio por error: anular este pago (pide un motivo)">
+          ✖ Anular
+        </button>
       </div>
     </div>
+
+    <div class="dp-abono-historial dp-abono-historial--anulados" *ngIf="pagosAnulados.length > 0">
+      <p class="dp-abono-historial__title">🚫 Pagos anulados</p>
+      <div class="dp-abono-historial__item dp-abono-historial__item--anulado" *ngFor="let x of pagosAnulados">
+        <span class="dp-abono-historial__monto">{{ x.monto | currency:'$' }}</span>
+        <span class="dp-abono-historial__fecha">{{ x.fechaPago | date:'dd/MM/yyyy' }}</span>
+        <span class="dp-abono-historial__nota">Motivo: "{{ x.motivo }}"</span>
+        <span class="dp-abono-historial__fecha">
+          Anulado el {{ x.fechaAnulacion }}<ng-container *ngIf="x.anuladoPor"> por {{ x.anuladoPor }}</ng-container>
+        </span>
+      </div>
+    </div>
+</ng-template>
+
+  <!-- Unido: los pagos del grupo también se ven (y se anulan) aquí -->
+  <div class="dp-abono-wrap" *ngIf="esCredito && grupo">
+    <ng-container *ngTemplateOutlet="historialPagos"></ng-container>
+  </div>
+
+  <!-- FORM DE ABONO (solo crédito, pedido suelto) -->
+  <div class="dp-abono-wrap" *ngIf="esCredito && !grupo">
+
+    <ng-container *ngTemplateOutlet="historialPagos"></ng-container>
 
     <p class="dp-abono-liquidado" *ngIf="yaLiquidado">
       ✅ Este pedido ya está pagado por completo — no se pueden registrar más abonos.
@@ -412,7 +479,10 @@
         </small>
       </div>
 
-      <div class="dp-abono-form__row">
+      <app-usar-saldo-a-favor [pedidoId]="pedido.pedido.id" [monto]="abonoForm.monto"
+                              (montoConSaldoChange)="montoConSaldo = $event"></app-usar-saldo-a-favor>
+
+      <div class="dp-abono-form__row" *ngIf="montoACobrar > 0 || !(abonoForm.monto > 0)">
         <label class="dp-abono-form__label">Método de pago</label>
         <div class="dp-metodo-btns">
           <button *ngFor="let m of metodosAbono"
@@ -425,15 +495,15 @@
         </div>
       </div>
 
-      <div class="dp-abono-form__row" *ngIf="abonoForm.metodoPago === 'EFECTIVO'">
+      <div class="dp-abono-form__row" *ngIf="abonoForm.metodoPago === 'EFECTIVO' && montoACobrar > 0">
         <label class="dp-abono-form__label">💵 Monto recibido <span class="dp-optional">(opcional)</span></label>
         <input class="dp-abono-form__input" type="number" min="0" step="0.01"
                [(ngModel)]="montoDado" placeholder="Ej: 200.00">
-        <div class="dp-cambio" *ngIf="montoDado > 0 && montoDado >= abonoForm.monto">
+        <div class="dp-cambio" *ngIf="montoDado > 0 && montoDado >= montoACobrar">
           Cambio a devolver: <strong>${{ cambio | number:'1.2-2' }}</strong>
         </div>
-        <div class="dp-cambio dp-cambio--warn" *ngIf="montoDado > 0 && montoDado < abonoForm.monto">
-          ⚠️ El monto recibido es menor al abono
+        <div class="dp-cambio dp-cambio--warn" *ngIf="montoDado > 0 && montoDado < montoACobrar">
+          ⚠️ El monto recibido es menor a lo que se cobra
         </div>
       </div>
 

@@ -142,7 +142,10 @@
                           title="¿Qué es esta pantalla? ¿Dónde vive en el menú?">ℹ️</button>
                   <small class="pk-meta" *ngIf="!s.descripcion" title="Sin descripción -- el botón ℹ️ en Gestión de roles no va a tener nada que mostrar">⚠️</small>
                 </td>
-                <td><small class="pk-meta">/{{ s.ruta }}</small></td>
+                <td>
+                  <small class="pk-meta">/{{ s.ruta }}</small>
+                  <small class="pk-error" *ngIf="!rutaExiste(s.ruta)" title="La app no tiene ninguna pantalla en esta ruta: no sale en el menú y no abriría nada">⚠️ no existe en la app</small>
+                </td>
                 <td class="pk-table__actions">
                   <button class="pk-btn pk-btn--edit" (click)="iniciarEdicionSubmenu(s)" title="Editar">✏️</button>
                   <button class="pk-btn pk-btn--del" (click)="eliminarSubmenu(s)" title="Eliminar">🗑️</button>

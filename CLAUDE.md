@@ -304,16 +304,24 @@ rebaja en automático porque la card la mostraba como precio final. No volver a 
   salir como admin). Antes el admin reusaba la que cargó como visitante, sin `precioRebaja`, y el
   carrito mostraba "—" aunque el artículo tuviera descuento.
 - **`tienda/carrito`, columna "Otro precio" (solo admin):** el monto va tapado (`$ ••••`), 👁 lo
-  destapa 3 segundos, y el check **Usar** (desmarcado por default) cobra toda la fila al precio
+  destapa 3 segundos, y el check **Usar** (desmarcado por default) cobra la fila al precio
   descuento (`usarOtroPrecio`). Tapado porque el cliente puede estar viendo la pantalla.
+  **Descuento por pieza (hotfix 2026-12-16):** con "Usar" y 2 o más piezas sale «− N de M con
+  descuento +» (`piezasConOtroPrecio`, `undefined` = todas). La línea se parte en dos al cobrar
+  (`models/partes-de-linea.ts`): N piezas al descuento y el resto al normal, como dos detalles
+  del mismo `varianteId` (el back ya los acepta). Venta directa recibe esas dos líneas igual.
+  Ejemplo: termo $350 con 2 piezas, descuento $320 a 1 → $320 + $350 = $670.
 - **Botón 💲 de la card:** cambia el precio **de ese artículo solamente**
   (`PUT /v1/precios/articulo/{varianteId}`, body `{ precioVenta, precioRebaja, usarDescuento }`).
   Dos checks que se excluyen: **"Precio venta"** (el input no se edita nunca; se cambia al editar el
   producto) y **"Precio descuento"** (con su caja editable). Con "Precio descuento" el artículo se
   **vende al descuento para todos** (R8 del back: tienda, carrito, chatbot, pedidos de clientes)
-  hasta que se vuelva a elegir "Precio venta". Con "Precio venta" el descuento se conserva para
-  elegirlo en una venta. Abre con el check de lo que el artículo tiene hoy; si se deja en "Precio
-  venta" sin haber tenido descuento activo, no se guarda nada. Con precio propio (`precioPropio`),
+  hasta que se vuelva a elegir "Precio venta". Con "Precio venta" la caja del descuento **también
+  se edita** (hotfix 2026-12-16): se guarda sin activarlo, la tienda sigue en el normal y el
+  descuento solo se da en la venta con "Usar". Abre con el check de lo que el artículo tiene hoy;
+  si se deja en "Precio venta" sin descuento activo y sin cambiar el monto, no se guarda nada. La
+  caja valida lo mismo que el back: número, hasta 2 decimales, menor al normal (vacía = sin
+  descuento). Con precio propio (`precioPropio`),
   "Usar el del producto" lo quita (`DELETE`) y apaga el descuento. (En `master` todavía es la
   versión anterior, que deja editar el normal.)
 - **`v.precio` es al que se vende** (el descuento si `usarDescuento`); el admin recibe además

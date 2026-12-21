@@ -26,6 +26,8 @@ export class HistorialMpComponent implements OnInit {
   filtroEstado: MpEstado | null = null;
   filtroDesde = '';
   filtroHasta = '';
+  /** Se prende cuando la consulta del rango a Mercado Pago ya respondió, para mostrar «No hay registros» si vino vacía. */
+  rangoMpConsultado = false;
 
   readonly modos: { key: Modo; label: string; icon: string }[] = [
     { key: 'todos',  label: 'Todos',      icon: 'pi-list'     },
@@ -61,6 +63,7 @@ export class HistorialMpComponent implements OnInit {
     this.totalPaginas = 0;
     this.filtroPedidoId = null;
     this.filtroEstado = null;
+    this.rangoMpConsultado = false;
     if (m === 'todos') this.cargar();
   }
 
@@ -114,6 +117,7 @@ export class HistorialMpComponent implements OnInit {
               fechaCreacion: i.createdOn,
             }));
             this.totalPaginas = 0;
+            this.rangoMpConsultado = true;
             this.cargando = false;
           },
           error: (err) => { this.cargando = false; Swal.fire({ icon: 'error', title: 'Error al cargar historial', text: (err?.error?.mensaje ?? err?.error?.message) ?? 'No se pudo cargar el historial de pagos.' }); }

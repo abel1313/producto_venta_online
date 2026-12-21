@@ -25,6 +25,9 @@ interface EstadoSubmenuLocal {
 // clickear algo que de todos modos va a rechazar).
 const RUTAS_PROTEGIDAS_ADMIN = new Set(['gestion-menu', 'gestion-menu/roles']);
 const ROL_ADMIN = 'ROLE_ADMIN';
+// El back busca estos perfiles por su nombre (permisos de admin y registro de clientes nuevos),
+// así que no se dejan renombrar. El back también lo rechaza (RolesServiceImpl.save).
+const PERFILES_QUE_NO_SE_RENOMBRAN = new Set([ROL_ADMIN, 'ROLE_USUARIO']);
 
 // Gestión de roles -- PLAN_PERMISOS_PANTALLAS.md sección 3: los roles dejan de ser los 4 fijos
 // del código, el admin crea/edita/borra roles y marca con checkboxes qué pantallas (Submenu) ve
@@ -269,6 +272,7 @@ export class GestionRolesComponent implements OnInit {
   // ── Roles ─────────────────────────────────────────────────────────
 
   iniciarEdicionRol(r: IRol): void {
+    if (!this.sePuedeRenombrar(r)) return;
     this.editandoRolId = r.id;
     this.rolForm.patchValue({ nombreRol: r.nombreRol });
   }
@@ -297,6 +301,10 @@ export class GestionRolesComponent implements OnInit {
         Swal.fire({ icon: 'error', title: err?.error?.mensaje ?? 'Error al guardar' });
       }
     });
+  }
+
+  sePuedeRenombrar(r: IRol): boolean {
+    return !PERFILES_QUE_NO_SE_RENOMBRAN.has(r.nombreRol);
   }
 
   esRolAdmin(r: IRol): boolean {

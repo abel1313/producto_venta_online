@@ -44,6 +44,8 @@ export interface ITicketData {
   // fecha se dio cada pago, no solo el acumulado.
   abonos?:         ITicketAbonoItem[] | null;
   metodoPago:      string;
+  /** Lo que salió del saldo a favor del cliente en este pago (R8 del back); el resto se cobró con `metodoPago`. */
+  pagoConSaldo?:   number | null;
   montoDado?:      number | null;
   cambio?:         number | null;
   motivo?:         string | null;
@@ -116,8 +118,96 @@ export function fmtFecha(raw?: string | null): string {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+/**
+ * HH:mm (24 horas) de una fecha, para el ticket. Acepta lo mismo que `fmtFecha`: un texto «dd/MM/yyyy, hh:mm a. m./p. m.»
+ * (como lo arma `formatearFechaTicket` con `es-MX`), una fecha ISO con hora o nada (ahora). Una fecha ISO sin hora no trae
+ * hora, así que da texto vacío en vez de inventar «00:00».
+ */
+export function fmtHora(raw?: string | null): string {
+  const texto = (raw ?? '').toString().trim();
+  if (!texto) {
+    return horaDe(new Date());
+  }
+  const formateada = /^\d{1,2}\/\d{1,2}\/\d{4}\D+(\d{1,2}):(\d{2})\s*([ap])?/i.exec(texto);
+  if (formateada) {
+    return horaDeTexto(Number(formateada[1]), formateada[2], formateada[3]);
+  }
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(texto) || /^\d{4}-\d{2}-\d{2}$/.test(texto)) {
+    return '';
+  }
+  const fecha = new Date(texto);
+  return isNaN(fecha.getTime()) ? '' : horaDe(fecha);
+}
+
+/** Fecha y hora del momento en que se arma el ticket: lo que dice «Ticket del …» (cuándo se imprimió o se envió). */
+export function fechaHoraDeAhora(): string {
+  const ahora = new Date();
+  return `${fmtFecha(ahora.toISOString())} ${horaDe(ahora)} hrs`;
+}
+
+function horaDe(fecha: Date): string {
+  return `${String(fecha.getHours()).padStart(2, '0')}:${String(fecha.getMinutes()).padStart(2, '0')}`;
+}
+
+/** «05:26 p. m.» → «17:26»; «12:10 a. m.» → «00:10»; sin a. m./p. m. se deja como viene. */
+function horaDeTexto(horas: number, minutos: string, mananaOTarde?: string): string {
+  let horas24 = horas;
+  const marca = (mananaOTarde ?? '').toLowerCase();
+  if (marca === 'p' && horas < 12) horas24 = horas + 12;
+  if (marca === 'a' && horas === 12) horas24 = 0;
+  return `${String(horas24).padStart(2, '0')}:${minutos}`;
+}
+
+/** «20/12/2026 17:26 hrs», o solo la fecha si no se sabe la hora. */
+function fechaConHora(raw?: string | null): string {
+  const hora = fmtHora(raw);
+  return hora ? `${fmtFecha(raw)} ${hora} hrs` : fmtFecha(raw);
+}
+
+/** Lo que se imprime de la forma de pago al reimprimir o reenviar el ticket de un pedido que ya existe. */
+export interface PagoParaReimprimir {
+  metodoPago: string;
+  montoDado:  number | null;
+  cambio:     number | null;
+}
+
+/** Abono que se pagó del saldo a favor del cliente (no entró dinero). */
+const ABONO_DEL_SALDO = 'SALDO_A_FAVOR';
+
+/**
+ * La forma de pago que lleva el ticket reimpreso de un pedido. Un Apartado o un Ir pagando no guarda la forma de pago en
+ * el pedido sino en cada abono, y por eso su ticket decía «MÉTODO: N/A» aunque se cobró en efectivo (prueba 32, 2026-12-20).
+ * Orden: la que eligió quien imprime, la del pedido y, si no hay, la del último abono que sí trajo dinero. Si todos los abonos
+ * salieron del saldo a favor, dice «SALDO A FAVOR».
+ */
+export function pagoParaReimprimir(
+  pedido: { metodoPago?: string | null; montoDado?: number | null; totalPedido: number;
+            abonos?: { id: number; monto: number; metodoPago: string; montoDado: number | null }[] | null },
+  metodoElegido?: string | null
+): PagoParaReimprimir {
+  const metodoDelPedido = metodoElegido || pedido.metodoPago;
+  if (metodoDelPedido) {
+    const montoDado = metodoDelPedido === 'EFECTIVO' && pedido.montoDado ? pedido.montoDado : null;
+    return { metodoPago: metodoDelPedido, montoDado, cambio: cambioDe(montoDado, pedido.totalPedido) };
+  }
+  const abonosDelMasViejoAlMasNuevo = [...(pedido.abonos ?? [])].sort((a, b) => a.id - b.id);
+  const ultimoAbonoConDinero = abonosDelMasViejoAlMasNuevo.filter(abono => abono.metodoPago !== ABONO_DEL_SALDO).pop();
+  if (ultimoAbonoConDinero) {
+    const montoDado = ultimoAbonoConDinero.metodoPago === 'EFECTIVO' && ultimoAbonoConDinero.montoDado ? ultimoAbonoConDinero.montoDado : null;
+    return { metodoPago: ultimoAbonoConDinero.metodoPago, montoDado, cambio: cambioDe(montoDado, ultimoAbonoConDinero.monto) };
+  }
+  return { metodoPago: abonosDelMasViejoAlMasNuevo.length ? 'SALDO A FAVOR' : '', montoDado: null, cambio: null };
+}
+
+function cambioDe(montoDado: number | null, montoCobrado: number): number | null {
+  return montoDado && montoDado > montoCobrado ? +(montoDado - montoCobrado).toFixed(2) : null;
+}
+
 export function generarHtmlTicket(d: ITicketData): string {
-  const hoy = fmtFecha(d.fecha);
+  const hoy = fechaConHora(d.fecha);
+  // Un ticket de un pedido que ya existe (reimpreso o reenviado) dice además cuándo se imprimió o se envió (pedido del dueño, 2026-12-20).
+  const filaTicketDel = d.fecha
+    ? `<div class="fila"><span>Ticket del:</span><span>${fechaHoraDeAhora()}</span></div>` : '';
 
   let encabezado = '';
   if (d.tipo === 'venta')       encabezado = 'COMPROBANTE DE VENTA';
@@ -132,10 +222,14 @@ export function generarHtmlTicket(d: ITicketData): string {
       : '')
   ).join('');
 
-  const filaPago = (d.metodoPago ?? '').toUpperCase() === 'EFECTIVO'
+  // ENTREGÓ y CAMBIO solo si se sabe cuánto dio; si no, se dice la forma de pago (antes salían los dos renglones vacíos).
+  const filaPago = (d.metodoPago ?? '').toUpperCase() === 'EFECTIVO' && d.montoDado != null && d.montoDado > 0
     ? `<div class="fila"><span>ENTREGÓ:</span><span>${fmt(d.montoDado)}</span></div>
        <div class="fila"><span>CAMBIO:</span><span>${fmt(d.cambio)}</span></div>`
-    : `<div class="fila"><span>MÉTODO:</span><span>${esc((d.metodoPago || 'N/A').toUpperCase())}</span></div>`;
+    : `<div class="fila"><span>MÉTODO:</span><span>${esc((d.metodoPago || 'N/A').replace(/_/g, ' ').toUpperCase())}</span></div>`;
+
+  const filaSaldoAFavor = d.pagoConSaldo != null && d.pagoConSaldo > 0
+    ? `<div class="fila"><span>DEL SALDO A FAVOR:</span><span>${fmt(d.pagoConSaldo)}</span></div>` : '';
 
   const filaTotal = d.total != null ? `<div class="fila total"><span>TOTAL:</span><span>${fmt(d.total)}</span></div>` : '';
 
@@ -182,13 +276,14 @@ export function generarHtmlTicket(d: ITicketData): string {
     <div class="subtitulo">${encabezado}</div>
     <div class="linea"></div>
     <div class="fila"><span>Folio #${d.numero}</span><span>${hoy}</span></div>
+    ${filaTicketDel}
     <div class="cliente">Cliente: ${esc(d.cliente)}</div>
     <div class="linea"></div>
     ${filasArticulos}
     <div class="linea"></div>
     ${filaTotal}${filaHistorialAbonos}${filaTotalPagado}${filaAbono}${filaSaldo}${filaLiquidado}${filaMotivo}${filaSinIntereses}
     <div class="linea"></div>
-    ${filaPago}
+    ${filaSaldoAFavor}${filaPago}
     <div class="linea"></div>
     <div class="centro">¡Gracias por tu compra!</div>
     <div class="centro" style="font-size:9px">Garantía de 90 días desde que lo recibes</div>
@@ -197,7 +292,7 @@ export function generarHtmlTicket(d: ITicketData): string {
 }
 
 export function generarTextoWhatsapp(d: ITicketData): string {
-  const hoy = fmtFecha(d.fecha);
+  const hoy = fechaConHora(d.fecha);
   const tipo = d.tipo;
 
   const lineas: string[] = [
@@ -207,6 +302,7 @@ export function generarTextoWhatsapp(d: ITicketData): string {
     tipo === 'liquidado'   ? '✅ Apartado liquidado' :
                              '❌ Cancelación de pedido',
     `Folio #${d.numero} — ${hoy}`,
+    ...(d.fecha ? [`Ticket del ${fechaHoraDeAhora()}`] : []),
     `Cliente: ${d.cliente}`,
     '─────────────────────',
     ...d.articulos.map(a =>
@@ -223,6 +319,7 @@ export function generarTextoWhatsapp(d: ITicketData): string {
   if (d.motivo)                                     lineas.push(`Motivo cancelación: ${d.motivo}`);
 
   lineas.push('─────────────────────');
+  if (d.pagoConSaldo != null && d.pagoConSaldo > 0) lineas.push(`Del saldo a favor: ${fmt(d.pagoConSaldo)}`);
   lineas.push(`Método: ${d.metodoPago}`);
   if ((d.metodoPago ?? '').toUpperCase() === 'EFECTIVO' && d.montoDado) {
     lineas.push(`Entregó: ${fmt(d.montoDado)}`);

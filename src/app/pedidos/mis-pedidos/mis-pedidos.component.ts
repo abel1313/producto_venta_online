@@ -1,7 +1,8 @@
-import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { DineroDevueltoService, preguntarDestinoDelDinero } from 'src/app/shared/dinero-al-cancelar.util';
 import { DetallePedidoComponent } from '../detalle-pedido/detalle-pedido.component';
 import { Subject, of } from 'rxjs';
-import { catchError, debounceTime, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, skip, switchMap, take, takeUntil } from 'rxjs/operators';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PedidosService } from '../pedidos.service';
@@ -14,7 +15,7 @@ import { PagoService } from '../pago.service';
 import { IOpcionMesesDto, IOpcionPagoDto, ITerminalIniciarRequest } from './models/IPago.model';
 import Swal from 'sweetalert2';
 import * as L from 'leaflet';
-import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData } from 'src/app/shared/ticket.util';
+import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData, pagoParaReimprimir } from 'src/app/shared/ticket.util';
 import { NegocioService } from 'src/app/negocio/negocio.service';
 import { PedidoDetalleResponse } from 'src/app/abonos/models/abono.model';
 import { motivoCancelacionSwalFragment, MOTIVOS_CANCELACION } from 'src/app/shared/motivo-cancelacion.util';
@@ -26,6 +27,7 @@ import { GrupoPedidoService } from '../grupo-pedido.service';
 import { GrupoEnLista } from '../models/grupo-pedido.model';
 import { EstadoPago, EtiquetaCard, etiquetaEntrega, etiquetaPago, preguntarYEntregar } from '../entrega/entrega';
 import { PreferenciaFiltroService } from 'src/app/shared/preferencia-filtro.service';
+import { SoloAtrasadosEnPantallaService } from 'src/app/shared/aviso-pedidos-atrasados/solo-atrasados-en-pantalla.service';
 import {
   filtrosPedidosVacios, IFiltrosPedidos, IOpcionFiltro, IPedidosEncontrados,
   OPCIONES_DINERO, OPCIONES_ENTREGA, OPCIONES_ESTADO, OPCIONES_ESTADO_ENTREGA, OPCIONES_ESTADO_PAGO, ESTADOS_ANTERIORES, OPCIONES_FORMA, OPCIONES_MODO, OPCIONES_ORDEN, OPCIONES_UNIDOS
@@ -52,6 +54,9 @@ L.Icon.Default.mergeOptions({
 // ubicación guardada. Es el mismo punto que el back usó de ejemplo en su documentación, y
 // corresponde a la zona real donde el negocio entrega.
 const CENTRO_MAPA_DEFAULT: L.LatLngTuple = [18.916234, -100.143567];
+
+/** El id del pedido en el servidor es un int: más de 9 dígitos ya no cabe (QA 2026-12-13, M4-7). */
+const MAXIMO_DIGITOS_NUMERO_DE_PEDIDO = 9;
 
 @Component({
   selector: 'app-mis-pedidos',
@@ -80,6 +85,9 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   pedidoACobrar: IPedidoGenerico | null = null;
 
   opcionesEstructuradas: IOpcionPagoDto[] = [];
+  /** Cobrar pedido (R12, 2026-12-20): lo que sale del saldo a favor del cliente; 0 = no se usa. */
+  montoConSaldoCobro = 0;
+  private opcionesSinTarjeta: { de: IOpcionPagoDto[]; quedan: IOpcionPagoDto[] } = { de: [], quedan: [] };
   tipoPagoActivo: IOpcionPagoDto | null = null;
   mesesSeleccionado: IOpcionMesesDto | null = null;
   pagosYMesesId: number | null = null;
@@ -135,16 +143,12 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   /** "Escribe al menos 3 letras…": el texto corto no sale al back (regla de buscadores). */
   avisoBusqueda: string | null = null;
 
-  /** Los filtros ocupan media pantalla en celular: arrancan cerrados y cada navegador recuerda. */
-  filtrosAbiertos = MisPedidosComponent.leerFiltrosAbiertos();
-
-  private static leerFiltrosAbiertos(): boolean {
-    try { return localStorage.getItem('mis-pedidos:filtros-abiertos') === '1'; } catch { return false; }
-  }
+  /** Los filtros ocupan media pantalla: siempre arrancan cerrados al entrar (el botón sigue
+   *  mostrando cuántos filtros hay activos). */
+  filtrosAbiertos = false;
 
   alternarFiltros(): void {
     this.filtrosAbiertos = !this.filtrosAbiertos;
-    try { localStorage.setItem('mis-pedidos:filtros-abiertos', this.filtrosAbiertos ? '1' : '0'); } catch { /* sin almacenamiento */ }
   }
 
   /** Cada opción del panel pide su acción de Gestión de roles (Mis pedidos → Filtros). */
@@ -221,11 +225,49 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   private guardarFiltros(): void {
+    // «Solo atrasados» es de un rato (lo abre el aviso ⏰): no pisa los filtros que la persona guardó.
+    if (this.soloAtrasados) return;
     if (this.filtrosActivos === 0 && this.filtros.orden === 'RECIENTES') {
       this.preferenciaFiltro.borrar('pedidos-mis-pedidos');
     } else {
       this.preferenciaFiltro.guardar('pedidos-mis-pedidos', { ...this.filtros });
     }
+  }
+
+  // ── ⏰ Solo atrasados (aviso junto al sobre de WhatsApp; P-A1 del back, 2026-12-17) ───────
+  // Lo abre el aviso con ?atrasados=1. No es un chip del panel, no se guarda y «Quitar» regresa a
+  // los filtros que había antes (o a los guardados si se llegó directo desde el aviso).
+  private filtrosAntesDeAtrasados: IFiltrosPedidos | null = null;
+
+  get soloAtrasados(): boolean {
+    return this.filtros.entrega === 'PENDIENTES_ATRASADOS';
+  }
+
+  private mostrarSoloAtrasados(): void {
+    if (!this.soloAtrasados) this.filtrosAntesDeAtrasados = { ...this.filtros };
+    this.filtros = { ...filtrosPedidosVacios(), entrega: 'PENDIENTES_ATRASADOS' };
+    this.terminoLugar = '';
+    this.buscarProd = '';
+    // Se quita ?atrasados=1 de la dirección: así el siguiente toque del ⏰ vuelve a avisar a esta pantalla
+    // y recargar la página no deja el filtro pegado.
+    this.router.navigate([], { relativeTo: this.route, queryParams: { atrasados: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.buscarPedidoAdmin();
+  }
+
+  quitarSoloAtrasados(): void {
+    const filtrosAnteriores = this.filtrosAntesDeAtrasados;
+    this.filtrosAntesDeAtrasados = null;
+    if (filtrosAnteriores) {
+      this.filtros = filtrosAnteriores;
+      this.terminoLugar = filtrosAnteriores.lugarEntregaId ? filtrosAnteriores.lugarNombre : '';
+      this.buscarPedidoAdmin();
+      return;
+    }
+    this.filtros = filtrosPedidosVacios();
+    this.preferenciaFiltro.obtener('pedidos-mis-pedidos').pipe(take(1), takeUntil(this.destroy$)).subscribe(guardados => {
+      this.aplicarFiltrosGuardados(guardados);
+      this.buscarPedidoAdmin();
+    });
   }
 
   /** Lo guardado se copia campo por campo: un valor raro o de otra versión no rompe la pantalla. */
@@ -289,7 +331,8 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     if (f.registroDesde || f.registroHasta) {
       partes.push(`registrado ${f.registroDesde ? 'desde ' + f.registroDesde : ''}${f.registroDesde && f.registroHasta ? ' ' : ''}${f.registroHasta ? 'hasta ' + f.registroHasta : ''}`);
     }
-    if (f.entrega) partes.push(`entrega: ${textos([f.entrega], OPCIONES_ENTREGA)[0]}`);
+    if (this.soloAtrasados) partes.push('⏰ Solo atrasados');
+    else if (f.entrega) partes.push(`entrega: ${textos([f.entrega], OPCIONES_ENTREGA)[0]}`);
     if (f.lugarEntregaId && this.terminoLugar) partes.push(`lugar "${this.terminoLugar}"`);
     if (f.modoEntrega) partes.push(textos([f.modoEntrega], OPCIONES_MODO)[0]);
     if (f.unidos) partes.push(textos([f.unidos], OPCIONES_UNIDOS)[0]);
@@ -303,6 +346,22 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   // búsqueda posterior del usuario no se re-abra sola.
   private pedidoIdDesdeUrl: number | null = null;
 
+  /** Solo quien tiene la pantalla de WhatsApp ve «Ver conversación» (ROLE_ADMIN la tiene; otros roles desde Gestión de roles). */
+  puedeVerWhatsapp = false;
+
+  /** El número del cliente sale del link del pedido (https://wa.me/52…), que el bot siempre guarda. */
+  telefonoDeWhatsapp(item: IPedidoGenerico): string | null {
+    const m = /wa\.me\/(\d{8,20})/.exec(item?.pedido?.urlFacebook ?? '');
+    return m ? m[1] : null;
+  }
+
+  verConversacion(item: IPedidoGenerico): void {
+    const telefono = this.telefonoDeWhatsapp(item);
+    if (telefono) {
+      this.router.navigate(['/admin/whatsapp'], { queryParams: { telefono } });
+    }
+  }
+
   constructor(
     private readonly pedidoService: PedidosService,
     private readonly clienteService: ClienteService,
@@ -311,6 +370,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     private readonly negocioService: NegocioService,
     private readonly router: Router,
     private readonly route: ActivatedRoute,
+    private readonly pantallaDeAtrasados: SoloAtrasadosEnPantallaService,
     private readonly lugarEntregaService: LugarEntregaService,
     private readonly usuarioService: UsuarioService,
     private readonly floresService: FloresService,
@@ -318,9 +378,13 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     private readonly preferenciaFiltro: PreferenciaFiltroService
   ) {}
 
+  /** Dinero al cancelar (R-D1). Con inject() para no cambiar el constructor. */
+  private readonly dineroDevuelto = inject(DineroDevueltoService);
   private readonly destroy$ = new Subject<void>();
   /** Cada tecla del buscador pasa por aquí; se busca 400 ms después de la última. */
   private readonly texto$ = new Subject<void>();
+  /** Lo que escribe el cliente en el buscador; se busca 400 ms después de la última tecla. */
+  private readonly textoCliente$ = new Subject<string>();
   /** Lo último que se buscó: una tecla que no cambia el texto (flechas, Tab) no vuelve a buscar. */
   private ultimoTextoAdmin = '';
   /**
@@ -331,8 +395,14 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   private readonly busquedaAdmin$ = new Subject<{ buscar: string; filtros: IFiltrosPedidos; pagina: number }>();
 
   ngOnDestroy(): void {
+    this.pantallaDeAtrasados.mostrandoSoloAtrasados = false;
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  private prepararBusquedaCliente(): void {
+    this.textoCliente$.pipe(debounceTime(400), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe(numeroEscrito => this.buscarComoCliente(numeroEscrito));
   }
 
   private prepararBusquedaAdmin(): void {
@@ -365,6 +435,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.authService.pantallas$.pipe(take(1)).subscribe(p => this.puedeVerWhatsapp = (p ?? []).includes('admin/whatsapp'));
     this.pedidoIdDesdeUrl = Number(this.route.snapshot.queryParamMap.get('pedidoId')) || null;
     this.authService.userId$.subscribe(idUser => { this.idUsuario = idUser; });
     this.authService.userRoles$.subscribe(roles => {
@@ -392,6 +463,9 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
       if (this.pedidoIdDesdeUrl) {
         this.buscarProd = String(this.pedidoIdDesdeUrl);
         this.buscarPedidoAdmin();
+      } else if (this.route.snapshot.queryParamMap.get('atrasados') === '1') {
+        // Llegó desde el aviso ⏰: solo los atrasados, sin leer ni guardar los filtros de la persona.
+        this.mostrarSoloAtrasados();
       } else {
         // Los filtros guardados de esta persona (si no hay o falla, la lista sale sin filtros).
         this.preferenciaFiltro.obtener('pedidos-mis-pedidos').pipe(takeUntil(this.destroy$)).subscribe(g => {
@@ -399,7 +473,12 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
           this.buscarPedidoAdmin();
         });
       }
+      // Tocar el ⏰ estando ya en Pedidos no vuelve a crear la pantalla: se escucha el cambio de dirección.
+      this.route.queryParamMap.pipe(skip(1), takeUntil(this.destroy$)).subscribe(parametros => {
+        if (parametros.get('atrasados') === '1') this.mostrarSoloAtrasados();
+      });
     } else {
+      this.prepararBusquedaCliente();
       // ⚠️ Antes esto usaba `getDataOneCliente(idUsuario)`, que pega a
       // `/v1/clientes/buscarPorIdCliente/{id}` — ese endpoint espera el id de **cliente**, no el
       // de usuario, y respondía "No autorizado". Como la llamada **no tenía manejo de error**, la
@@ -568,12 +647,21 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
       confirmButtonColor: 'var(--pk-danger)',
       didOpen: motivoFrag.didOpen,
       preConfirm: motivoFrag.preConfirm
-    }).then(result => {
+    }).then(async result => {
       if (result.isConfirmed) {
-        this.pedidoService.cancelarConMotivo(item.pedido.id, result.value).subscribe({
-          next: () => {
+        // R-D1: si el pedido tiene dinero, quien cancela elige si se le regresa o se queda a favor del cliente.
+        const info = await this.dineroDevuelto.delPedidoOSinDatos(item.pedido.id);
+        const dinero = await preguntarDestinoDelDinero(info);
+        if (!dinero.seguir) {
+          return;
+        }
+        this.pedidoService.cancelarConMotivo(item.pedido.id, result.value, dinero.destino).subscribe({
+          next: (res) => {
             this.pedidoGenerico = this.pedidoGenerico.filter(p => p.pedido.id !== item.pedido.id);
-            Swal.fire({ title: 'Pedido cancelado correctamente', icon: 'success', timer: 1600, showConfirmButton: false });
+            const mensaje: string = typeof res?.data === 'string' && res.data.trim() ? res.data : 'Pedido cancelado correctamente';
+            const conDinero = !!dinero.destino;
+            Swal.fire({ title: 'Pedido cancelado', text: mensaje, icon: 'success', timer: conDinero ? undefined : 1600,
+              showConfirmButton: conDinero });
           },
           error: (err) => Swal.fire({ title: 'Error al cancelar el pedido', text: (err?.error?.mensaje ?? err?.error?.message) ?? 'No se pudo cancelar el pedido.', icon: 'error' })
         });
@@ -1045,7 +1133,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     });
   }
 
-  seleccionarTipoPago(opcion: IOpcionPagoDto) {
+    seleccionarTipoPago(opcion: IOpcionPagoDto) {
     this.tipoPagoActivo = opcion;
     this.mesesSeleccionado = null;
 
@@ -1071,6 +1159,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     const item = this.pedidoACobrar;
     item.pedido.estado_pedido = 'Entregado';
     item.pagosYMesesId = this.pagosYMesesId ?? 0;
+    item.montoConSaldo = this.montoConSaldoCobro > 0 ? this.montoConSaldoCobro : undefined;
     this.pedidoService.updateService(item.pedido.id, item).subscribe(
       () => {
         this.mostrarDialogoCobro = false;
@@ -1121,7 +1210,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
 
   cancelarDialogo() {
     this.stopPolling();
-    if (this.intentId && this.estadoTerminal === 'procesando') {
+    if (this.estadoTerminal === 'procesando' && this.intentId) {
       this.pagoService.cancelarPagoTerminal(this.intentId).subscribe();
     }
     this.mostrarDialogoCobro = false;
@@ -1136,15 +1225,73 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     this.estadoTerminal = 'idle';
     this.errorTerminal = null;
     this.intentId = null;
+    this.montoConSaldoCobro = 0;
+    this.formaElegidaPorElSaldo = false;
   }
 
   get esTarjeta(): boolean {
-    if (this.tipoPagoActivo == null) return false;
-    if (this.tipoPagoActivo.requiereTerminal != null) return this.tipoPagoActivo.requiereTerminal;
-    const f = (this.tipoPagoActivo.formaPago ?? '').toLowerCase();
+    return this.tipoPagoActivo != null && this.esFormaConTarjeta(this.tipoPagoActivo);
+  }
+
+  private esFormaConTarjeta(opcion: IOpcionPagoDto): boolean {
+    if (opcion.requiereTerminal != null) return opcion.requiereTerminal;
+    const f = (opcion.formaPago ?? '').toLowerCase();
     return f.includes('tarjeta') || f.includes('debito') || f.includes('débito')
         || f.includes('credito') || f.includes('crédito')
-        || this.tipoPagoActivo.mostrarMeses;
+        || !!opcion.mostrarMeses;
+  }
+
+  /** Con saldo a favor el resto se cobra en efectivo o transferencia (R12): la tarjeta no se ofrece. Misma lista mientras no cambie. */
+  get opcionesDelCobro(): IOpcionPagoDto[] {
+    if (!(this.montoConSaldoCobro > 0)) return this.opcionesEstructuradas;
+    if (this.opcionesSinTarjeta.de !== this.opcionesEstructuradas) {
+      this.opcionesSinTarjeta = {
+        de: this.opcionesEstructuradas,
+        quedan: this.opcionesEstructuradas.filter(opcion => !this.esFormaConTarjeta(opcion))
+      };
+    }
+    return this.opcionesSinTarjeta.quedan;
+  }
+
+  /** Lo que queda por cobrar en efectivo o transferencia después del saldo a favor. */
+  get restoPorCobrar(): number {
+    return Math.max(0, +(this.totalPedido - this.montoConSaldoCobro).toFixed(2));
+  }
+
+  alCambiarSaldoDelCobro(montoConSaldo: number): void {
+    this.montoConSaldoCobro = montoConSaldo;
+    if (montoConSaldo > 0 && this.esTarjeta) {
+      this.tipoPagoActivo = null;
+      this.mesesSeleccionado = null;
+      this.pagosYMesesId = null;
+    }
+    if (this.todoSaleDelSaldo) {
+      this.elegirFormaSinCobro();
+    } else if (this.formaElegidaPorElSaldo) {
+      // Ya no alcanza el saldo para todo: quien cobra elige con qué se paga el resto.
+      this.formaElegidaPorElSaldo = false;
+      this.tipoPagoActivo = null;
+      this.pagosYMesesId = null;
+    }
+  }
+
+  /** El saldo a favor cubre todo el pedido: no se cobra nada y no se pide forma de pago (QA 2026-12-20, prueba 33). */
+  get todoSaleDelSaldo(): boolean {
+    return !this.grupoACobrar && this.montoConSaldoCobro > 0 && this.restoPorCobrar === 0;
+  }
+
+  /** La forma de pago la eligió el cobro solo porque todo salió del saldo; si se quita el saldo se vuelve a preguntar. */
+  private formaElegidaPorElSaldo = false;
+
+  /**
+   * La venta siempre guarda una forma de pago (el back la pide). Si todo sale del saldo no se cobra nada, así que se
+   * usa Efectivo, que no lleva terminal ni comisión, sin preguntarle a quien cobra.
+   */
+  private elegirFormaSinCobro(): void {
+    const opcionEfectivo = this.opcionesDelCobro.find(opcion => (opcion.formaPago ?? '').toLowerCase().includes('efectivo'));
+    if (!opcionEfectivo) return;   // sin Efectivo en el catálogo se pide la forma como antes
+    this.seleccionarTipoPago(opcionEfectivo);
+    this.formaElegidaPorElSaldo = true;
   }
 
   get totalPedido(): number {
@@ -1258,7 +1405,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
         this.page++;
         this.cargando = false;
       },
-      err => console.error(err)
+      err => { this.cargando = false; console.error(err); }
     );
   }
 
@@ -1275,17 +1422,29 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     if (this.isAdminUser) {
       this.texto$.next();
     } else {
-      // El cliente busca solo por número de pedido, con cualquier cantidad de dígitos (#1 ya se
-      // encuentra). Si escribe letras, el aviso va debajo del buscador, no en una ventana por tecla.
-      if (this.buscarProd.trim() === '') {
-        this.avisoBusqueda = null;
-        this.cargarMasPedidos();
-      } else if (/^\d+$/.test(this.buscarProd.trim()) && Number(this.buscarProd) > 0) {
-        this.avisoBusqueda = null;
-        this.buscarClientePorId(Number(this.buscarProd));
-      } else {
-        this.avisoBusqueda = 'Escribe solo el número de tu pedido (por ejemplo 15).';
-      }
+      // QA 2026-12-13 (M4-7): antes se buscaba en cada tecla (11 dígitos = 11 búsquedas). Ahora
+      // espera a que el cliente deje de escribir, como ya lo hace la búsqueda del administrador.
+      this.textoCliente$.next(texto.trim());
+    }
+  }
+
+  /**
+   * El cliente busca solo por número de pedido, con cualquier cantidad de dígitos (#1 ya se
+   * encuentra). Si escribe letras, el aviso va debajo del buscador, no en una ventana por tecla.
+   */
+  private buscarComoCliente(numeroEscrito: string): void {
+    if (numeroEscrito === '') {
+      this.avisoBusqueda = null;
+      this.cargarMasPedidos();
+    } else if (!/^\d+$/.test(numeroEscrito) || Number(numeroEscrito) <= 0) {
+      this.avisoBusqueda = 'Escribe solo el número de tu pedido (por ejemplo 15).';
+    } else if (numeroEscrito.length > MAXIMO_DIGITOS_NUMERO_DE_PEDIDO) {
+      // Un número tan largo no es un pedido: no se le pregunta al servidor (respondía con error).
+      this.avisoBusqueda = null;
+      this.pedidoGenerico = [];
+    } else {
+      this.avisoBusqueda = null;
+      this.buscarClientePorId(Number(numeroEscrito));
     }
   }
 
@@ -1330,6 +1489,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     }
     this.avisoBusqueda = null;
     this.cargando = true;
+    this.pantallaDeAtrasados.mostrandoSoloAtrasados = this.soloAtrasados;
     // Abrir un pedido por su número (link desde Abonos o desde otro pedido del grupo) no debe
     // depender de los filtros puestos: con "Pagados" marcado, un Por cobrar no saldría nunca.
     const base = this.pedidoIdDesdeUrl ? filtrosPedidosVacios() : this.filtros;
@@ -1509,7 +1669,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   /** Ir pagando (suelto o grupo) se puede entregar debiendo; lo demás, solo pagado (E8). */
-  private esIrPagando(item: IPedidoGenerico): boolean {
+  esIrPagando(item: IPedidoGenerico): boolean {
     const g = item.pedido.grupo;
     return (g?.tipoPedido ?? item.pedido.tipoPedido ?? '').toUpperCase() === 'FIADO';
   }
@@ -1528,6 +1688,12 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   puedeRegresarEntrega(item: IPedidoGenerico): boolean {
     return this.isAdminUser && this.authService.tieneAccion('pedidos/mis-pedidos', 'regresar-entrega')
       && this.pagoDeCard(item) !== 'CANCELADO' && this.entregadoDeCard(item);
+  }
+
+  /** 🔁 Forma de cobro en la card: abre el detalle, donde está el formulario para corregirla. */
+  puedeCorregirCobro(item: IPedidoGenerico): boolean {
+    return this.isAdminUser && this.authService.tieneAccion('pedidos/mis-pedidos', 'cambiar-tipo')
+      && this.pagoDeCard(item) !== 'CANCELADO';
   }
 
   /** Tras cobrar: preguntar solo si quedó pagado, no se lo ha llevado y se puede marcar. */
@@ -1637,7 +1803,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
             confirmButtonText: '🖨️ Imprimir ticket',
             cancelButtonText: 'Cancelar'
           }).then(swRes => {
-            if (swRes.isConfirmed) this.buildAndPrintTicket(d, item, d.metodoPago ?? '', d.montoDado ?? null);
+            if (swRes.isConfirmed) this.buildAndPrintTicket(d, item, null);
           });
           return;
         }
@@ -1655,7 +1821,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
           cancelButtonText: 'Cancelar',
           inputValidator: v => (!v ? 'Selecciona la forma de pago' : null)
         }).then(swRes => {
-          if (swRes.isConfirmed) this.buildAndPrintTicket(d, item, swRes.value, null);
+          if (swRes.isConfirmed) this.buildAndPrintTicket(d, item, swRes.value);
         });
       },
       error: err => {
@@ -1673,11 +1839,10 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     });
   }
 
-  private buildAndPrintTicket(d: PedidoDetalleResponse, item: IPedidoGenerico, metodoPago: string, montoDadoOrig: number | null): void {
+  private buildAndPrintTicket(d: PedidoDetalleResponse, item: IPedidoGenerico, metodoElegido: string | null): void {
     const tipo: ITicketData['tipo'] = d.estadoPedido === 'Entregado' || d.estadoPedido === 'PAGADO' ? 'venta'
       : d.tipoPedido === 'APARTADO' || d.tipoPedido === 'FIADO' ? 'abono' : 'venta';
-    const montoDado = metodoPago === 'EFECTIVO' && montoDadoOrig ? montoDadoOrig : null;
-    const cambio    = montoDado && montoDado > d.totalPedido ? +(montoDado - d.totalPedido).toFixed(2) : null;
+    const { metodoPago, montoDado, cambio } = pagoParaReimprimir(d, metodoElegido);
     imprimirTicket(generarHtmlTicket({
       tipo,
       numero:         d.pedidoId,
@@ -1788,8 +1953,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   private enviarComprobanteConDatos(pedidoId: number, item: IPedidoGenerico, d: PedidoDetalleResponse, correo: string, metodo: string): void {
-    const montoDado = metodo === 'EFECTIVO' && d.montoDado ? d.montoDado : null;
-    const cambio    = montoDado && montoDado > d.totalPedido ? +(montoDado - d.totalPedido).toFixed(2) : null;
+    const { metodoPago, montoDado, cambio } = pagoParaReimprimir(d, metodo);
     const tipo: ITicketData['tipo'] = d.estadoPedido === 'Entregado' || d.estadoPedido === 'PAGADO' ? 'venta'
       : d.tipoPedido === 'APARTADO' || d.tipoPedido === 'FIADO' ? 'abono' : 'venta';
 
@@ -1798,7 +1962,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
       numero:         d.pedidoId,
       fecha:          this.formatearFechaTicket(d),
       cliente:        d.clienteNombre || item.cliente.nombreCliente,
-      metodoPago:     metodo,
+      metodoPago,
       total:          d.totalPedido,
       totalPagado:    d.totalPagado ?? null,
       saldoPendiente: d.saldoPendiente > 0 ? d.saldoPendiente : null,

@@ -12,6 +12,19 @@ import { ISubmenu } from 'src/app/menu-admin/models/menu.model';
 // PLAN_PERMISOS_PANTALLAS.md sección 3. concedido=true suma una pantalla que el rol no da,
 // concedido=false quita una que el rol sí daría. El back devuelve el usuario anidado también
 // (UsuarioSubmenu.usuario) pero el front no lo necesita, así que no se tipa aquí.
+// Pantalla que ve la persona con sesión, con su grupo del menú (GET /v1/usuarios/mi-menu,
+// 2026-12-14, falla 1.1.3). grupo* vienen en null cuando la pantalla no tiene grupo.
+export interface IPantallaDelMenu {
+  nombre: string;
+  ruta: string;
+  icono: string | null;
+  orden: number | null;
+  grupoId: number | null;
+  grupo: string | null;
+  grupoIcono: string | null;
+  grupoOrden: number | null;
+}
+
 export interface IExcepcionSubmenu {
   id: number;
   submenu: ISubmenu;
@@ -117,5 +130,33 @@ export class UsuarioService extends CrudGenericService<IUsuarioDto> {
 
   quitarExcepcionSubmenu(usuarioId: number, submenuId: number): Observable<void> {
     return this.http.delete<void>(`${environment.api_Url}/v1/usuarios/${usuarioId}/submenus/${submenuId}`);
+  }
+
+  // Pantallas que ve quien tiene la sesión, con su grupo, para el menú izquierdo.
+  miMenu(): Observable<IPantallaDelMenu[]> {
+    return this.http
+      .get<{ data: IPantallaDelMenu[] }>(`${environment.api_Url}/v1/usuarios/mi-menu`)
+      .pipe(map(res => res.data ?? []));
+  }
+
+  // ── Excepciones de ✏️ Editar por persona (2026-12-14, falla 1.3.4 de QA) ─────────────────
+  // Mismo esquema que las de Ver: concedido=true le da Editar aunque su perfil no lo dé,
+  // concedido=false se lo quita aunque su perfil sí. Editar siempre queda dentro de Ver.
+
+  listarExcepcionesEditar(usuarioId: number): Observable<IExcepcionSubmenu[]> {
+    return this.http
+      .get<{ data: IExcepcionSubmenu[] }>(`${environment.api_Url}/v1/usuarios/${usuarioId}/submenus/escritura/excepciones`)
+      .pipe(map(res => res.data ?? []));
+  }
+
+  agregarExcepcionEditar(usuarioId: number, submenuId: number, concedido: boolean): Observable<IExcepcionSubmenu> {
+    return this.http
+      .post<{ data: IExcepcionSubmenu }>(
+        `${environment.api_Url}/v1/usuarios/${usuarioId}/submenus/${submenuId}/escritura?concedido=${concedido}`, {})
+      .pipe(map(res => res.data));
+  }
+
+  quitarExcepcionEditar(usuarioId: number, submenuId: number): Observable<void> {
+    return this.http.delete<void>(`${environment.api_Url}/v1/usuarios/${usuarioId}/submenus/${submenuId}/escritura`);
   }
 }

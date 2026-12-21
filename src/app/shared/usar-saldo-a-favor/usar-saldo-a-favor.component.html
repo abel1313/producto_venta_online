@@ -1,0 +1,16 @@
+<div class="saf" *ngIf="saldoDelCliente > 0">
+  <p class="saf__titulo">
+    💚 {{ nombreDelCliente || 'Este cliente' }} tiene <strong>${{ saldoDelCliente | number:'1.2-2' }}</strong> a favor
+  </p>
+  <label class="saf__check">
+    <input type="checkbox" [ngModel]="usarSaldo" (ngModelChange)="cambiarUso($event)">
+    Usar el saldo a favor en este pago
+  </label>
+  <div class="saf__reparto" *ngIf="usarSaldo && monto > 0">
+    <span>Del saldo: <strong>${{ montoConSaldo | number:'1.2-2' }}</strong></span>
+    <span *ngIf="restaPorCobrar > 0">Por cobrar: <strong>${{ restaPorCobrar | number:'1.2-2' }}</strong></span>
+    <span *ngIf="restaPorCobrar <= 0">No se cobra nada: todo sale del saldo.</span>
+    <span class="saf__queda">Le quedarán ${{ saldoQueQueda | number:'1.2-2' }} a favor.</span>
+  </div>
+  <small class="saf__nota" *ngIf="usarSaldo && !(monto > 0)">Escribe el monto para ver cuánto sale del saldo.</small>
+</div>

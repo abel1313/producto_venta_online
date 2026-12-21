@@ -70,9 +70,12 @@
              [placeholder]="editandoId ? 'Nuevo nombre…' : 'Nuevo lugar…'"
              autocomplete="off"
              maxlength="80" />
-      <small class="pk-error" *ngIf="ctrl?.invalid && ctrl?.touched">
-        El nombre es obligatorio
-      </small>
+      <ng-container *ngIf="ctrl?.invalid && (ctrl?.touched || ctrl?.dirty)">
+        <small class="pk-error" *ngIf="ctrl?.hasError('required')">El nombre es obligatorio</small>
+        <small class="pk-error" *ngIf="ctrl?.hasError('soloEspacios')">No puede quedar con solo espacios</small>
+        <small class="pk-error" *ngIf="ctrl?.hasError('llevaCodigo')">{{ mensajeSinCodigo }}</small>
+        <small class="pk-error" *ngIf="ctrl?.hasError('maxlength')">Hasta 80 letras</small>
+      </ng-container>
     </div>
 
     <!-- Los dos campos de abajo SOLO los usa flores eternas: el checkout normal de la tienda no
@@ -81,11 +84,13 @@
     <div class="pk-form__field pk-form__field--num" *ngIf="!esFilaDelLocal">
       <input class="pk-input" formControlName="costoEnvio" type="number" min="0" step="0.01"
              placeholder="Envío ($) 🌹" title="Costo de envío a esta zona — solo aplica a flores eternas" />
+      <small class="pk-error" *ngIf="ctrlCosto?.hasError('min')">El envío no puede ser negativo</small>
     </div>
 
     <div class="pk-form__field pk-form__field--num" *ngIf="!esFilaDelLocal">
-      <input class="pk-input" formControlName="horasExtraAnticipacion" type="number" min="0"
+      <input class="pk-input" formControlName="horasExtraAnticipacion" type="number" min="0" [max]="horasExtraMaximas"
              placeholder="Horas extra 🌹" title="Horas que se suman al mínimo de anticipación por ser una zona lejana — solo flores eternas" />
+      <small class="pk-error" *ngIf="ctrlHoras?.hasError('min') || ctrlHoras?.hasError('max')">Las horas extra van de 0 a {{ horasExtraMaximas }}</small>
     </div>
 
     <!-- Marca cuál fila del catálogo es "recoger en el local" -- el checkout de tienda/carrito
@@ -139,7 +144,7 @@
        solos al editarlos (ver "Guardando…" en cada fila) -- este botón es solo para
        nombre/envío/horas/centro. -->
   <div *ngIf="puedeEditar" class="pk-actions-fija">
-    <button class="pk-btn pk-btn--save" type="button" [disabled]="guardando" (click)="guardar()">
+    <button class="pk-btn pk-btn--save" type="button" [disabled]="guardando || (form.dirty && hayDatosNoValidos)" (click)="guardar()">
       {{ editandoId ? '💾 Actualizar' : '➕ Agregar' }}
     </button>
     <button *ngIf="editandoId" class="pk-btn pk-btn--cancel" type="button" (click)="cancelarEdicion()">

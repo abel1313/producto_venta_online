@@ -29,7 +29,9 @@ export class BuscarComponent implements OnInit, OnDestroy {
   paginaActual    = 1;
   totalPaginas    = 0;
   terminoBusqueda = '';
-  buscando        = false;
+  // R-06 (QA 2026-12-12): empezaba en false y, mientras llegaba la primera página, se veía
+  // «No se encontraron productos». Empieza en true: cada camino de carga lo apaga al responder.
+  buscando        = true;
   sinResultados   = false;
   // Cada checkbox es independiente (no excluyente entre si). Si ambos de un par estan marcados
   // (o ninguno), no se filtra por esa dimension (se traen ambos casos) — solo cuando queda
@@ -564,6 +566,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
    * - sin filtros → la lista normal.
    */
   private aplicarFiltros(pagina: number): void {
+    if (this.avisoRangoPrecio) return;
     if (this.hayFiltrosAdminActivos || (this.puedeVerAlgunFiltro && this.hayFiltrosPublicosActivos)) {
       this.aplicarFiltrosAdmin(pagina);
     } else if (this.hayFiltrosPublicosActivos) {
@@ -653,6 +656,19 @@ export class BuscarComponent implements OnInit, OnDestroy {
   onFiltroPublicoChange(): void {
     this.seleccionados.clear();
     this.aplicarFiltros(1);
+  }
+
+  /** QA 2026-12-13 (M2-5): un rango al revés o negativo no se manda; se dice por qué. */
+  get avisoRangoPrecio(): string {
+    const minimo = this.filtroPrecioMin;
+    const maximo = this.filtroPrecioMax;
+    if ((minimo !== null && minimo < 0) || (maximo !== null && maximo < 0)) {
+      return 'Los precios no pueden ser negativos.';
+    }
+    if (minimo !== null && maximo !== null && minimo > maximo) {
+      return 'El precio mínimo no puede ser mayor que el máximo.';
+    }
+    return '';
   }
 
   /** $ mín / $ máx: espera a que termines de escribir. */
@@ -851,6 +867,20 @@ export class BuscarComponent implements OnInit, OnDestroy {
   // conforme agrega, en vez de quedarse fijo mientras el botón ya está deshabilitado.
   stockDisponible(v: IVarianteResumen): number {
     return Math.max(0, (v.stock ?? 0) - this.cantidadEnCarrito(v));
+  }
+
+  /** Hay piezas, pero todas ya están en el carrito (re-prueba QA 2026-12-13: decía «Agotado»). */
+  yaTodoEnCarrito(v: IVarianteResumen): boolean {
+    const stock = v.stock ?? 0;
+    return stock > 0 && this.cantidadEnCarrito(v) >= stock;
+  }
+
+  /** Etiqueta de existencias de la tarjeta: lo que aún se puede agregar. */
+  textoDeStock(v: IVarianteResumen): string {
+    if (this.yaTodoEnCarrito(v)) return 'Ya está en tu carrito';
+    const disponibles = this.stockDisponible(v);
+    if (disponibles === 0) return 'Agotado';
+    return disponibles + (disponibles === 1 ? ' unidad' : ' unidades');
   }
 
   stockAgotado(v: IVarianteResumen): boolean {
@@ -1064,7 +1094,12 @@ export class BuscarComponent implements OnInit, OnDestroy {
 
     const resumen = (conDescuento: boolean, desc: number): string => {
       if (!(normal > 0)) return 'Este artículo no tiene precio normal. Pónselo al editar el producto';
-      if (!conDescuento) return `Se vende a <b>${pesos(normal)}</b>`;
+      // Hotfix 2026-12-16: con "Precio venta" también se guarda el descuento, para darlo solo en la venta.
+      if (!conDescuento) {
+        if (!(desc > 0)) return `Se vende a <b>${pesos(normal)}</b>`;
+        if (desc >= normal) return `El precio con descuento tiene que ser menor al normal (${pesos(normal)})`;
+        return `Se vende a <b>${pesos(normal)}</b>. En la venta puedes dar <b>${pesos(desc)}</b> solo a las piezas que elijas (carrito: "Usar").`;
+      }
       if (!(desc > 0)) return 'Escribe el precio con descuento, o elige "Precio venta"';
       if (desc >= normal) return `El precio con descuento tiene que ser menor al normal (${pesos(normal)})`;
       return `Se vende a <b>${pesos(desc)}</b> (descuento de ${pesos(normal - desc)}). En el carrito puedes cobrar el normal en una venta quitando "Usar".`;
@@ -1085,8 +1120,8 @@ export class BuscarComponent implements OnInit, OnDestroy {
           <input id="sw-usar-desc" type="checkbox" ${teniaDescuentoActivo ? 'checked' : ''}> Precio descuento
         </label>
         <input id="sw-precio-desc" type="number" min="0" step="0.01" class="swal2-input" aria-label="Precio descuento"
-               style="margin:.3rem 0 .4rem;width:100%" value="${valorCaja}" placeholder="Precio con descuento"
-               ${teniaDescuentoActivo ? '' : 'disabled'}>
+               style="margin:.3rem 0 .2rem;width:100%" value="${valorCaja}" placeholder="Precio con descuento">
+        <small style="display:block;text-align:left;font-size:.75rem;opacity:.75;margin-bottom:.4rem">Con "Precio venta" la tienda sigue en el normal y el descuento solo lo das tú en la venta.</small>
         <p id="sw-precio-resumen" aria-live="polite" style="font-size:.85rem;margin:0;text-align:left">${resumen(teniaDescuentoActivo, Number(valorCaja || 0))}</p>
         ${v.precioPropio ? '<p style="font-size:.78rem;margin:.6rem 0 0;text-align:left;opacity:.8">Este artículo ya tiene precio propio.</p>' : ''}`,
       showCancelButton: true,
@@ -1104,7 +1139,6 @@ export class BuscarComponent implements OnInit, OnDestroy {
         const elegir = (conDescuento: boolean) => {
           usarDesc.checked = conDescuento;
           usarVenta.checked = !conDescuento;
-          inDesc.disabled = !conDescuento;
           if (conDescuento) { inDesc.focus(); inDesc.select(); }
           refrescar();
         };
@@ -1124,12 +1158,20 @@ export class BuscarComponent implements OnInit, OnDestroy {
           Swal.showValidationMessage('Este artículo no tiene precio normal. Pónselo al editar el producto');
           return false;
         }
-        if (!conDescuento) return { conDescuento, descuento: descuentoActual };
-        if (!(caja > 0)) {
+        // Las mismas reglas que valida el back (hotfix 2026-12-16): número, hasta 2 decimales, menor al normal.
+        if (!Number.isFinite(caja) || caja < 0) {
+          Swal.showValidationMessage('Escribe el precio con descuento con números, o déjalo vacío');
+          return false;
+        }
+        if (Math.abs(caja * 100 - Math.round(caja * 100)) > 1e-6) {
+          Swal.showValidationMessage('El precio con descuento solo puede llevar hasta dos decimales (centavos)');
+          return false;
+        }
+        if (conDescuento && !(caja > 0)) {
           Swal.showValidationMessage('Escribe el precio con descuento, o elige "Precio venta"');
           return false;
         }
-        if (caja >= normal) {
+        if (caja > 0 && caja >= normal) {
           Swal.showValidationMessage(`El precio con descuento tiene que ser menor al normal (${pesos(normal)})`);
           return false;
         }
@@ -1142,10 +1184,11 @@ export class BuscarComponent implements OnInit, OnDestroy {
       }
       if (!r.isConfirmed || !r.value) return;
       const { conDescuento, descuento } = r.value;
-      // Con "Precio venta" y sin haber tenido descuento activo no cambia nada: no se guarda, para
-      // no dejarle al artículo un precio propio que nadie pidió.
-      if (!conDescuento && !teniaDescuentoActivo) return;
-      // Con "Precio venta" el descuento se conserva: sigue disponible para elegirlo en una venta.
+      // Con "Precio venta", sin descuento activo y sin cambiar el monto no cambia nada: no se guarda,
+      // para no dejarle al artículo un precio propio que nadie pidió.
+      if (!conDescuento && !teniaDescuentoActivo && Math.abs(descuento - descuentoActual) < 0.005) return;
+      // Hotfix 2026-12-16: con "Precio venta" se guarda el descuento escrito (o 0 si se vació) sin
+      // activarlo: la tienda sigue en el normal y el admin lo da en la venta a las piezas que elija.
       this.guardarPrecioArticulo(v, this.varianteService.cambiarPrecioArticulo(v.id, normal, descuento, conDescuento));
     });
   }

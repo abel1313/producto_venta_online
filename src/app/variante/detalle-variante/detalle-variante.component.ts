@@ -28,7 +28,7 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
 
   displayImages: IVarianteImagenDto[] = [];
   private paginasCargadas = new Set<number>();
-  private cargaInicialCompletada = false;
+  cargaInicialCompletada = false;
   totalPaginas = 0;
 
   // ── Eliminación de imágenes (solo admin) ──────────────────────────
@@ -76,6 +76,9 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
   resenasTotalPaginas = 1;
   cargandoResenas = false;
   get miResena(): IResena | null { return this.resenas.find(r => r.esPropia) ?? null; }
+
+  /** Se pidió un artículo que ya no está en este producto y se muestra otro. */
+  avisoOtroArticulo = '';
 
   /** Falla al resolver la ficha. Antes se tragaba en silencio y la pantalla quedaba en blanco. */
   errorCarga: string | null = null;
@@ -143,9 +146,12 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: variantes => {
         this.variantes = variantes;
-        const preseleccionada = varianteIdParam
-          ? variantes.find(v => v.id === +varianteIdParam) ?? variantes[0]
-          : variantes[0];
+        const pedida = varianteIdParam ? variantes.find(v => v.id === +varianteIdParam) : undefined;
+        const preseleccionada = pedida ?? variantes[0];
+        // QA 2026-12-13 (M2-8): antes cambiaba a otro artículo sin decir nada.
+        this.avisoOtroArticulo = !!varianteIdParam && !pedida && !!preseleccionada
+          ? 'El artículo de esta liga ya no está disponible. Te mostramos otro del mismo producto.'
+          : '';
         if (preseleccionada) this.seleccionar(preseleccionada);
         else this.marcarNoDisponible('Este producto ya no está disponible.');
       },
@@ -157,8 +163,12 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
           this.marcarNoDisponible('Este producto ya no está disponible.');
           return;
         }
+        // 400 = la liga trae letras u otro valor que no es un número (QA 2026-12-13, M2-8): el
+        // mensaje del back es técnico ("El parámetro productoId tiene un valor inválido").
         this.errorCarga = (err?.status === 401 || err?.status === 403)
           ? 'No pudimos abrir este producto desde un enlace directo. Búscalo en la tienda para verlo.'
+          : err?.status === 400
+          ? 'No encontramos ese artículo. Búscalo en la tienda.'
           : (err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo cargar el producto.');
       }
     });
@@ -188,7 +198,9 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
         this.totalPaginas  = res.totalPaginas;
         this.paginasCargadas.add(1);
         this.cargaInicialCompletada = true;
-      }
+      },
+      // Sin esto, si falla la carga se quedaría diciendo «Cargando imágenes…» para siempre.
+      error: () => { this.cargaInicialCompletada = true; }
     });
 
     // Reseñas — el resumen (estrellitas) se carga siempre; el listado completo solo si el
@@ -260,6 +272,10 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
   private toResumen(): IVarianteResumen {
     return {
       id:            this.varianteSeleccionada!.id,
+      // Re-prueba QA 2026-12-13: sin estos dos, lo agregado desde el detalle salía en el
+      // carrito como «Artículo #42» en vez de con su nombre.
+      nombreProducto: this.varianteSeleccionada!.nombreProducto ?? null,
+      productoId:    this.productoId,
       talla:         this.varianteSeleccionada!.talla,
       color:         this.varianteSeleccionada!.color,
       marca:         this.varianteSeleccionada!.marca,
@@ -269,6 +285,9 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
       contenidoNeto: this.varianteSeleccionada!.contenidoNeto,
       precio:        this.varianteSeleccionada!.precio,
       codigoBarras:  this.varianteSeleccionada!.codigoBarras,
+      // Re-prueba QA 2026-12-13: sin esto, el botón 🖼 del carrito salía apagado para lo
+      // agregado desde el detalle. Solo la liga de la foto: el base64 llenaría el localStorage.
+      imagenUrl:     this.displayImages[0]?.urlImagen ?? null,
     };
   }
 
@@ -394,7 +413,9 @@ export class DetalleVarianteComponent implements OnInit, OnDestroy {
           contenido:     v.contenidoNeto ?? p?.contenido ?? '',
           piezas:        p?.piezas ?? 0,
           precioCosto:   p?.precioCosto ?? 0,
-          precioVenta:   p?.precioVenta ?? v.precio ?? 0,
+          // Primero el precio del artículo: hasta el 2026-12-15 findById mandaba el precio como
+          // "getPrecioVenta" y p?.precioVenta siempre venía vacío, así que se usaba v.precio.
+          precioVenta:   v.precio ?? p?.precioVenta ?? 0,
           precioRebaja:  p?.precioRebaja ?? 0,
           palabraClaveId: pk?.id ?? null,
           codigoBarras:  '',

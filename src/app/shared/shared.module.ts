@@ -13,6 +13,7 @@ import { BotonVolverComponent } from './boton-volver/boton-volver.component';
 import { SelectorFechaComponent } from './selector-fecha/selector-fecha.component';
 import { AyudaPantallaComponent } from './ayuda-pantalla/ayuda-pantalla.component';
 import { AvisoWhatsappComponent } from './aviso-whatsapp/aviso-whatsapp.component';
+import { AvisoPedidosAtrasadosComponent } from './aviso-pedidos-atrasados/aviso-pedidos-atrasados.component';
 import { AyudaOpcionesComponent } from './ayuda-opciones/ayuda-opciones.component';
 import { AltaArticulosComponent } from './alta-articulos/alta-articulos.component';
 import { FiltroBuscableComponent } from './filtro-buscable/filtro-buscable.component';
@@ -23,6 +24,7 @@ import { EscanerCelularComponent } from './escaner-celular/escaner-celular.compo
 import { EntradaCodigoQrComponent } from './entrada-codigo-qr/entrada-codigo-qr.component';
 import { FotoCelularComponent } from './foto-celular/foto-celular.component';
 import { CalculadoraPrecioComponent } from './calculadora-precio/calculadora-precio.component';
+import { UsarSaldoAFavorComponent } from './usar-saldo-a-favor/usar-saldo-a-favor.component';
 
 @NgModule({
   declarations: [
@@ -37,13 +39,15 @@ import { CalculadoraPrecioComponent } from './calculadora-precio/calculadora-pre
     SelectorFechaComponent,
     AyudaPantallaComponent,
     AvisoWhatsappComponent,
+    AvisoPedidosAtrasadosComponent,
     AyudaOpcionesComponent,
     AltaArticulosComponent,
     FiltroBuscableComponent,
     EscanerCelularComponent,
     EntradaCodigoQrComponent,
     FotoCelularComponent,
-    CalculadoraPrecioComponent
+    CalculadoraPrecioComponent,
+    UsarSaldoAFavorComponent
   ],
   imports:  [CommonModule, FormsModule, OverlayModule, DialogModule, PrimeSharedModule, QRCodeModule],
   exports:  [
@@ -58,13 +62,15 @@ import { CalculadoraPrecioComponent } from './calculadora-precio/calculadora-pre
     SelectorFechaComponent,
     AyudaPantallaComponent,
     AvisoWhatsappComponent,
+    AvisoPedidosAtrasadosComponent,
     AyudaOpcionesComponent,
     AltaArticulosComponent,
     FiltroBuscableComponent,
     EscanerCelularComponent,
     EntradaCodigoQrComponent,
     FotoCelularComponent,
-    CalculadoraPrecioComponent
+    CalculadoraPrecioComponent,
+    UsarSaldoAFavorComponent
   ]
 })
 export class SharedModule {}

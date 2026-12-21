@@ -1,6 +1,6 @@
 import { FletesService, IViaje } from '../../../fletes/fletes.service';
 import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { IScannerControls } from '@zxing/browser';
 import { iniciarEscanerConAutofoco } from '../../../shared/barcode-scanner.util';
@@ -74,6 +74,9 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     stock:        'Stock',
     descripcion:  'Descripción',
     codigoBarras: 'Código de barras',
+    contenido:    'Contenido neto',
+    actualizarStock: 'Actualizar stock',
+    eliminarStock:  'Eliminar stock',
   };
 
   // El botón de guardar se deshabilita con formProductos.invalid y antes no decía por qué:
@@ -139,21 +142,51 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   // ── Construcción del form ──────────────────────────────────────────
 
+  /** Rechaza un texto que solo trae espacios: antes contaba como lleno y se guardaba un producto sin nombre (QA 2026-12-15, prueba 2.1.2). */
+  private static sinSoloEspacios(control: AbstractControl): ValidationErrors | null {
+    const texto = control.value;
+    return typeof texto === 'string' && texto.length > 0 && texto.trim().length === 0 ? { soloEspacios: true } : null;
+  }
+
+  /** Una etiqueta HTML (<b>, <script>, </x>, <!--) o un enlace javascript:; la misma regla que el back, las campañas y la cinta. */
+  private static readonly ETIQUETA_O_SCRIPT = /<\s*[a-zA-Z!/?]|javascript\s*:/i;
+
+  /** Rechaza código en un texto (QA 2026-12-16: el nombre y la descripción guardaban <script>). Un «<3» o «2 < 3» sí pasan. */
+  private static sinCodigo(control: AbstractControl): ValidationErrors | null {
+    const texto = control.value;
+    return typeof texto === 'string' && AddComponent.ETIQUETA_O_SCRIPT.test(texto) ? { llevaCodigo: true } : null;
+  }
+
+  /** Qué decir bajo un campo de texto o el stock, según el error que tenga (antes todo decía «Campo requerido», hasta un stock negativo). */
+  mensajeDeError(campo: string): string {
+    const errores = this.formProductos.get(campo)?.errors;
+    if (!errores) return '';
+    if (errores['required']) return 'Campo requerido';
+    if (errores['soloEspacios']) return 'No puede ser solo espacios';
+    if (errores['llevaCodigo']) return 'No puede llevar código. Escribe solo el texto.';
+    if (errores['maxlength']) return `Máximo ${errores['maxlength'].requiredLength} caracteres (llevas ${errores['maxlength'].actualLength})`;
+    if (errores['min']) return 'No puede ser negativo';
+    return 'Valor no válido';
+  }
+
   private buildForm(): void {
+    const sinSoloEspacios = AddComponent.sinSoloEspacios;
+    const sinCodigo = AddComponent.sinCodigo;
     this.formProductos = this.fb.group({
-      nombre:         ['', [Validators.required, Validators.maxLength(100)]],
+      nombre:         ['', [Validators.required, Validators.maxLength(100), sinSoloEspacios, sinCodigo]],
       precioCosto:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
-      precioVenta:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)]],
+      // QA 2026-12-16: el producto tiene que tener valor (decisión del dueño); $0 ya no se guarda. El back responde 400 igual.
+      precioVenta:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/), Validators.min(0.01)]],
       precioRebaja:   ['',  Validators.pattern(/^\d+(\.\d{1,2})?$/)],
       stock:          ['', [Validators.required, Validators.min(0)]],
-      descripcion:    ['',  Validators.required],
-      marca:          ['',  Validators.required],
+      descripcion:    ['', [Validators.required, sinSoloEspacios, sinCodigo]],
+      marca:          ['', [Validators.required, sinSoloEspacios, sinCodigo]],
       color:          [''],
       piezas:         [''],
-      contenido:      [''],
+      contenido:      ['', sinCodigo],
       actualizarStock:['0'],
       eliminarStock:  ['0'],
-      codigoBarras:   ['', [Validators.required, Validators.maxLength(100)]],
+      codigoBarras:   ['', [Validators.required, Validators.maxLength(100), sinSoloEspacios]],
       sinCodigoBarra: [false],
     });
   }
@@ -229,13 +262,13 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   /**
    * El flete que se usó en el cálculo es distinto al del viaje vigente del producto. Se le pregunta al dueño si lo actualiza también en el viaje; solo con su
-   * «sí» se cambia (nunca en silencio). Las ventas ya ligadas al viaje no cambian: guardan su propia copia del flete.
+   * «sí» se cambia (nunca en silencio). Desde 2026-12-16 lo ya vendido de ese viaje también cuenta con el flete nuevo (el total y la ganancia de esas ventas no cambian).
    */
   private async preguntarActualizarViaje(productoId: number, v: NonNullable<IResultadoCalculo['viaje']>): Promise<void> {
     const fmt = (n: number) => '$' + (+n || 0).toFixed(2);
     const r = await Swal.fire({
       icon: 'question', title: '¿Actualizar también el viaje?',
-      text: `En el cálculo pusiste ${fmt(v.fleteNuevo)} de flete por pieza y el viaje «${v.nombre}» tiene ${fmt(v.fleteActual)}. ¿Quieres cambiar el flete de este producto en ese viaje a ${fmt(v.fleteNuevo)}? Las ventas que ya se ligaron al viaje no cambian.`,
+      text: `En el cálculo pusiste ${fmt(v.fleteNuevo)} de flete por pieza y el viaje «${v.nombre}» tiene ${fmt(v.fleteActual)}. ¿Quieres cambiar el flete de este producto en ese viaje a ${fmt(v.fleteNuevo)}? Lo ya vendido de ese viaje también contará con el flete nuevo; el total y la ganancia de esas ventas no cambian.`,
       showCancelButton: true, confirmButtonText: 'Sí, actualizar el viaje', cancelButtonText: 'No, dejar el viaje como está'
     });
     if (!r.isConfirmed) return;
@@ -418,7 +451,7 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   private ejecutarGuardar(raw: any): void {
     const productoSave: IProducto = {
-      nombre:         raw.nombre,
+      nombre:         String(raw.nombre ?? '').trim(),
       precioCosto:    +raw.precioCosto,
       piezas:         +raw.piezas   || 0,
       color:           raw.color    || '',
@@ -501,7 +534,8 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
       },
       error: (err) => {
         this.guardando = false;
-        Swal.fire({ icon: 'error', title: 'Error al guardar', text: (err?.error?.mensaje ?? err?.error?.message) ?? 'No se pudo guardar el producto.', timer: 2000, showConfirmButton: false });
+        // Sin timer: el aviso de código repetido (409) es largo y en 2 segundos no se alcanzaba a leer (QA 2026-12-15, prueba 2.1.4).
+        Swal.fire({ icon: 'error', title: 'Error al guardar', text: (err?.error?.mensaje ?? err?.error?.message) ?? 'No se pudo guardar el producto.', confirmButtonText: 'Entendido' });
       }
     });
   }
@@ -533,6 +567,13 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
   private resetForm(): void {
     this.formProductos.reset({ sinCodigoBarra: false, actualizarStock: 0, eliminarStock: 0 });
     this.imagenesCargadas = [];
+    // Lo que no es un campo del formulario también se limpia: antes la categoría (y el cálculo de precio
+    // pendiente) se quedaban y el siguiente producto nacía con la categoría del anterior.
+    this.palabraClaveSeleccionada = null;
+    this.calculoPendiente = null;
+    this.viajePendiente = null;
+    this.viajesProducto = [];
+    this.codigoBarrasOriginal = null;
     const canvas = this.canvasRef?.nativeElement;
     if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
   }

@@ -39,8 +39,20 @@
 
     <div *ngIf="diario && !cargandoDiario" class="rp-cards-row">
       <div class="rp-stat-card">
-        <span class="rp-stat-card__label">Total vendido</span>
+        <span class="rp-stat-card__label">Dinero que entró</span>
         <span class="rp-stat-card__val">${{ diario.totalVenta | number:'1.2-2' }}</span>
+      </div>
+      <div *ngIf="(diario.salidasDeDinero || 0) > 0" class="rp-stat-card">
+        <span class="rp-stat-card__label">Dinero regresado</span>
+        <span class="rp-stat-card__val">−${{ diario.salidasDeDinero | number:'1.2-2' }}</span>
+      </div>
+      <div *ngIf="(diario.salidasDeDinero || 0) > 0" class="rp-stat-card">
+        <span class="rp-stat-card__label">Queda</span>
+        <span class="rp-stat-card__val">${{ diario.dineroNeto | number:'1.2-2' }}</span>
+      </div>
+      <div *ngIf="(diario.perdidaPorDanados || 0) > 0" class="rp-stat-card" title="Lo que costaron las piezas que el cliente regresó dañadas">
+        <span class="rp-stat-card__label">Pérdida por dañados</span>
+        <span class="rp-stat-card__val">−${{ diario.perdidaPorDanados | number:'1.2-2' }}</span>
       </div>
       <div class="rp-stat-card">
         <span class="rp-stat-card__label">Ganancia</span>
@@ -52,7 +64,11 @@
       </div>
     </div>
 
-    <p *ngIf="diario && !cargandoDiario && diario.cantidadVentas === 0" class="rp-empty">Sin ventas ese día.</p>
+    <p *ngIf="diario && !cargandoDiario && diario.cantidadVentas === 0 && !diario.totalVenta" class="rp-empty">Sin ventas ese día.</p>
+    <p *ngIf="diario && !cargandoDiario" class="rp-nota">
+      El dinero cuenta el día que entra: cada abono de un Apartado o Ir pagando, el día que se dio.
+      La ganancia y las ventas de un Ir pagando cuentan el día que se termina de pagar.
+    </p>
   </div>
 
   <!-- ── MENSUAL ─────────────────────────────────────────────────────────── -->
@@ -71,8 +87,20 @@
     <ng-container *ngIf="mensual && !cargandoMensual">
       <div class="rp-cards-row">
         <div class="rp-stat-card">
-          <span class="rp-stat-card__label">Total mes</span>
+          <span class="rp-stat-card__label">Dinero que entró</span>
           <span class="rp-stat-card__val">${{ mensual.totalVenta | number:'1.2-2' }}</span>
+        </div>
+        <div *ngIf="(mensual.salidasDeDinero || 0) > 0" class="rp-stat-card">
+          <span class="rp-stat-card__label">Dinero regresado</span>
+          <span class="rp-stat-card__val">−${{ mensual.salidasDeDinero | number:'1.2-2' }}</span>
+        </div>
+        <div *ngIf="(mensual.salidasDeDinero || 0) > 0" class="rp-stat-card">
+          <span class="rp-stat-card__label">Queda</span>
+          <span class="rp-stat-card__val">${{ mensual.dineroNeto | number:'1.2-2' }}</span>
+        </div>
+        <div *ngIf="(mensual.perdidaPorDanados || 0) > 0" class="rp-stat-card" title="Lo que costaron las piezas que el cliente regresó dañadas">
+          <span class="rp-stat-card__label">Pérdida por dañados</span>
+          <span class="rp-stat-card__val">−${{ mensual.perdidaPorDanados | number:'1.2-2' }}</span>
         </div>
         <div class="rp-stat-card">
           <span class="rp-stat-card__label">Ganancia mes</span>
@@ -86,7 +114,7 @@
 
       <!-- Gráfica combinada: barras ventas + línea ganancia -->
       <div *ngIf="mensual.porDia.length > 0" class="rp-chart-wrap">
-        <h6 class="rp-chart-title">Ventas vs Ganancia por día — {{ mensual.mes }}</h6>
+        <h6 class="rp-chart-title">Dinero que entró vs Ganancia por día — {{ mensual.mes }}</h6>
         <canvas #barCanvas></canvas>
       </div>
 
@@ -97,7 +125,9 @@
             <tr>
               <th>Fecha</th>
               <th class="rp-table__num">Ventas</th>
-              <th class="rp-table__num">Total ($)</th>
+              <th class="rp-table__num">Entró ($)</th>
+              <th class="rp-table__num">Regresado ($)</th>
+              <th class="rp-table__num">Dañados ($)</th>
               <th class="rp-table__num">Ganancia ($)</th>
             </tr>
           </thead>
@@ -106,13 +136,15 @@
               <td>{{ formatFecha(d.fecha) }}</td>
               <td class="rp-table__num">{{ d.cantidadVentas }}</td>
               <td class="rp-table__num">${{ d.totalVenta | number:'1.2-2' }}</td>
+              <td class="rp-table__num">{{ (d.salidasDeDinero || 0) > 0 ? '−$' + (d.salidasDeDinero | number:'1.2-2') : '' }}</td>
+              <td class="rp-table__num">{{ (d.perdidaPorDanados || 0) > 0 ? '−$' + (d.perdidaPorDanados | number:'1.2-2') : '' }}</td>
               <td class="rp-table__num rp-table__num--green">${{ d.totalGanancia | number:'1.2-2' }}</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <p *ngIf="mensual.cantidadVentas === 0" class="rp-empty">Sin ventas ese mes.</p>
+      <p *ngIf="mensual.cantidadVentas === 0 && !mensual.totalVenta" class="rp-empty">Sin ventas ese mes.</p>
     </ng-container>
   </div>
 

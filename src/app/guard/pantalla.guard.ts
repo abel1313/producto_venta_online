@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivate, Router, UrlTree } from '@angular/router';
+import Swal from 'sweetalert2';
 import { AuthenticateService } from '../auth.service';
 
 // Reemplaza a AdminGuardGuard en las rutas del catálogo de pantallas (Fase 1 de
@@ -41,13 +42,33 @@ export class PantallaGuard implements CanActivate {
     }
 
     const pantallas: string[] = payload.pantallas || [];
-    const segmento = route.pathFromRoot
+    // Una ruta puede decir con `data: { pantalla: '...' }` qué pantalla del catálogo la cuida, cuando
+    // su camino no es igual a la ruta del submenú (ej. 'escaner-qr' la cuida 'escaner-celular').
+    const pantallaDeLaRuta: string | undefined = route.data?.['pantalla'];
+    const segmento = pantallaDeLaRuta ?? route.pathFromRoot
       .map(r => r.routeConfig?.path)
       .filter((p): p is string => !!p)
       .join('/');
-    const tieneAcceso = pantallas.some(p => p === segmento || p.startsWith(segmento + '/'));
+    // QA 2026-12-14 (hueco 1 de Perfiles y menús): puesto en el módulo completo (ej. "productos"),
+    // basta con tener CUALQUIER pantalla de abajo ("productos/buscar") para abrir TODAS las demás
+    // ("productos/agregar") escribiendo la dirección. Las rutas hijas que son una pantalla del menú
+    // ponen `data: { pantallaExacta: true }` y entonces se pide esa pantalla exacta, no el prefijo.
+    const exacta = route.data?.['pantallaExacta'] === true;
+    const tienePantalla = pantallas.some(p => p === segmento || (!exacta && p.startsWith(segmento + '/')));
+    // QA 2026-12-15: una ruta que es un botón dentro de una pantalla (ej. el Detalle de producto)
+    // pone `data: { accion: 'ver-detalle' }` y además de la pantalla se pide esa acción, para que
+    // escribir la dirección a mano no salte el permiso que esconde el botón.
+    const accionDeLaRuta: string | undefined = route.data?.['accion'];
+    const accionesDelToken: string[] = payload.pantallasAcciones || [];
+    const tieneLaAccion = !accionDeLaRuta || accionesDelToken.includes(`${segmento}:${accionDeLaRuta}`);
+    const tieneAcceso = tienePantalla && tieneLaAccion;
 
     if (tieneAcceso) return true;
+    // QA 2026-12-13 (M4-5): antes lo regresaba a la Tienda sin decir por qué.
+    Swal.fire({
+      toast: true, position: 'top-end', icon: 'info', timer: 3000, showConfirmButton: false,
+      title: 'Esa pantalla no está disponible para tu cuenta.'
+    });
     return this.router.parseUrl('/tienda/buscar');
   }
 }

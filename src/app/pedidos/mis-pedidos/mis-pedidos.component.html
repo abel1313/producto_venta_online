@@ -145,13 +145,13 @@
         <div class="mp-filtros__fila">
           <label class="mp-filtros__campo">
             <span>Desde</span>
-            <input type="date" class="mp-filtros__input" [(ngModel)]="filtros.registroDesde"
-                   [max]="filtros.registroHasta || null" (change)="alCambiarRango()">
+            <app-selector-fecha [ngModel]="filtros.registroDesde" [max]="filtros.registroHasta || ''"
+                                placeholder="Desde" (ngModelChange)="filtros.registroDesde = $event; alCambiarRango()"></app-selector-fecha>
           </label>
           <label class="mp-filtros__campo">
             <span>Hasta</span>
-            <input type="date" class="mp-filtros__input" [(ngModel)]="filtros.registroHasta"
-                   [min]="filtros.registroDesde || null" (change)="alCambiarRango()">
+            <app-selector-fecha [ngModel]="filtros.registroHasta" [min]="filtros.registroDesde || ''"
+                                placeholder="Hasta" (ngModelChange)="filtros.registroHasta = $event; alCambiarRango()"></app-selector-fecha>
           </label>
         </div>
       </div>
@@ -179,6 +179,15 @@
     </div>
   </div>
 
+  <!-- ⏰ Solo atrasados: lo abre el aviso junto al sobre de WhatsApp; no se guarda en los filtros -->
+  <div class="mp-solo-atrasados" *ngIf="isAdminUser && soloAtrasados" role="status">
+    <span>
+      ⏰ <strong>Solo pedidos atrasados:</strong> Pendientes que no se han entregado y cuya fecha de entrega ya pasó,
+      o sin fecha y hechos hace 2 días o más. Este filtro no se guarda.
+    </span>
+    <button type="button" class="mp-solo-atrasados__quitar" (click)="quitarSoloAtrasados()">Quitar</button>
+  </div>
+
   <!-- Resumen de filtros activos y cuántos pedidos salen -->
   <div class="mp-descripcion-busqueda" *ngIf="isAdminUser && (descripcionBusqueda || totalRegistros > 0)">
     <i class="pi pi-filter"></i>
@@ -204,12 +213,24 @@
             <span class="order-number">#{{ item.pedido.id }}</span>
           </div>
           <div class="card-head-right">
+            <span class="tipo-badge tipo-badge--whatsapp" *ngIf="item.pedido.origenWhatsapp"
+                  title="Este pedido lo hizo el bot de WhatsApp: revisa si el cliente lo va a querer">
+              💬 WhatsApp
+            </span>
+            <button type="button" class="tipo-badge tipo-badge--whatsapp tipo-badge--boton"
+                    *ngIf="item.pedido.origenWhatsapp && puedeVerWhatsapp && telefonoDeWhatsapp(item)"
+                    (click)="verConversacion(item); $event.stopPropagation()"
+                    title="Abrir la conversación de WhatsApp de este cliente">
+              Ver conversación
+            </button>
             <span class="tipo-badge tipo-badge--grupo" *ngIf="item.pedido.grupo as g"
                   [title]="'Unido con los pedidos ' + numerosDe(g.otrosPedidos)">
               🔗 {{ g.otrosPedidos.length + 1 }} pedidos
             </span>
             <span class="tipo-badge tipo-badge--pendiente" *ngIf="esPedidoEnLinea(item)"
-                  title="Lo pidió el cliente desde su cuenta y nadie lo ha cobrado ni apartado. Si te pide que se lo apartes, ábrelo y usa 🔁 Cambiar forma de cobro.">
+                  [title]="isAdminUser
+                    ? 'Lo pidió el cliente desde su cuenta y nadie lo ha cobrado ni apartado. Si te pide que se lo apartes, ábrelo y usa 🔁 Cambiar forma de cobro.'
+                    : 'Tu pedido está registrado y falta pagarlo. Si quieres apartarlo, pídelo en la tienda.'">
               🕓 Pendiente
             </span>
             <span class="tipo-badge tipo-badge--apartado"
@@ -358,9 +379,14 @@
                   title="El cliente ya se lo llevó" (click)="entregar(item)">
             📦 Entregar
           </button>
-          <button class="btn-card btn-icon-only" *ngIf="puedeRegresarEntrega(item)"
-                  title='Regresar a "Falta entregar" (si se marcó por error)' (click)="regresarEntrega(item)">
-            <i class="pi pi-undo"></i>
+          <button class="btn-card btn-corregir" *ngIf="puedeRegresarEntrega(item)"
+                  title='Se marcó como entregado por error: regresarlo a "Falta entregar"' (click)="regresarEntrega(item)">
+            <i class="pi pi-undo"></i> Falta entregar
+          </button>
+          <button class="btn-card btn-corregir" *ngIf="puedeCorregirCobro(item)"
+                  title="Abre el detalle para corregir la forma de cobro (Contado, Apartado o Ir pagando)"
+                  (click)="irDetalle(item)">
+            <i class="pi pi-sync"></i> Forma de cobro
           </button>
           <button class="btn-card btn-ticket btn-icon-only"
                   *ngIf="authService.tieneAccion('pedidos/mis-pedidos', 'imprimir-ticket')"
@@ -411,11 +437,18 @@
     <a routerLink="/clientes/mis-datos" [queryParams]="{ volver: '/pedidos/mis-pedidos' }" class="btn-entrega">Completar mis datos</a>
   </div>
 
+  <!-- Mientras llega la lista (QA 2026-12-12, S-05): antes salía «Sin pedidos» aunque sí tuviera. -->
+  <div class="mp-empty" *ngIf="pedidoGenerico.length === 0 && !sinPerfilCliente && cargando">
+    <i class="pi pi-spin pi-spinner mp-empty__icon"></i>
+    <p class="mp-empty__title">Cargando tus pedidos…</p>
+  </div>
+
   <!-- Estado vacío -->
-  <div class="mp-empty" *ngIf="pedidoGenerico.length === 0 && !sinPerfilCliente">
+  <div class="mp-empty" *ngIf="pedidoGenerico.length === 0 && !sinPerfilCliente && !cargando">
     <i class="pi pi-inbox mp-empty__icon"></i>
     <p class="mp-empty__title">Sin pedidos</p>
-    <p class="mp-empty__sub">Aún no tienes pedidos registrados. Tus compras aparecerán aquí.</p>
+    <p class="mp-empty__sub" *ngIf="!(buscarProd || '').trim()">Aún no tienes pedidos registrados. Tus compras aparecerán aquí.</p>
+    <p class="mp-empty__sub" *ngIf="(buscarProd || '').trim()">No encontramos ese pedido entre los tuyos.</p>
   </div>
 
 </div>
@@ -436,10 +469,23 @@
             </p>
         </div>
 
-        <div class="field mb-3">
+        <!-- R12 (2026-12-20): pagar el contado con el saldo a favor del cliente; el resto, en efectivo o transferencia -->
+        <div class="field mb-3" *ngIf="!grupoACobrar">
+            <app-usar-saldo-a-favor [pedidoId]="pedidoACobrar.pedido.id" [monto]="totalPedido"
+                (montoConSaldoChange)="alCambiarSaldoDelCobro($event)"></app-usar-saldo-a-favor>
+            <small *ngIf="montoConSaldoCobro > 0 && restoPorCobrar > 0">
+                Lo que falta (${{ restoPorCobrar | number:'1.2-2' }}) se cobra en efectivo o transferencia.
+            </small>
+        </div>
+
+        <p class="cobro-grupo-nota" *ngIf="todoSaleDelSaldo && pagosYMesesId">
+            Todo sale del saldo a favor: no se cobra nada, así que no hace falta elegir forma de pago.
+        </p>
+
+        <div class="field mb-3" *ngIf="!(todoSaleDelSaldo && pagosYMesesId)">
             <label for="tipoPago">Forma de pago</label>
             <p-dropdown id="tipoPago"
-                [options]="opcionesEstructuradas"
+                [options]="opcionesDelCobro"
                 [(ngModel)]="tipoPagoActivo"
                 optionLabel="formaPago"
                 placeholder="Seleccione una forma de pago"
@@ -452,7 +498,7 @@
         <div class="field mb-3" *ngIf="tipoPagoActivo?.mostrarMeses">
             <label for="meses">Plan de pago</label>
             <p-dropdown id="meses"
-                [options]="tipoPagoActivo!.opciones"
+                [options]="tipoPagoActivo?.opciones ?? []"
                 [(ngModel)]="mesesSeleccionado"
                 optionLabel="descripcion"
                 placeholder="Seleccione un plan"
@@ -540,7 +586,7 @@
       (cerrar)="cerrarCobroCredito()" (cobrado)="alCobrarCredito()"></app-abonar-grupo>
 </ng-container>
 
-<app-detalle-pedido *ngIf="mostrarDetalle" [pedido]="item" [abrirCambioDeTipo]="abrirCambioDeTipo"
+<app-detalle-pedido *ngIf="mostrarDetalle" [pedido]="item" [abrirCambioDeTipo]="abrirCambioDeTipo" (pagoAnulado)="buscarPedidoAdmin(false)"
     (regresarProductos)="mostrarProductos($event)"
     (abrirPedido)="abrirOtroPedido($event)"
     (editarEntrega)="abrirEntregaDePedido($event)"></app-detalle-pedido>

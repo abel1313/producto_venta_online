@@ -42,7 +42,9 @@
             <small class="pk-meta">· {{ r.submenus?.length ?? 0 }} pantallas</small>
           </button>
           <span class="gm-list__actions">
-            <button class="pk-btn pk-btn--edit" type="button" (click)="iniciarEdicionRol(r)" title="Editar">✏️</button>
+            <button class="pk-btn pk-btn--edit" type="button" (click)="iniciarEdicionRol(r)"
+                    [disabled]="!sePuedeRenombrar(r)"
+                    [title]="sePuedeRenombrar(r) ? 'Cambiar el nombre' : r.nombreRol + ' no se puede renombrar: el sistema lo busca por ese nombre'">✏️</button>
             <button class="pk-btn pk-btn--del" type="button" (click)="eliminarRol(r)"
                     [disabled]="esRolAdmin(r)"
                     [title]="esRolAdmin(r) ? 'ROLE_ADMIN no se puede eliminar' : 'Eliminar'">🗑️</button>

@@ -21,6 +21,8 @@ export interface IResultadoReconciliacion {
     archivosEliminadosDisco: number;
     bytesLiberados: number;
     imagenesEliminadas?: number;
+    /** Por qué «Limpiar BD» no borró nada (carpeta incompleta o error); null si fue normal. */
+    avisoDeLimpieza?: string | null;
   };
 }
 

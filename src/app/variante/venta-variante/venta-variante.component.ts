@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import { PedidosService } from 'src/app/pedidos/pedidos.service';
 import { preguntarYEntregar } from 'src/app/pedidos/entrega/entrega';
 import { IDetalleVariante } from '../models/detalle-variante.model';
+import { IParteDeLinea, partesDeLinea, piezasConOtroPrecio } from '../models/partes-de-linea';
 import { IPedidoVarianteDTO } from '../models/pedido-variante.model';
 import { CarritoVarianteService } from '../service/carrito-variante.service';
 import { IItemPromoCarrito } from 'src/app/promociones/models/promocion.model';
@@ -97,7 +98,12 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     this.authService.userRoles$.subscribe(roles => {
       this.isAdminUser = roles.includes('ROLE_ADMIN');
     });
-    this.authService.userId$.subscribe(id => { this.idUsuario = id; });
+    this.authService.userId$.subscribe(id => {
+      const recienEntro = !this.idUsuario && !!id;
+      this.idUsuario = id;
+      // Sin sesión no se piden los precios de grupo; en cuanto hay sesión se piden.
+      if (recienEntro) this.actualizarPreciosDeGrupo();
+    });
 
     this.lugarEntregaService.getAll().subscribe({
       next: data => {
@@ -151,8 +157,33 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     return i.precioGrupo != null && i.precioGrupo < i.precio;
   }
 
+  /** Lo que cuesta cada pieza de una parte de la línea: el de grupo si le toca y es menor. */
+  private precioDeParte(i: IDetalleVariante, parte: IParteDeLinea): number {
+    return i.precioGrupo != null && i.precioGrupo < parte.precio ? i.precioGrupo : parte.precio;
+  }
+
+  /** Hotfix 2026-12-16: la línea puede llevar el descuento solo en algunas piezas; se suma por partes. */
   subTotalDe(i: IDetalleVariante): number {
-    return this.precioUnitarioDe(i) * i.cantidad;
+    return partesDeLinea(i).reduce((suma, parte) => suma + this.precioDeParte(i, parte) * parte.cantidad, 0);
+  }
+
+  /** true = la línea lleva unas piezas con descuento y otras al normal. */
+  lineaPartida(i: IDetalleVariante): boolean {
+    return partesDeLinea(i).length > 1;
+  }
+
+  /** «1 × $320.00 + 1 × $350.00» para la columna Precio/pza de una línea partida. */
+  textoDePartes(i: IDetalleVariante): string {
+    return partesDeLinea(i).map(parte => `${parte.cantidad} × $${this.precioDeParte(i, parte).toFixed(2)}`).join(' + ');
+  }
+
+  piezasConOtro(i: IDetalleVariante): number {
+    return piezasConOtroPrecio(i);
+  }
+
+  /** Sube o baja cuántas piezas de la línea llevan el descuento (mínimo 1; para ninguna, se quita "Usar"). */
+  cambiarPiezasConOtro(i: IDetalleVariante, cambio: number): void {
+    this.carritoService.cambiarPiezasConOtroPrecio(i.varianteId, piezasConOtroPrecio(i) + cambio);
   }
 
   /** Lo que ahorra el carrito por precio de grupo. */
@@ -161,6 +192,10 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
 
   private actualizarPreciosDeGrupo(): void {
     const consulta = ++this.consultaPrecios;
+    // QA 2026-12-12: el cálculo del precio de grupo pide sesión en el back. Sin sesión respondía 401
+    // y la app sacaba al visitante al login sin decir por qué, antes de que viera el aviso de
+    // «Para generar un pedido es necesario registrarse». Sin sesión el carrito usa el precio normal.
+    if (!this.idUsuario) return;
     const porProducto = new Map<number, number>();
     this.carrito.forEach(i => {
       const p = i.productoId ?? 0;
@@ -182,7 +217,8 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     const unidadesV = this.carrito.reduce((s, i) => s + i.cantidad, 0);
     const unidadesP = this.promos.reduce((s, p) => s + p.cantidadCombos, 0);
     this.totalUnidades = unidadesV + unidadesP;
-    this.ahorroGrupos = +this.carrito.reduce((s, i) => s + (i.precio - this.precioUnitarioDe(i)) * i.cantidad, 0).toFixed(2);
+    this.ahorroGrupos = +this.carrito.reduce((s, i) =>
+      s + partesDeLinea(i).reduce((a, parte) => a + (parte.precio - this.precioDeParte(i, parte)) * parte.cantidad, 0), 0).toFixed(2);
     const importeV = this.carrito.reduce((s, i) => s + this.subTotalDe(i), 0);
     const importeP = this.promos.reduce((s, p) => s + p.precioTotal * p.cantidadCombos, 0);
     this.totalImporte = importeV + importeP;
@@ -296,6 +332,22 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
 
   // ── Generar pedido ─────────────────────────────────────────────────
 
+  /**
+   * QA 2026-12-13 (M3-8): el aviso de confirmar solo decía cuántos artículos y el total. Ahora lista
+   * qué se pide y dónde se entrega. Todo va escapado porque el aviso se arma como HTML.
+   */
+  private resumenDelPedidoParaConfirmar(): string {
+    const renglonesDeArticulos = this.carrito.slice(0, 5).map(articulo => {
+      const nombre = articulo.nombreProducto || `Artículo #${articulo.varianteId}`;
+      const detalle = [articulo.talla, articulo.color].filter(Boolean).join(' · ');
+      return `<li>${articulo.cantidad} × ${escaparHtml(nombre)}${detalle ? ' (' + escaparHtml(detalle) + ')' : ''}</li>`;
+    });
+    if (this.carrito.length > 5) renglonesDeArticulos.push(`<li>y ${this.carrito.length - 5} más…</li>`);
+    const lugarElegido = this.lugares.find(lugar => lugar.id === this.lugarEntregaId)?.nombre;
+    const renglonDeEntrega = `<p class="small mb-1">Entrega: ${escaparHtml(lugarElegido || 'sin especificar')}</p>`;
+    return `<ul class="text-start small mb-1">${renglonesDeArticulos.join('')}</ul>${renglonDeEntrega}`;
+  }
+
   generarPedido(): void {
     if (!this.carrito.length) {
       Swal.fire({ icon: 'warning', title: 'Carrito vacío', text: 'Agrega artículos antes de generar el pedido.' });
@@ -373,13 +425,15 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
       this.tienePromos ? 'NORMAL' : (this.isAdminUser ? this.tipoPedido : 'NORMAL');
     const esCreditoPedido = this.isAdminUser && !this.tienePromos && this.tipoPedido !== 'NORMAL';
 
-    const detallesVariantes = this.carrito.map(d => ({
+    // Hotfix 2026-12-16: una línea con descuento solo en algunas piezas viaja como dos renglones del
+    // mismo artículo (uno con descuento y otro al normal); el back valida cada precio y el stock total.
+    const detallesVariantes = this.carrito.flatMap(d => partesDeLinea(d).map(parte => ({
       producto:       { id: d.productoId ?? 0 },
-      cantidad:       d.cantidad,
-      precioUnitario: this.precioUnitarioDe(d),
-      subTotal:       this.subTotalDe(d),
+      cantidad:       parte.cantidad,
+      precioUnitario: this.precioDeParte(d, parte),
+      subTotal:       this.precioDeParte(d, parte) * parte.cantidad,
       varianteId:     d.varianteId
-    }));
+    })));
 
     const detallesPromos = this.promos.flatMap(p =>
       p.detalles.map(d => ({
@@ -410,6 +464,7 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
       icon: 'question',
       html: `
         <p>${this.carrito.length} artículo(s) — ${this.totalUnidades} unidad(es)</p>
+        ${this.resumenDelPedidoParaConfirmar()}
         <p class="fw-bold fs-5">Total: ${total}</p>
       `,
       showCancelButton: true,
@@ -418,6 +473,7 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
       cancelButtonColor:  '#d33'
     }).then(result => {
       if (!result.isConfirmed) return;
+      const totalPedido = this.totalImporte; // el carrito se limpia al guardar
       this.varianteService.guardarPedidoVariante(pedido).subscribe({
         next: (res: any) => {
           if (res?.data != null) {

@@ -1,4 +1,4 @@
-export type MetodoPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA';
+export type MetodoPago = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA' | 'SALDO_A_FAVOR';
 export type TipoPedidoAbono = 'APARTADO' | 'FIADO' | 'NORMAL';
 
 export interface INotificacionRequest {
@@ -14,6 +14,8 @@ export interface AbonoRequest {
   usuarioId?:     number;
   fechaPago?:     string;
   metodoPago?:    MetodoPago;
+  /** Parte de `monto` que sale del saldo a favor del cliente; el resto se cobra con `metodoPago` (R8 del back, 2026-12-18). */
+  montoConSaldo?: number;
   nota?:          string;
   montoDado?:     number;
   notificacion?:  INotificacionRequest;
@@ -25,12 +27,33 @@ export interface AbonoResponse {
   fechaPago:        string;
   metodoPago:       string;
   nota:             string | null;
+  /** Solo al registrar: lo que salió del saldo a favor; `monto` es el total del pago. */
+  montoConSaldo?:   number | null;
   // Solo presentes en POST (registrar abono); ausentes en GET (historial)
   estadoPedido?:    string | null;
   saldoRestante?:   number | null;
   correoEnviado?:   boolean;
   whatsappEnviado?: boolean;
   erroresEnvio?:    string[];
+}
+
+/** Un pago anulado (GET /v1/abonos/{pedidoId}/anulados): lo que se dio por error y por qué se anuló. */
+export interface AbonoAnulado {
+  id:              number;
+  pedidoId:        number;
+  monto:           number;
+  fechaPago:       string;
+  metodoPago:      string;
+  nota:            string | null;
+  motivo:          string;
+  fechaAnulacion:  string;
+  anuladoPor:      string | null;
+}
+
+export interface AnularAbonoRespuesta {
+  montoAnulado: number;
+  mensaje:      string;
+  pedidos: { pedidoId: number; tipoPedido: string; estadoPedido: string; totalPagado: number; saldo: number; entregado: boolean }[];
 }
 
 export interface AbonoDetalleItem {
@@ -40,6 +63,8 @@ export interface AbonoDetalleItem {
   metodoPago: string;
   nota:       string | null;
   montoDado:  number | null;
+  /** Las partes de un mismo pago (pago mixto con saldo a favor, pago al grupo) traen el mismo valor; null si fue un pago solo (back 2026-12-18). */
+  pagoRef?:   string | null;
 }
 
 export interface PedidoDetalleResponse {
@@ -167,6 +192,8 @@ export interface PedidoPagado {
 export interface CancelarAbonoRequest {
   motivo?:       string;
   notificacion?: INotificacionRequest;
+  /** R-D1: REGRESARLO o DEJARLO_A_FAVOR; sin él, el back deja el dinero a favor del cliente. */
+  destinoDinero?: 'REGRESARLO' | 'DEJARLO_A_FAVOR';
 }
 
 export interface CancelarAbonoResponse {
@@ -177,6 +204,10 @@ export interface CancelarAbonoResponse {
   totalPendiente: number;
   stockDevuelto: boolean;
   mensaje: string;
+  /** Solo si había dinero: qué se hizo con él, cuánto y lo que el cliente tiene a favor después. */
+  destinoDinero?: 'REGRESARLO' | 'DEJARLO_A_FAVOR';
+  montoDelCliente?: number;
+  saldoAFavor?: number;
 }
 
 export interface TransferirAbonoRequest {

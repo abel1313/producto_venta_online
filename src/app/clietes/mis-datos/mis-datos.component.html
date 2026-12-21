@@ -34,7 +34,7 @@
             <div class="md-input-wrap">
               <i class="pi pi-user md-input-icon"></i>
               <input id="md-nombre" class="md-input" type="text"
-                     formControlName="nombrePersona" placeholder="Tu nombre">
+                     formControlName="nombrePersona" maxlength="100" placeholder="Tu nombre">
             </div>
             <span class="md-error"
                   *ngIf="formDatosCliente.get('nombrePersona')?.invalid && (formDatosCliente.get('nombrePersona')?.touched || formDatosCliente.get('nombrePersona')?.dirty)">
@@ -50,7 +50,7 @@
             <div class="md-input-wrap">
               <i class="pi pi-user md-input-icon"></i>
               <input id="md-segundo" class="md-input" type="text"
-                     formControlName="segundoNombre" placeholder="Opcional">
+                     formControlName="segundoNombre" maxlength="100" placeholder="Opcional">
             </div>
             <span class="md-error"
                   *ngIf="formDatosCliente.get('segundoNombre')?.invalid && (formDatosCliente.get('segundoNombre')?.touched || formDatosCliente.get('segundoNombre')?.dirty)">
@@ -68,7 +68,7 @@
             <div class="md-input-wrap">
               <i class="pi pi-user md-input-icon"></i>
               <input id="md-paterno" class="md-input" type="text"
-                     formControlName="apeidoPaterno" placeholder="Apellido paterno">
+                     formControlName="apeidoPaterno" maxlength="100" placeholder="Apellido paterno">
             </div>
             <span class="md-error"
                   *ngIf="formDatosCliente.get('apeidoPaterno')?.invalid && (formDatosCliente.get('apeidoPaterno')?.touched || formDatosCliente.get('apeidoPaterno')?.dirty)">
@@ -84,7 +84,7 @@
             <div class="md-input-wrap">
               <i class="pi pi-user md-input-icon"></i>
               <input id="md-materno" class="md-input" type="text"
-                     formControlName="apeidoMaterno" placeholder="Apellido materno">
+                     formControlName="apeidoMaterno" maxlength="100" placeholder="Apellido materno">
             </div>
             <span class="md-error"
                   *ngIf="formDatosCliente.get('apeidoMaterno')?.invalid && (formDatosCliente.get('apeidoMaterno')?.touched || formDatosCliente.get('apeidoMaterno')?.dirty)">
@@ -235,7 +235,7 @@
               <label class="md-label">Calle <span class="md-req">*</span></label>
               <div class="md-input-wrap">
                 <i class="pi pi-road md-input-icon"></i>
-                <input class="md-input" type="text" formControlName="calle"
+                <input class="md-input" type="text" formControlName="calle" maxlength="100"
                        placeholder="Ej: Av. Hidalgo 123">
               </div>
               <span class="md-error" *ngIf="dir.get('calle')?.invalid && dir.get('calle')?.touched">
@@ -248,7 +248,7 @@
               <label class="md-label">Colonia <span class="md-req">*</span></label>
               <div class="md-input-wrap">
                 <i class="pi pi-building md-input-icon"></i>
-                <input class="md-input" type="text" formControlName="colonia"
+                <input class="md-input" type="text" formControlName="colonia" maxlength="100"
                        placeholder="Tu colonia" [attr.list]="'md-colonias-' + i">
                 <datalist [id]="'md-colonias-' + i">
                   <option *ngFor="let c of (cpColonias[i] || [])" [value]="c"></option>
@@ -292,7 +292,7 @@
               <label class="md-label">Municipio <span class="md-req">*</span></label>
               <div class="md-input-wrap">
                 <i class="pi pi-map md-input-icon"></i>
-                <input class="md-input" type="text" formControlName="municipio"
+                <input class="md-input" type="text" formControlName="municipio" maxlength="100"
                        placeholder="Se llena con el código postal">
               </div>
               <span class="md-error"
@@ -308,7 +308,7 @@
               <label class="md-label">Referencias <span class="md-opcional">(opcional)</span></label>
               <div class="md-input-wrap">
                 <i class="pi pi-info-circle md-input-icon md-input-icon--top"></i>
-                <textarea class="md-input md-textarea" formControlName="referencias" rows="2"
+                <textarea class="md-input md-textarea" formControlName="referencias" maxlength="255" rows="2"
                           placeholder="Entre calles, referencias…"></textarea>
               </div>
             </div>

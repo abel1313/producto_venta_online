@@ -13,6 +13,9 @@ FormularioCobroBase            método, monto recibido y cambio, validaciones co
     └── AbonarGrupoComponent        💵 Abonar al grupo (Ir pagando unido): monto libre
 ```
 
+`app-usar-saldo-a-favor` (`shared/usar-saldo-a-favor`, 2026-12-18) ofrece usar el saldo a favor del cliente en 💳 Dar abono y
+💵 Liquidar: llena `montoConSaldo` y el método de pago se cobra sobre `montoACobrar` (el resto). Los cobros de grupo no lo usan.
+
 `CampoPagoComponent` es la parte de pantalla que se repite (efectivo / transferencia y monto recibido
 con su cambio). `cobro.scss` es el estilo común (el mismo aspecto que el modal de Créditos / Abonos).
 

@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { CampanasService } from 'src/app/campanas/campanas.service';
 import { FletesService, IReporteViaje, IViaje } from '../../fletes/fletes.service';
 import { aDos, costoTotal, escenarios, gananciaYMargen, IEscenarioPrecio, precioConGananciaMinima, precioConMargen, recargoSobreCosto, redondearA, transportePorPieza } from './calculo-precio';
 import { CalculoPrecioService, ICalculoParaGuardar, IComisionTerminal } from './calculo-precio.service';
@@ -22,7 +23,7 @@ export interface IResultadoCalculo {
  * «Calcular precio» de un producto (Nuevo producto / Actualizar producto): ayuda para decidir el precio de venta a partir de lo que costó.
  * SOLO calcula: el precio del producto no cambia hasta que se pulsa «Usar este precio» (que emite `usar`); «Cerrar» no cambia nada.
  * Todo es por UNA pieza. Las fórmulas están en `calculo-precio.ts`.
- * La comisión de tarjeta se elige del catálogo de terminal que ya usa el cobro.
+ * La comisión de tarjeta se elige del catálogo de terminal que ya usa el cobro; el precio de campaña se toma de la campaña vigente.
  */
 @Component({
   selector: 'app-calculadora-precio',
@@ -36,7 +37,7 @@ export class CalculadoraPrecioComponent implements OnChanges {
   @Input() costoInicial: number | null = null;
   /** El «Precio de venta» que ya tiene el formulario (solo para mostrarlo como referencia). */
   @Input() precioActual: number | null = null;
-  /** El producto que se edita (null en Nuevo producto): sirve para buscar sus viajes de compra y el flete por pieza del viaje vigente. */
+  /** El producto que se edita (null en Nuevo producto): sirve para buscar su precio en la campaña vigente. */
   @Input() productoId: number | null = null;
   /** El dueño eligió «Usar este precio»: el padre lo escribe en «Precio de venta» (y, si se pidió, en «Precio de compra»). */
   @Output() usar = new EventEmitter<IResultadoCalculo>();
@@ -59,6 +60,9 @@ export class CalculadoraPrecioComponent implements OnChanges {
   gananciaMin: number | null = null;
   /** Precio que viste en otras tiendas (lo escribe el dueño; la app no busca en internet). Opcional. */
   precioMercado: number | null = null;
+  /** Precio de este producto en la campaña vigente (null si no hay campaña o el producto no está). Solo lectura. */
+  precioCampana: number | null = null;
+  nombreCampana: string | null = null;
   /** Poner también el costo total real en «Precio de compra» para que los reportes cuenten el transporte. */
   actualizarCosto = true;
   /** Precio que el dueño decidió cobrar (null = el redondeado sugerido). */
@@ -74,7 +78,7 @@ export class CalculadoraPrecioComponent implements OnChanges {
   /** El nombre del viaje del que se tomó el transporte que está puesto (null si lo escribió el dueño). */
   transporteTomadoDe: string | null = null;
 
-  constructor(private readonly calculos: CalculoPrecioService, private readonly fletes: FletesService) {}
+  constructor(private readonly calculos: CalculoPrecioService, private readonly campanas: CampanasService, private readonly fletes: FletesService) {}
 
   ngOnChanges(c: SimpleChanges): void {
     if (c['visible'] && this.visible) {
@@ -86,10 +90,10 @@ export class CalculadoraPrecioComponent implements OnChanges {
     }
   }
 
-  /** Lee las comisiones de terminal ya dadas de alta. Si no se pueden leer, solo queda «Sin comisión». */
+  /** Lee las comisiones de terminal y, si el producto ya existe, su precio de campaña. Si algo no se puede leer, esa parte simplemente no aparece. */
   private cargarCatalogos(): void {
     this.calculos.comisiones().subscribe(l => this.comisiones = l);
-    this.viajesDelProducto = [];
+    this.precioCampana = null; this.nombreCampana = null; this.viajesDelProducto = [];
     const id = this.productoId;
     if (!id) return;
     // Si el producto ya tiene su flete en un viaje de compra, «poner el costo total» (que incluye el flete) lo contaría dos veces: se desmarca solo y se avisa.
@@ -103,6 +107,11 @@ export class CalculadoraPrecioComponent implements OnChanges {
         this.viajeVigente = this.elegirViajeVigente(v, rs);
         this.ponerFleteDelViaje();
       });
+    });
+    this.campanas.activa().subscribe(c => {
+      const p = c?.productos?.find(x => x.productoId === id);
+      this.precioCampana = p ? +p.precio : null;
+      this.nombreCampana = p && c ? c.nombre : null;
     });
   }
 
@@ -178,6 +187,10 @@ export class CalculadoraPrecioComponent implements OnChanges {
   /** Ganancia y margen si vendes al precio del mercado, para ver si te conviene igualarlo. */
   get alMercado(): { ganancia: number; margenPct: number } | null {
     return this.precioMercado && this.precioMercado > 0 && this.costo > 0 ? gananciaYMargen(this.precioMercado, this.costo, this.comisionPct) : null;
+  }
+  /** Ganancia y margen con el precio de campaña (cliente recurrente): debe dejar ganancia también. */
+  get enCampana(): { ganancia: number; margenPct: number } | null {
+    return this.precioCampana && this.precioCampana > 0 && this.costo > 0 ? gananciaYMargen(this.precioCampana, this.costo, this.comisionPct) : null;
   }
   /** Hay algo distinto entre el costo total y el precio de compra (transporte u otros gastos): tiene sentido ofrecer actualizarlo. */
   get costoCambia(): boolean { return this.costo > 0 && Math.abs(this.costo - (this.compra && this.compra > 0 ? this.compra : 0)) > 0.005; }

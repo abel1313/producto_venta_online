@@ -2,6 +2,20 @@
 
 > Trabajo vivo rescatado de `CLAUDE.md`. Revísalo antes de empezar una tarea.
 
+## PENDIENTE — Quitar Netlify del repositorio (anotado 2026-12-16)
+
+El front **no se publica en Netlify**: producción y QA corren en el VPS con la imagen de Docker
+(workflows «Build and Push Docker» y «Build and Push Docker QA»). Aun así, el repo sigue conectado a
+Netlify, y cada PR a `master` sale con 4 fallos que no son del cambio: «Deploy Preview failed»,
+«Redirect rules», «Header rules» y «Pages changed» (pasó en los PR #10, #11, #23 y #25).
+
+Pedido del dueño: quitarlo más adelante, no ahora.
+
+- Borrar `netlify.toml` de la raíz.
+- Desconectar el sitio `venta-bolsas-online` en Netlify (o quitar la app de Netlify en GitHub) para
+  que deje de poner checks en los PR. Esto lo hace el dueño desde su cuenta.
+- Revisar que nada más dependa de Netlify (redirects o headers propios de Netlify).
+
 ## PENDIENTE — MIGRACIÓN DE COMPONENTES A DARK/LIGHT THEME
 
 > Revisión completa por agentes (2025-05-20). Ningún componente tiene `:host-context` excepto login y registro (parcial).

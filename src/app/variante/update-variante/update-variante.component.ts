@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { MENSAJE_SIN_CODIGO, sinCodigo } from 'src/app/shared/sin-codigo.validator';
 import { Router } from '@angular/router';
 import { IImagenDto } from 'src/app/productos/producto/models/imagen.dto.mode';
 import { IProductoDTO } from 'src/app/productos/producto/models';
@@ -27,6 +28,17 @@ export class UpdateVarianteComponent implements OnInit, OnDestroy {
   @ViewChild('canvasCamara') canvasCamaraRef!: ElementRef<HTMLCanvasElement>;
 
   form!: FormGroup;
+
+  readonly mensajeSinCodigo = MENSAJE_SIN_CODIGO;
+
+  /** El campo trae una etiqueta HTML o javascript: (QA 2026-12-16, misma regla que el back). */
+  llevaCodigo(campo: string): boolean {
+    return !!this.form?.get(campo)?.hasError('llevaCodigo');
+  }
+
+  get hayTextoConCodigo(): boolean {
+    return ['talla', 'color', 'presentacion', 'marca', 'contenidoNeto', 'descripcion'].some(campo => this.llevaCodigo(campo));
+  }
   guardando = false;
   variante: IVariante | null = null;
 
@@ -103,15 +115,15 @@ export class UpdateVarianteComponent implements OnInit, OnDestroy {
           this.variante = variante;
 
           this.form = this.fb.group({
-            talla:           [variante.talla         ?? ''],
-            color:           [variante.color         ?? ''],
-            presentacion:    [variante.presentacion  ?? ''],
+            talla:           [variante.talla         ?? '', sinCodigo],
+            color:           [variante.color         ?? '', sinCodigo],
+            presentacion:    [variante.presentacion  ?? '', sinCodigo],
             stock:           [{ value: variante.stock ?? 0, disabled: true }],
             actualizarStock: [0, [Validators.min(0)]],
             eliminarStock:   [0, [Validators.min(0)]],
-            descripcion:     [variante.descripcion   ?? ''],
-            marca:           [variante.marca         ?? ''],
-            contenidoNeto:   [variante.contenidoNeto ?? ''],
+            descripcion:     [variante.descripcion   ?? '', sinCodigo],
+            marca:           [variante.marca         ?? '', sinCodigo],
+            contenidoNeto:   [variante.contenidoNeto ?? '', sinCodigo],
           });
           this.initValidacionEliminarStock();
 
@@ -406,6 +418,8 @@ export class UpdateVarianteComponent implements OnInit, OnDestroy {
     this.cerrarCamara();
     this.destroy$.next();
     this.destroy$.complete();
+    // Al salir (guardó o dio Volver) se suelta el artículo que se editaba: no se queda guardado en el servicio.
+    this.varianteService.clearVarianteUpdate();
   }
 
   private mostrarEnCanvas(src: string): void {
@@ -605,6 +619,8 @@ export class UpdateVarianteComponent implements OnInit, OnDestroy {
         this.varianteService.invalidarCache();
         this.varianteService.clearVarianteUpdate();
         this.guardando = false;
+        this.palabraClaveSeleccionada = null;
+        this.imagenesCargadas = [];
         Swal.fire({ icon: 'success', title: '¡Artículo actualizado!', timer: 1600, showConfirmButton: false })
           .then(() => this.router.navigate(['/tienda/buscar']));
       },

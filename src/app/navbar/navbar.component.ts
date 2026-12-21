@@ -11,6 +11,17 @@ import { ThemeService } from '../services/theme/theme.service';
 import { SesionService } from '../shared/sesion.service';
 import { NegocioService } from '../negocio/negocio.service';
 import Swal from 'sweetalert2';
+import { IPantallaDelMenu, UsuarioService } from '../shared/usuario.service';
+import { RUTAS_QUE_YA_PINTA_EL_MENU, rutaExisteEnLaApp } from '../shared/rutas-de-la-app';
+
+// Grupo de "Otros menús": menús y pantallas dados de alta en Gestión de menús que el menú fijo
+// no conoce (falla 1.1.3, 2026-12-14). clave = 'extra-<id del menú>'.
+interface GrupoExtraDelMenu {
+  clave: string;
+  nombre: string;
+  icono: string | null;
+  pantallas: IPantallaDelMenu[];
+}
 
 // Mapeo ruta → grupo del accordion, para que la sección de la ruta activa se
 // recuerde entre navegaciones en vez de cerrarse siempre (ver comentario en
@@ -50,6 +61,10 @@ export class NavbarComponent implements OnInit {
 
   countCarritoVariante = 0;
 
+  // Menús y pantallas que da el back y que el menú fijo no pinta (falla 1.1.3, 2026-12-14).
+  gruposExtra: GrupoExtraDelMenu[] = [];
+  pantallasExtraSueltas: IPantallaDelMenu[] = [];
+
   // Sidebar state
   isExpanded = false;
   openGroup: string | null = null;
@@ -70,6 +85,7 @@ export class NavbarComponent implements OnInit {
     public readonly themeService: ThemeService,
     private readonly sesion: SesionService,
     private readonly negocioService: NegocioService,
+    private readonly usuarioService: UsuarioService,
   ) { }
 
   // ── Abrir/cerrar negocio (acceso rápido desde el menú) ───────────────
@@ -85,6 +101,7 @@ export class NavbarComponent implements OnInit {
       this.isAdminUser = roles.includes('ROLE_ADMIN');
       this.pantallas = this.auth.getPayload()?.pantallas ?? [];
       if (this.isAdminUser && this.negocioAbierto === null) this.cargarEstadoNegocio();
+      this.cargarMenusExtra();
     });
     this.authService.userName$.subscribe(user => { this.usuario = user; });
 
@@ -130,7 +147,9 @@ export class NavbarComponent implements OnInit {
       .flatMap(g => g.paths.map(path => ({ group: g.group, path })))
       .sort((a, b) => b.path.length - a.path.length);
     const hit = candidatos.find(c => clean === c.path || clean.startsWith(c.path + '/'));
-    return hit?.group ?? null;
+    if (hit) return hit.group;
+    const grupoExtra = this.gruposExtra.find(g => g.pantallas.some(p => clean === p.ruta || clean.startsWith(p.ruta + '/')));
+    return grupoExtra?.clave ?? null;
   }
 
   hasRole(...allowedRoles: string[]): boolean {
@@ -249,7 +268,32 @@ export class NavbarComponent implements OnInit {
   // Abre o cierra el negocio con la hora de apertura/cierre YA configurada en
   // Admin > Negocio & Contactos — este botón no toca esa configuración, solo
   // activa/desactiva "abierto" con un clic, sin tener que ir a esa pantalla.
-  toggleNegocioRapido(): void {
+  // Antes abría o cerraba con un solo clic y se podía tocar sin querer (hallazgo QA 2026-12-21):
+  // ahora pregunta primero y solo cambia el estado si se confirma.
+  async toggleNegocioRapido(): Promise<void> {
+    if (this.activandoNegocio || this.negocioAbierto === null) return;
+    if (!(await this.confirmarCambioDeNegocio())) return;
+    this.cambiarEstadoNegocio();
+  }
+
+  private async confirmarCambioDeNegocio(): Promise<boolean> {
+    const vaACerrar = this.negocioAbierto === true;
+    const respuesta = await Swal.fire({
+      icon: 'question',
+      title: vaACerrar ? '¿Cerrar el negocio?' : '¿Abrir el negocio?',
+      text: vaACerrar
+        ? 'La tienda se mostrará como cerrada a los clientes hasta que la vuelvas a abrir.'
+        : 'La tienda se mostrará como abierta a los clientes con el horario ya configurado.',
+      showCancelButton: true,
+      confirmButtonText: vaACerrar ? 'Sí, cerrar' : 'Sí, abrir',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+      focusCancel: true
+    });
+    return respuesta.isConfirmed;
+  }
+
+  private cambiarEstadoNegocio(): void {
     if (this.activandoNegocio || this.negocioAbierto === null) return;
     this.activandoNegocio = true;
     const accion$ = this.negocioAbierto ? this.negocioService.cerrar() : this.negocioService.abrir();
@@ -273,5 +317,36 @@ export class NavbarComponent implements OnInit {
         });
       }
     });
+  }
+
+  // ── Otros menús (falla 1.1.3 de QA, 2026-12-14) ──────────────────────────
+  // Pide al back las pantallas que ve esta persona y se queda con las que el menú fijo no
+  // pinta y que sí existen en la app. Sin sesión no hay nada que pedir.
+  private cargarMenusExtra(): void {
+    if (this.isAnonymous) {
+      this.gruposExtra = [];
+      this.pantallasExtraSueltas = [];
+      return;
+    }
+    this.usuarioService.miMenu().subscribe({
+      next: pantallasQueVe => this.armarMenusExtra(pantallasQueVe),
+      error: () => { this.gruposExtra = []; this.pantallasExtraSueltas = []; }
+    });
+  }
+
+  private armarMenusExtra(pantallasQueVe: IPantallaDelMenu[]): void {
+    const pantallasNuevas = pantallasQueVe.filter(pantalla =>
+      !RUTAS_QUE_YA_PINTA_EL_MENU.has(pantalla.ruta) && rutaExisteEnLaApp(this.router.config, pantalla.ruta));
+    const gruposPorMenu = new Map<number, GrupoExtraDelMenu>();
+    for (const pantalla of pantallasNuevas.filter(p => p.grupoId !== null)) {
+      const grupoId = pantalla.grupoId as number;
+      if (!gruposPorMenu.has(grupoId)) {
+        gruposPorMenu.set(grupoId, { clave: 'extra-' + grupoId, nombre: pantalla.grupo ?? 'Otros', icono: pantalla.grupoIcono, pantallas: [] });
+      }
+      gruposPorMenu.get(grupoId)!.pantallas.push(pantalla);
+    }
+    this.gruposExtra = [...gruposPorMenu.values()];
+    this.pantallasExtraSueltas = pantallasNuevas.filter(p => p.grupoId === null);
+    this.activeGroup = this.computeActiveGroup(this.router.url);
   }
 }

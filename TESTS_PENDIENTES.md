@@ -8,6 +8,82 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-21 — Botón 🔴/🟢 del menú lateral pregunta antes de abrir o cerrar el negocio
+Dónde vive: `toggleNegocioRapido`, `confirmarCambioDeNegocio` y `cambiarEstadoNegocio` de `NavbarComponent`. Antes abría o cerraba la tienda con un solo clic.
+
+Debe comprobar:
+- [ ] Negocio abierto, clic en 🟢 → sale «¿Cerrar el negocio?» con «Sí, cerrar» y «Cancelar»; el foco queda en «Cancelar».
+- [ ] Con «Cancelar» (o Esc, o clic fuera) → no se llama a `cerrar()` y el botón sigue en 🟢.
+- [ ] Con «Sí, cerrar» → se llama una vez a `cerrar()`, el botón pasa a 🔴 y sale «Negocio cerrado».
+- [ ] Negocio cerrado, clic en 🔴 → sale «¿Abrir el negocio?»; con «Sí, abrir» se llama a `abrir()` y pasa a 🟢.
+- [ ] Mientras `negocioAbierto` es null o `activandoNegocio` es true → el clic no abre el diálogo.
+- [ ] El back falla → aviso rojo «No se pudo cambiar el estado» con el `mensaje` del back y el botón no cambia.
+
+### 2026-12-21 — Reconciliación de imágenes: «Limpiar BD» y «Limpiar disco» preguntan antes de borrar
+Dónde vive: `confirmarLimpiarBD`, `confirmarLimpiarDisco`, `limpiarBD` (ahora privado) y `verResultado` de `ReconciliacionImagenesComponent` (`admin/reconciliacion-imagenes`). Antes los dos botones borraban con un solo clic, el error de «Limpiar BD» no decía la razón y «Ver resultado» sin corridas previas no mostraba nada.
+
+Debe comprobar:
+- [ ] Clic en «🗑️ Limpiar BD» → sale «¿Borrar de la BD las imágenes sin archivo?»; con «Cancelar» no se llama a `POST /limpiar-bd`.
+- [ ] Con «Sí, limpiar BD» → se llama una vez y se ve el `data` del back en el aviso azul.
+- [ ] El back responde 400 con `mensaje` «No encontré archivos en la carpeta de imágenes…» → el aviso rojo muestra ese texto, no «No se pudo ejecutar la limpieza de BD».
+- [ ] Clic en «🧹 Limpiar disco» → sale «¿Borrar del disco las imágenes huérfanas?»; «Cancelar» no llama a `POST /limpiar-disco`.
+- [ ] «📋 Ver resultado» con `data` null → «Todavía no se ha corrido nada desde que se reinició el servidor.»
+- [ ] Resultado con `avisoDeLimpieza` «No borré nada: a 6 de 10 imágenes…» → aparece en amarillo bajo la fecha; con `avisoDeLimpieza` null no aparece.
+
+### 2026-12-21 — Usuarios: «Eliminar» pregunta antes de desactivar y dice por qué falló
+Dónde vive: `removeUsuario` y `desactivarUsuarioConfirmado` de `AllUsuariosComponent` (`usuarios/usuarios/all-usuarios`). Antes desactivaba con un solo toque y, si fallaba, salía «Ocurrio un erro al eliminar el usuario» sin razón.
+
+Debe comprobar:
+- [ ] Tocar «Eliminar» en otro usuario → sale «¿Desactivar a <usuario>?»; «Cancelar» no llama al back y el usuario sigue en la lista.
+- [ ] «Sí, desactivar» → «Usuario desactivado», sale de la lista y aparece en «Ver desactivados».
+- [ ] «Eliminar» en tu propia fila y «Sí, desactivar» → «No se pudo desactivar» con el mensaje del back «No puedes desactivar tu propia cuenta…»; sigues en la lista.
+- [ ] Un usuario con un nombre con etiquetas (ej. «<b>x</b>») → el título lo muestra como texto, no en negritas.
+
+### 2026-12-21 — La pantalla del ganador de la rifa se dibuja completa (premio, palabra y botones)
+Dónde vive: getter `nombrePremioGanado` de `AgregarRifaComponent` (`rifas/agregar-rifa`), su uso en la pantalla «transición», y el modelo `IGanadorRifa` (`rifas/models/ganador-rifa.model.ts`), que ahora lee `varianteActual` como lo manda el back.
+
+Debe comprobar:
+- [ ] Rifa de prueba con 1 artículo y 1 participante, girar hasta el ganador → dice «Prueba Qa ganó Bolsa cartera», no «ganó» solo.
+- [ ] Debajo sale «Palabra: "BOLSA"».
+- [ ] La casilla «🧪 Es de prueba» sale marcada y con «🧪 Modo prueba».
+- [ ] Es el último artículo → sale el botón «🏁 Ver resumen final» y lleva al resumen.
+- [ ] Rifa con 2 artículos, ganador del primero → salen las opciones «Usar restantes» / «Todos desde cero» y se puede seguir con el segundo.
+- [ ] Si el resultado no trae el artículo → usa el nombre del artículo en curso; si tampoco hay, «—».
+
+### 2026-12-20 — El ticket reimpreso de un Apartado o Ir pagando dice con qué se pagó (antes «MÉTODO: N/A»)
+Dónde vive: `pagoParaReimprimir` y la fila de pago de `generarHtmlTicket` en `shared/ticket.util.ts`; la usan `DetallePedidoComponent.imprimirConDetalle` / `enviarTicketConDetalle` y `MisPedidosComponent.buildAndPrintTicket` / `enviarComprobanteConDatos`.
+
+Debe comprobar:
+- [ ] Ir pagando con un abono de $50 en efectivo, entregó $100 → el ticket reimpreso dice «ENTREGÓ: $100.00» y «CAMBIO: $50.00», no «MÉTODO: N/A».
+- [ ] Apartado cuyo último abono fue por transferencia → «MÉTODO: TRANSFERENCIA».
+- [ ] Pago mixto (una parte del saldo a favor y otra en efectivo) → toma la parte en efectivo, no «SALDO_A_FAVOR».
+- [ ] Todos los abonos salieron del saldo a favor → «MÉTODO: SALDO A FAVOR» (con espacio, sin guion bajo).
+- [ ] Pedido de contado con `metodoPago` guardado → sale igual que antes.
+- [ ] Contado viejo sin `metodoPago`: se elige «Tarjeta» en la pregunta → «MÉTODO: TARJETA».
+- [ ] Efectivo sin monto entregado → «MÉTODO: EFECTIVO» y no dos renglones vacíos de ENTREGÓ y CAMBIO.
+
+### 2026-12-20 — Cobrar pedido no pide forma de pago si todo sale del saldo a favor
+Dónde vive: `MisPedidosComponent.todoSaleDelSaldo`, `elegirFormaSinCobro` y `alCambiarSaldoDelCobro`; aviso en el diálogo «Cobrar pedido».
+
+Debe comprobar:
+- [ ] Contado de $150 con $160 a favor, marcar «Usar el saldo a favor» → desaparece «Forma de pago», sale «Todo sale del saldo a favor…» y «Confirmar cobro» se puede presionar.
+- [ ] Confirmar → el pedido queda Pagado; la venta se guarda con Efectivo y los reportes no suben dinero.
+- [ ] Desmarcar el saldo → vuelve «Forma de pago» vacío y Confirmar se apaga hasta elegir una.
+- [ ] Saldo de $120 para $150 → «Forma de pago» sigue y pide el resto, sin tarjeta.
+- [ ] El catálogo no tiene Efectivo → se pide la forma de pago como antes.
+- [ ] Cobro de un grupo → no cambia nada.
+
+### 2026-12-20 — Venta directa: buscar el mismo código otra vez y con Enter
+Dónde vive: `VentaDirectaComponent.onInputVariante`, `buscarVarianteAhora`, `borrarBusquedaVariante` y `buscarVariantes`; buscador «Buscar artículo por nombre o código de barras…».
+
+Debe comprobar:
+- [ ] Buscar 2098000000104, borrar con ✕ y teclear el mismo código + Enter → sale el artículo (antes «Sin resultados»).
+- [ ] Teclear el código y Enter → busca en ese momento y una sola vez.
+- [ ] Mientras espera la búsqueda sale «🔎 Buscando…», no «Sin resultados».
+- [ ] Un texto sin coincidencias → «Sin resultados» y ya no se queda la lista de la búsqueda anterior.
+- [ ] Menos de 3 caracteres → «Escribe mínimo 3 caracteres» y Enter no busca.
+- [ ] El escáner del celular (📱) sigue agregando el código al buscador y buscándolo.
+
 ### 2026-12-20 — La card dice por qué no se puede cancelar (hotfix, caso #139 unido con #138)
 Dónde vive: `MisPedidosComponent.motivoSinCancelar` y el párrafo `.motivo-sin-cancelar` debajo de ✖ Cancelar.
 
@@ -17,6 +93,246 @@ Debe comprobar:
 - [ ] Card de un grupo cuyo titular (#139) está cancelado y con #138 vivo → apagado y «El pedido #139 ya está cancelado. Del grupo sigue #138: hay que arreglar el grupo para que salga con su propia card.».
 - [ ] Usuario sin ROLE_ADMIN con un pedido Entregado → apagado y «Solo un administrador puede cancelar un pedido ya entregado.».
 - [ ] Sin la acción `cancelar-pedido` no sale ni el botón ni el texto.
+
+### 2026-12-20 Venta directa: elegir a un cliente sin registro que ya compró
+Dónde vive: `VarianteService.buscarClientesSinRegistro` (`GET /v1/clientes-sin-registro/buscar`); Venta directa, `buscarClientes`, `buscarClientesSinRegistro` y `seleccionarClienteSinRegistro`; grupo «Sin registro, ya compraron» del desplegable de clientes.
+
+Debe comprobar:
+- [ ] Escribir «PRUEBA 33» en «Buscar cliente por nombre…» → el desplegable trae los clientes registrados y, abajo, «Sin registro, ya compraron» con «Prueba 33 SR».
+- [ ] Sin clientes registrados que coincidan pero sí sin registro → el desplegable sale solo con ese grupo. Sin nada → no sale.
+- [ ] Si la búsqueda de sin registro falla (500 o 403), los registrados se siguen mostrando.
+- [ ] Elegir uno sin registro → sale su chip «sin registro» con nombre y teléfono, no se crea otro cliente (`POST /v1/clientes-sin-registro` no se llama) y la venta manda su `clienteSinRegistroId`.
+- [ ] De contado y con saldo a favor → aparece «Usar el saldo a favor» con su monto; con Apartado o Ir pagando no.
+- [ ] Quitar el chip (✕) → vuelve la búsqueda vacía, sin cliente y sin la casilla del saldo. Elegir un registrado después → no queda `clienteSinRegistroId`.
+
+### 2026-12-20 Pagar de contado con el saldo a favor (R12 del back)
+Dónde vive: `shared/usar-saldo-a-favor` (nuevo `@Input clienteSinRegistroId`), `DineroDevueltoService.delClienteSinRegistroOSinDatos`; Mis pedidos, diálogo «Cobrar pedido» (`alCambiarSaldoDelCobro`, `opcionesDelCobro`, `confirmarCobro`); Venta directa (`alCambiarSaldoContado`, `opcionesDeContado`, `porCobrarContado`, request y ticket).
+
+Debe comprobar:
+- [ ] Cobrar pedido de un cliente con $80 a favor y total $150: sale «Usar el saldo a favor»; al marcarlo dice «Del saldo $80, por cobrar $70» y el aviso de efectivo o transferencia.
+- [ ] Con el saldo marcado, la lista de formas de pago no trae tarjeta; si ya estaba elegida tarjeta, se borra la elección y sale «Confirmar cobro».
+- [ ] Confirmar manda `montoConSaldo: 80` en `PUT /v1/pedidos/confirmar/{id}`; sin marcarlo no manda el campo. Un grupo de pedidos no muestra el saldo.
+- [ ] Cerrar y abrir el diálogo con otro pedido deja el saldo sin marcar y `montoConSaldo` en 0.
+- [ ] Venta directa de contado con un cliente sin registro con $60 a favor: llama `GET /v1/dinero-devuelto/cliente-sin-registro/{id}` y ofrece el saldo; con Apartado o Ir pagando no sale; sin cliente sin registro no sale.
+- [ ] Venta de $150 con $60 del saldo y efectivo $100 → cambio $10 (no −$50); manda `montoConSaldo: 60`; el ticket dice «EFECTIVO + $60.00 del saldo a favor» y cambio $10.
+- [ ] Cambiar a Ir pagando después de marcar el saldo → el request ya no lleva `montoConSaldo`.
+- [ ] Si el back responde 400 (saldo insuficiente, tarjeta), se ve el mensaje del back y no se limpia la venta.
+
+### 2026-12-20 Aviso al pasar un Apartado a Ir pagando: cuánto sube el total (R-C1)
+Dónde vive: `pedidos/aviso-ir-pagando-campana.ts` (`subidaAlQuitarPrecioDeCampana`, `avisoIrPagandoConMontos`, `enPesos`); `DetallePedidoComponent` (getter `avisoIrPagandoCampana` y el aviso de éxito de `cambiarTipo`); `LiquidarApartadoComponent` (getter `avisoIrPagandoCampana`); `VentaDirectaComponent` (`precioCampanaSinMirarFormaDeCobro`, `subidaPorIrPagando` y sus dos avisos); `TerminosComponent` (Formas de pago → Ir pagando).
+
+Debe comprobar:
+- [ ] `subidaAlQuitarPrecioDeCampana`: línea con campaña, 2 piezas, precio normal $150, subTotal $240 → 60; línea sin `conPrecioDeCampana` o sin `precioNormal` → 0; lista vacía o null → 0; una línea cuyo subTotal ya es mayor que el normal → cuenta 0, no negativo.
+- [ ] `avisoIrPagandoConMontos(240, 60)` → dice «sube $60.00», «pasa de $240.00 a $300.00» y «Avísale al cliente»; con subida 0 → regresa el texto general de siempre.
+- [ ] Detalle del pedido, Apartado con juguetes de campaña, elegir Ir pagando en «Cambiar forma de cobro» → el aviso trae los montos; Apartado sin campaña → no sale aviso.
+- [ ] Tras confirmar el cambio → el aviso de éxito dice «el total pasó de $A a $B» con el total de antes y el nuevo del back.
+- [ ] Mis pedidos → Liquidar de un Apartado con campaña → el aviso bajo «¿Dejó solo una parte?» trae los montos.
+- [ ] Venta directa con campaña y cliente recurrente: Apartado → sin aviso; Ir pagando → el aviso del panel de campaña dice cuánto sube y los dos totales; escribir enganche en Apartado (pasa solo a Ir pagando) → sale también el aviso junto a la forma de pago.
+- [ ] Venta directa: un juguete con precio por cantidad más bajo que el de campaña → no cuenta en la subida.
+- [ ] Términos y condiciones → Formas de pago → Ir pagando dice que no entra a precios de campaña.
+
+### 2026-12-18 Devolver artículos de un pedido ya cobrado (R-G2)
+Dónde vive: `DetallePedidoComponent` (`puedeDevolverArticulos`, `devolverArticulos`, `leerLaDevolucion`; fila «Devolver» de «Estado del pedido»); `PedidosService.devolverArticulos`; `pedidos/models/devolucion.model.ts`; `ReportesComponent` (tarjeta «Pérdida por dañados» del diario y del mensual, columna «Dañados ($)» por día) y campo opcional `perdidaPorDanados` en `ReportesService`. Back: `POST /v1/devoluciones/pedido/{id}`.
+
+Debe comprobar:
+- [ ] Sin la acción `devolver-articulos` → no sale la fila «Devolver».
+- [ ] Con la acción: contado «Entregado» o crédito «PAGADO» → sale «↩ Devolver artículos»; pedido pendiente, crédito sin liquidar, cancelado o ramo de flores → no sale.
+- [ ] La ventana lista cada línea con «Tiene», «Buenas» y «Dañadas»; una línea de promoción dice «se devuelve completa».
+- [ ] Todo en 0 → «Escribe cuántas piezas regresan.» y no manda nada.
+- [ ] Buenas 2 + dañadas 2 en una línea de 3 → «De «…» solo hay 3.».
+- [ ] Nota con `<script>` o `javascript:` → «La nota no puede llevar código…»; nota con «<3» sí pasa.
+- [ ] Con datos del cliente salen las dos opciones del dinero y viene marcada «Dejarlo a favor»; manda `DEJARLO_A_FAVOR` o `REGRESARLO` según lo elegido.
+- [ ] Sin datos del cliente sale el aviso de que se le regresa y manda `REGRESARLO`.
+- [ ] Manda `{ lineas:[{detalleId, buenas, danadas}], nota, destinoDinero }` solo con las líneas que tienen piezas; nota vacía va como null.
+- [ ] Respuesta OK → sale el `mensaje` del back y se recarga el detalle. Error 400 → sale el mensaje del back (ej. «para eso cancélalo»).
+- [ ] Reportes: `perdidaPorDanados` 60 → tarjeta «Pérdida por dañados −$60.00» en diario y mensual; en 0 o sin el campo (back viejo) no sale; la tabla por día muestra «Dañados ($)» solo con valor.
+
+### 2026-12-18 Reportes de ventas: el dinero cuenta el día que entra (R-A1)
+Dónde vive: `ReportesComponent` (tarjetas «Dinero que entró», «Dinero regresado» y «Queda» del diario y del mensual, nota `rp-nota`, columnas «Entró ($)» y «Regresado ($)» de la tabla por día, título y etiqueta de la gráfica); `ReportesService` (campos opcionales `salidasDeDinero` y `dineroNeto`). Back: `hexagonal/dineroporfecha`.
+
+Debe comprobar:
+- [ ] Reporte diario con `totalVenta` 300, `salidasDeDinero` 0 → sale «Dinero que entró $300.00» y no salen «Dinero regresado» ni «Queda».
+- [ ] `salidasDeDinero` 60 y `dineroNeto` 240 → salen «Dinero regresado −$60.00» y «Queda $240.00».
+- [ ] Día con abonos y sin ventas (`cantidadVentas` 0, `totalVenta` 100) → no sale «Sin ventas»; sí sale el dinero.
+- [ ] Día sin nada (`totalVenta` 0 y 0 ventas) → sale «Sin ventas».
+- [ ] Mensual: la tabla tiene «Entró ($)» y «Regresado ($)» por día; un día sin salidas muestra $0.00.
+- [ ] Back viejo (sin `salidasDeDinero` ni `dineroNeto`) → no truena: sin tarjetas de regresado ni queda y la columna sale en $0.00.
+- [ ] La gráfica dice «Dinero que entró vs Ganancia por día» y su serie «Dinero que entró ($)».
+
+### 2026-12-18 Al bajarle el total a un pedido ya pagado se pregunta qué hacer con el dinero de más
+Dónde vive: `DetallePedidoComponent` (`revisarDineroDeMas`, `dineroDeMasDelDetalle`, `puedeResolverDineroDeMas`, `decidirDineroDeMas`; lo prenden `reducirCantidad`, `guardarArticulo` al cambiar, `reintentarCambio` y `quitarPromocion`); fila «Sobran» de «Estado del pedido»; `shared/dinero-al-cancelar.util.ts` (`preguntarDestinoDelDineroDeMas`, `DineroDevueltoService.resolverDineroDeMas`). Back: R-E1, `POST /v1/dinero-devuelto/pedido/{id}/dinero-de-mas`.
+
+Debe comprobar:
+- [ ] Ir pagando de 2 piezas ($300) pagado de un cliente sin registro, bajar la línea a 1 con − → al llegar el detalle sale «Sobran $150.00 de lo que pagó el cliente» con «Dejarle $150.00 a favor» y «Regresarle $150.00», sin poder cerrarlo con Esc ni con clic afuera.
+- [ ] Elegir «Dejarle…» → POST con `destinoDinero=DEJARLO_A_FAVOR`, sale «Listo» con el mensaje del back y la fila «Sobran» desaparece.
+- [ ] Elegir «Regresarle…» → POST con `REGRESARLO`; igual.
+- [ ] Pedido sin datos del cliente → solo «Regresarle $X» y «Decidir después»; con «Decidir después» no se llama al POST y queda la fila «Sobran» con su botón.
+- [ ] El botón «💵 Regresarlo o dejarlo a favor» de la fila abre la misma pregunta.
+- [ ] Cambiar un artículo por uno más barato o quitar una promoción en un pedido pagado → misma pregunta. Agregar un artículo, o editar un pedido de contado → no pregunta.
+- [ ] Editar otro pedido del grupo desde este detalle → no pregunta por este.
+- [ ] Sin permisos `cambiar-articulo`, `quitar-promocion` ni `cancelar-pedido` → no pregunta y la fila sale sin botón.
+- [ ] Back viejo (sin `dineroDeMas`) → no pregunta; desde el botón sale «No se pudo revisar».
+- [ ] Error del POST (400) → `avisarError` con el mensaje del back y el detalle se recarga.
+
+### 2026-12-18 El aviso «Anular este pago» dice cuando es un pago mixto y que el saldo regresa al cliente
+Dónde vive: `DetallePedidoComponent.avisoDeAnularPago` y `nombreDeFormaDePago` (los usa `anularPago`); `AbonoDetalleItem.pagoRef`. Back: `detalle.abonos[].pagoRef` (2026-12-18).
+
+Debe comprobar:
+- [ ] Apartado pagado con $130 del saldo y $20 en efectivo (dos renglones con el mismo `pagoRef`), anular el de $20 → «Pago de $150.00 del {fecha}: $130.00 del saldo a favor y $20.00 en efectivo», «Se anulan las dos partes… los $130.00 del saldo regresan a favor del cliente». Igual si se anula el de $130.
+- [ ] El mismo con la otra parte por transferencia → «… y $20.00 por transferencia».
+- [ ] Abono de $30 todo con el saldo (un renglón `SALDO_A_FAVOR`, `pagoRef` null) → «Pago de $30.00 del {fecha}, hecho con el saldo a favor» y «los $30.00 regresan a favor del cliente».
+- [ ] Abono normal en efectivo → el texto de antes: «Pago de $X del {fecha}» y «El pedido vuelve a deber ese dinero…».
+- [ ] Pago del grupo (nota «Abono del grupo…» o pedido en grupo) → el texto del grupo de antes, sin cambios.
+- [ ] Back viejo sin `pagoRef` → cada renglón se trata solo (el de efectivo sale con el texto de antes).
+
+### 2026-12-18 Pagar con el saldo a favor: todo o una parte y el resto en efectivo o transferencia
+Dónde vive: `UsarSaldoAFavorComponent` (`shared/usar-saldo-a-favor`); `FormularioCobroBase.montoConSaldo` y `montoACobrar`; `CobroPedidoBase.cobrar` (💳 Dar abono y 💵 Liquidar de la card); `AbonosComponent` (`montoConSaldo`, `montoACobrar`, `ejecutarAbono`); `DetallePedidoComponent` (`montoConSaldo`, `montoACobrar`, `ejecutarAbono`); `ticket.util` (`pagoConSaldo`). Back: R8 de `hexagonal/dinerodevuelto`.
+
+Debe comprobar:
+- [ ] `GET /v1/dinero-devuelto/pedido/{id}` con `saldoAFavor: 80, puedeDejarseAFavor: true, disponible: true` → sale «💚 {nombre} tiene $80.00 a favor» con la casilla sin marcar. Con saldo 0, `puedeDejarseAFavor: false`, `disponible: false`, 403 o error de red → no sale nada y el cobro funciona como antes.
+- [ ] Ir pagando, monto 30, marcar la casilla → «Del saldo: $30.00 · No se cobra nada · Le quedarán $50.00»; se esconden método y monto recibido; el POST manda `monto: 30, montoConSaldo: 30` y sin `montoDado`.
+- [ ] Apartado de $150 con $50 a favor, marcar → «Del saldo: $50.00 · Por cobrar: $100.00»; monto recibido 200 → cambio $100; el POST manda `monto: 150, montoConSaldo: 50, metodoPago: EFECTIVO, montoDado: 200`.
+- [ ] Monto recibido 90 con $100 por cobrar → aviso «menor a lo que se cobra» y (en la card) no deja guardar.
+- [ ] Desmarcar la casilla → `montoConSaldo` vuelve a 0, regresan método y monto recibido y el cambio se calcula contra el monto completo.
+- [ ] Cambiar el monto con la casilla marcada (Ir pagando) → el reparto se recalcula al escribir.
+- [ ] Abrir el cobro de otro pedido → la casilla empieza sin marcar y el saldo es el del nuevo pedido (no se queda el del anterior aunque la respuesta vieja llegue tarde).
+- [ ] Mensaje de éxito: dice «Del saldo a favor: $X.» antes del cambio. Ticket: renglón «DEL SALDO A FAVOR» y, si todo salió del saldo, «MÉTODO: SALDO A FAVOR»; texto de WhatsApp con «Del saldo a favor».
+- [ ] Abono al grupo (card de grupo) no muestra la casilla y sigue igual.
+
+### 2026-12-17 Pedidos atrasados: aviso ⏰ junto al sobre y filtro «Solo atrasados» que no se guarda
+Dónde vive: `AvisoPedidosAtrasadosComponent` (`shared/aviso-pedidos-atrasados`), `SoloAtrasadosEnPantallaService`, `PedidosService.contarAtrasados`, `.avisos-flotantes` en `app.component`; en `MisPedidosComponent`: `soloAtrasados`, `mostrarSoloAtrasados`, `quitarSoloAtrasados`, `guardarFiltros` y la lectura de `?atrasados=1`.
+
+Debe comprobar:
+- [ ] Con la acción `pedidos/mis-pedidos:aviso-atrasados` y el back contestando `{cantidad: 3}` → se ve ⏰ 3 a la izquierda del sobre ✉️; con `cantidad: 0`, con 403 o con error de red → no se ve nada y la página no truena.
+- [ ] Sin la acción → nunca se llama a `/v1/pedidos/atrasados/conteo`.
+- [ ] Con la pestaña oculta no consulta; consulta una vez por minuto y nunca dos peticiones a la vez.
+- [ ] Con el sobre y el reloj a la vez, los dos se tocan bien (en celular de 360 px también) y el hueco entre ellos no tapa la página.
+- [ ] Tocar ⏰ desde otra pantalla → abre Mis pedidos con el aviso «Solo pedidos atrasados…» y la búsqueda manda `entrega=PENDIENTES_ATRASADOS`; la dirección queda sin `?atrasados=1`.
+- [ ] Tocar ⏰ estando ya en Mis pedidos con otros filtros → cambia a «Solo atrasados»; «Quitar» regresa exactamente a los filtros de antes.
+- [ ] Llegar directo con `?atrasados=1` y tocar «Quitar» → se cargan los filtros guardados de la persona.
+- [ ] Con «Solo atrasados» puesto, marcar otro chip (ej. Ir pagando) → busca pero **no** guarda en `preferenciafiltro`; recargar la página → salen los filtros guardados de antes, no los atrasados.
+- [ ] Con «Solo atrasados» puesto en Mis pedidos, el ⏰ se esconde; al quitarlo o salir de la pantalla vuelve a verse.
+- [ ] El resumen dice «Buscando: ⏰ Solo atrasados · N pedidos» y N es el mismo número que tenía el ⏰.
+- [ ] Un filtro guardado con `entrega: 'PENDIENTES_ATRASADOS'` (de otra versión) se ignora al leerlo.
+
+### 2026-12-17 Entregas por zona: el punto de encuentro no lleva código y el aviso no pinta HTML
+Dónde vive: `EntregasZonaComponent` (`entregas-zona`): validadores de `puntoEncuentro`, `[min]="hoy"` en la fecha y el `html` del aviso de `programar()`.
+
+Debe comprobar:
+- [ ] Escribir en Punto de encuentro una etiqueta de script → «No puede llevar código. Escribe solo el texto.» y «Avisar» queda desactivado.
+- [ ] Solo espacios → «No puede quedar con solo espacios»; vacío después de tocarlo → «Escribe dónde los vas a esperar».
+- [ ] El calendario de la fecha no deja escoger un día antes de hoy.
+- [ ] Punto `Frente a <b>la iglesia</b>` (sin código peligroso pero con etiqueta) → no deja avisar; con `Frente a "La Iglesia" & tienda` → el aviso de confirmación lo muestra tal cual, sin pintar HTML.
+- [ ] Al cancelar el aviso de confirmación no se manda nada (no cambia ningún pedido).
+
+### 2026-12-17 Zonas de entrega: el nombre no lleva código y los negativos avisan
+Dónde vive: `GestionLugaresComponent` (`lugares-entrega/gestion`): validadores del `form`, getter `hayDatosNoValidos`, `guardar()` y `eliminar()`.
+
+Debe comprobar:
+- [ ] Escribir `Qa zona <script>alert(1)</script>` → sale «No puede llevar código. Escribe solo el texto.» y ➕ Agregar queda desactivado.
+- [ ] Solo espacios → «No puede quedar con solo espacios» y no se manda nada.
+- [ ] Envío `-50` → «El envío no puede ser negativo» y el botón desactivado; `0` → se guarda.
+- [ ] Horas extra `-3` o `721` → «Las horas extra van de 0 a 720»; `24` → se guarda.
+- [ ] Con envío negativo escrito, prender 🏬 Recoger en tienda → el botón se vuelve a activar (envío y horas no aplican al local y se mandan en null).
+- [ ] 🗑️ en una zona cuyo nombre trae `<b>` o una etiqueta de script (creada por API viejo) → el aviso muestra el nombre tal cual como texto, sin pintar HTML.
+- [ ] Si el back responde 400 al guardar, el mensaje sale como texto (`titleText`).
+- [ ] Al abrir la pantalla con el formulario vacío, Agregar no aparece desactivado; al presionarlo sale «El nombre es obligatorio».
+
+### 2026-12-17 Categorías: el nombre no lleva código y el aviso de eliminar no pinta HTML
+Dónde vive: `palabras-clave/gestion/gestion-palabras-clave.component` (`sinCodigo` en el form, mensajes por error, `titleText` en los Swal de guardar y eliminar, mensaje del back al fallar el borrado).
+
+Debe comprobar:
+- [ ] Escribir `<script>alert(1)</script>` → sale «No puede llevar código. Escribe solo el texto.» y ➕ Agregar queda deshabilitado; no se llama al back.
+- [ ] Escribir solo espacios → «No puede quedar con solo espacios» y Agregar deshabilitado; vaciar el campo después de escribir → «El nombre es obligatorio».
+- [ ] `TALLA <3` → no marca error y se guarda.
+- [ ] Editar una categoría y poner una etiqueta de script → «💾 Actualizar» deshabilitado con el mismo mensaje.
+- [ ] Si el back responde 400 con `mensaje`, el Swal muestra ese texto tal cual (como texto, no HTML).
+- [ ] 🗑️ sobre una categoría cuyo nombre trae `<b>X</b>` (creada por BD) → el aviso dice literalmente `¿Eliminar "<B>X</B>"?`, sin negritas.
+- [ ] Si el borrado falla, el Swal dice «Error al eliminar» y abajo el mensaje del back (o «No se pudo eliminar la categoría. Intenta de nuevo.»).
+
+### 2026-12-16 Descuento solo a algunas piezas del mismo artículo (hotfix: termo $350, 2 piezas, 1 a $320)
+Dónde vive: `variante/models/partes-de-linea.ts`, `CarritoVarianteService.cambiarPiezasConOtroPrecio`, `venta-variante` (control «N de M con descuento» y el `flatMap` del pedido), `venta-directa` (precarga del carrito y `puedeSumarPieza`) y el 💲 de `buscar.component.ts` (`abrirModalPrecio`).
+
+Debe comprobar:
+- [ ] 💲 con "Precio venta": la caja del descuento se puede escribir; con 320 y normal 350 guarda `{precioVenta: 350, precioRebaja: 320, usarDescuento: false}` y la tienda sigue mostrando $350.
+- [ ] 💲 caja vacía → guarda descuento 0 (si había uno) o no guarda nada (si no había); `350`, `400` → «tiene que ser menor al normal»; `320.555` → «hasta dos decimales»; `-1` → mensaje de números.
+- [ ] 💲 con "Precio descuento" y caja vacía → «Escribe el precio con descuento, o elige "Precio venta"» (como antes).
+- [ ] Carrito con 2 piezas del termo y "Usar" marcado → sale «2 de 2 con descuento»; con − queda «1 de 2», el precio dice «1 × $320.00 + 1 × $350.00» y el total $670.
+- [ ] Con 1 pieza no sale el control; al quitar "Usar" se borra lo elegido; al bajar la cantidad a menos de N, N baja con ella.
+- [ ] Recargar la página conserva «1 de 2» (localStorage).
+- [ ] Al hacer el pedido viajan 2 detalles del mismo `varianteId`: cantidad 1 a 320 y cantidad 1 a 350.
+- [ ] Venta directa desde el carrito: salen 2 líneas del termo (una con «Con descuento»); el + de cada una se apaga cuando la suma de las dos llega al stock; agregar el termo desde el buscador suma a la línea normal, no a la del descuento.
+- [ ] Un precio de grupo por cantidad más bajo sigue ganando en cada parte.
+
+### 2026-12-16 Botón Volver: solo la flecha y pegado al formulario, igual en todas las pantallas
+Dónde vive: `shared/boton-volver` (html, scss y `@Output() alVolver`) y la regla «Botón Volver homologado» al final de `src/styles.scss`.
+Ahora también lo usan el detalle de pedido (`(alVolver)="irPedido()"`) y el escáner del celular (`fallback="/home"`).
+
+Debe comprobar:
+- [ ] En `/tienda/venta` (Nuevo artículo) el botón es un círculo de ~40px con solo la flecha, y entre el botón y la tarjeta hay ~12px, no ~50px.
+- [ ] Al pasar el mouse sale «Volver» (title) y un lector de pantalla lo lee como «Volver» (aria-label).
+- [ ] Al hacer scroll el botón se queda visible arriba (sticky) y no tapa campos al no hacer scroll.
+- [ ] Clic regresa a la pantalla anterior con sus filtros; si se entró por URL directa, va al `fallback` de cada pantalla.
+- [ ] Detalle de pedido: el botón cierra el detalle y vuelve a la lista de pedidos (no navega con el historial).
+- [ ] Escáner del celular: el botón regresa a la pantalla anterior o a `/home`.
+- [ ] Revisar a la vista las pantallas que lo traen arriba: agregar/actualizar producto, agregar/actualizar artículo, clientes, mis datos, mi perfil, compra, entregas por zona, carga de archivo, gastos y logos: el formulario queda pegado al botón y nada se encima.
+- [ ] Con el modo oscuro y sin el diseño jade el botón se sigue viendo con borde.
+
+### 2026-12-16 Buscador de Producto en Nuevo artículo: mismo alto que un campo
+Dónde vive: `tema-jade.scss`, regla «Buscadores en píldora» (`.vf-product-search__input` y `.vf-product-search__wrap`).
+Lo usan `variante/agregar` y `variante/update-variante`.
+
+Debe comprobar:
+- En `/tienda/venta`, el buscador «Buscar producto por nombre o código…» mide lo mismo que el campo Talla (~44px), no ~70px.
+- En Actualizar artículo, si se muestra el buscador, también mide ~44px.
+- Escribir en el buscador sigue mostrando la lista de productos debajo, y al elegir uno se llena el producto.
+- En celular (≤576px) el texto del buscador sigue en 16px o más (sin zoom de Safari).
+
+### 2026-12-16 Agregar y actualizar producto: precio de venta mayor a $0 (QA 2.1, segunda vuelta)
+Dónde vive: `AddComponent.buildForm` (validador `min(0.01)` en `precioVenta`) y el mensaje en `add.component.html`.
+
+Debe comprobar:
+- [ ] Precio de venta `0` → bajo el campo sale «Tiene que ser mayor a $0.» y «💾 Guardar» queda deshabilitado.
+- [ ] Precio de venta `0.00` → lo mismo.
+- [ ] Precio de venta `0.01` → no hay error y se puede guardar.
+- [ ] Precio de venta `abc` → «Número válido requerido» (el texto de antes).
+- [ ] Editar un producto que ya estaba en $0 → el campo sale en rojo y no deja guardar hasta ponerle precio.
+- [ ] El pie dice «Falta llenar o corregir: …» y nombra «Precio de venta».
+
+### 2026-12-16 Nuevo y Actualizar artículo: los textos no llevan código (QA 2.3, segunda vuelta)
+Dónde vive: `shared/sin-codigo.validator.ts` (`sinCodigo`, `ETIQUETA_O_SCRIPT`), usado en `variante/agregar` (formulario de arriba y cada talla extra) y `variante/update-variante`. El back hace la misma revisión.
+
+Debe comprobar:
+- [ ] Presentación `<i>QA</i>` → bajo el campo sale «No puede llevar código. Escribe solo el texto.» en rojo y «💾 Guardar artículo» queda deshabilitado, con el aviso «Quita el código de los campos marcados en rojo…».
+- [ ] Lo mismo en talla, color, marca, contenido neto y descripción (`<script>alert(1)</script>`, `javascript:alert(1)`).
+- [ ] Con dos tallas extra, poner código solo en la descripción de la segunda → se marca esa talla y no deja guardar.
+- [ ] Quitar el código → el aviso se va y se puede guardar.
+- [ ] `2 < 3 piezas` y `Te quiero <3` → sin aviso.
+- [ ] Actualizar artículo con código en la marca → aviso bajo la marca y «Guardar» deshabilitado.
+
+### 2026-12-16 Agregar/editar producto: nombre, marca, descripción y contenido sin código (QA 2.1, segunda vuelta)
+Dónde vive: `AddComponent.sinCodigo` y `mensajeDeError` (`src/app/productos/producto/add/add.component.ts`), mensaje bajo el campo en `add.component.html`.
+
+Debe comprobar:
+- [ ] Nombre `QA <b>PRODUCTO</b>` → bajo el campo «No puede llevar código. Escribe solo el texto.», «Guardar» deshabilitado y «Falta llenar» nombra Nombre.
+- [ ] Descripción con `<script>alert(1)</script>`, marca `<img src=x>` o contenido `javascript:x` → el mismo mensaje en su campo y «Guardar» deshabilitado.
+- [ ] Nombre `Te quiero <3` y descripción `2 < 3 piezas` → se puede guardar.
+- [ ] Editar un producto que ya tenía `<b>` en el nombre → el campo sale marcado al tocarlo y no deja guardar hasta quitarlo.
+- [ ] Si el back responde 400 «El nombre no puede llevar código…» (llamada directa) → el aviso «Error al guardar» muestra ese mensaje.
+
+### 2026-12-16 Deploy de QA y de producción en fila (concurrency)
+Dónde vive: `.github/workflows/producto-actions-qa.yml` y `proyecto-front-actions.yml`.
+
+Debe comprobar:
+- [ ] Dos merges a `qa` con segundos de diferencia → la segunda corrida espera a que termine la primera, y QA queda con el código del último merge.
+
+### 2026-12-16 Agregar/editar producto: aviso «¿Actualizar también el viaje?» con el texto nuevo
+Dónde vive: `AddComponent.preguntarActualizarViaje` (`src/app/productos/producto/add/add.component.ts`).
+
+Debe comprobar:
+- [ ] Producto en un viaje con flete $20 por pieza; en la calculadora se pone $30 y se guarda → el aviso dice que lo ya vendido de ese viaje también contará con el flete nuevo y que el total y la ganancia de esas ventas no cambian.
+- [ ] «Sí, actualizar el viaje» → en Fletes el producto queda en $30 y «Recuperado» del viaje sube también por lo ya vendido.
+- [ ] «No, dejar el viaje como está» → el viaje sigue en $20.
 
 ### 2026-12-16 — Liquidar / abonar desde Mis pedidos: «¿Ya se lo llevó?» sale después del aviso del cobro (hotfix)
 
@@ -45,26 +361,188 @@ Debe comprobar:
 - [ ] Editar artículo con producto «BLUSA», talla «M» y color «ROJO» → debajo dice «BLUSA · M · ROJO»; sin talla ni color → «BLUSA»; sin nada → «Artículo».
 - [ ] Quitar una foto (✕) en editar producto o artículo → el aviso dice «Se quitará esta foto de «…»» con el nombre, no el del archivo; un nombre con `<b>` se ve como texto, no como negritas.
 
-### 2026-12-15 — Rifa caducada: «Activar rifa real» solo si no se ha sorteado en real (hotfix)
+### 2026-12-16 — Cinta (admin): el conteo dice cuántas frases se ven hoy, y la liga no dice «ya no existe» mientras carga
+**Dónde:** `admin/cinta` (`GestionCintaComponent.activos` / `seVeHoy` / `descripcionDeLiga` / `estadoDePromociones`).
+**Debe comprobar:**
+- 4 frases sueltas encendidas + 1 ligada a un descuento activo hoy + 1 ligada a una campaña apagada → «Frases · 5 de 6 se ven hoy».
+- Una frase apagada (👁️) nunca cuenta, esté ligada o no.
+- Si `promociones-para-ligar` falla (lista vacía) → las ligadas no cuentan y las sueltas sí.
+- Mientras `promociones-para-ligar` no responde → la frase ligada dice «🔗 Campaña · revisando…», nunca «que ya no existe».
+- Si `promociones-para-ligar` falla → «🔗 Descuento por cantidad · no se pudo revisar si se ve hoy».
+- Ya cargadas, una frase ligada a la campaña 99 que no viene en la lista → «🔗 Campaña que ya no existe · hoy no se ve».
 
-Pedido del dueño: "si ya caducó la rifa, solo se pueda activar si no se ha realizado real; si ya se realizó no se va a poder, pero que avise y que quede claro". Va con el hotfix del back `hotfix/rifa-real-ya-sorteada` (400 al regresar a prueba una rifa con giros).
+### 2026-12-16 — Cinta de anuncios: frases ligadas a la campaña o a un descuento por cantidad, con explicación y botón al chat
+**Dónde:** `cinta` (`CintaComponent.tieneDetalle` / `abrirDetalle` / `preguntarEnElChat` / `fechaLegible`), `cinta.model.ts` (`problemaDeLaFrase`, `diceGrupo`), `CintaService.crear` / `actualizar` / `promocionesParaLigar`, `admin/cinta` (`GestionCintaComponent`) y `ChatbotService.abrirCon` + `ChatbotComponent.ngOnInit`.
+**Debe comprobar:**
+- Frase sin explicación ni promoción → se pinta como texto, sin clic (como antes).
+- Frase con `promocion` o `explicacion` → es un botón con «›»; al darle clic se abre la ventana con el texto de la frase como título.
+- Descuento por cantidad con `piezasMinimas = 3` y 2 artículos → la ventana dice «Llevando 3 piezas o más de estos productos (puedes combinarlos)…» y lista los 2 con su precio; con `articulosDeMas = 4` → «y 4 productos más.». En ninguna parte dice «grupo».
+- Campaña sin explicación → «Pregúntanos en el chat cómo participar.»; con explicación → se ve la explicación con sus saltos de línea.
+- `hasta = 2027-01-06` → «Válido hasta el 6 de enero.»; `hasta = null` → no sale esa línea.
+- «💬 Preguntar en el chat» → se cierra la ventana, se abre el chat (si estaba minimizado) y la caja trae «Quiero saber más de: {frase}» **sin mandarlo**. Con el chat oculto por bloqueo → no hace nada.
+- La ventana se cierra con ✕, con clic fuera de la caja, con Escape y al cambiar de pantalla.
+- Una explicación con `<b>` guardada por otra vía se ve como texto (no se interpreta como HTML).
+- Admin: el selector «Cuándo se ve» lista campañas y descuentos con «activa hoy» / «apagada o fuera de fechas»; si `promociones-para-ligar` falla, solo queda «Siempre».
+- Admin: texto con `<script>` o `javascript:` → aviso rojo y + Agregar deshabilitado; explicación de más de 300 → no deja escribir más (maxlength).
+- Admin: frase ligada a un descuento con «Grupo» en el texto o la explicación → aviso «En la tienda no se usa la palabra «grupo»…» y no deja guardar; la misma frase con «Siempre» o con campaña → sí deja.
+- Admin: al agregar, se manda `campanaId` o `descuentoPorCantidadId` según la opción (nunca los dos) y la explicación sin espacios de sobra (vacía → `null`); el formulario se limpia.
+- Admin: Editar carga el texto, la liga y la explicación de la frase; Guardar manda los tres; Cancelar los limpia.
+- Admin: en la lista, una frase ligada muestra «🔗 Campaña: X · se ve hoy» o «· hoy no se ve»; si la promoción ya no existe, «… que ya no existe · hoy no se ve».
+- `CintaService.actualizar` no manda el campo `promocion`.
 
-Dónde: `BoletosRifaComponent.toggleModoPrueba`, `aplicarModoPrueba` (error 400), `avisarRifaYaSorteadaEnReal`, `seleccionarRifa` (limpia el estado del sorteo); texto del recuadro 🧪/🔴 en `boletos-rifa.component.html`.
+### 2026-12-16 — Campañas: el precio de un juguete agotado se puede bajar si está más caro que su venta (QA 2.7)
+**Dónde:** `campanas` (`CampanasComponent.precioBloqueado`, casilla «Precio de campaña» en `campanas.component.html`).
+**Debe comprobar:**
+- Juguete agotado (stock 0) con precio de campaña 400 y venta 285 → la casilla de precio está **habilitada** y marcada en rojo; al bajarla a 285 o menos y salir del campo, el aviso se va y la casilla vuelve a quedar bloqueada.
+- Juguete agotado con precio de campaña menor o igual a su venta → la casilla sigue bloqueada (como antes).
+- Juguete con stock → la casilla siempre se puede cambiar.
+- Mientras se escribe en la casilla de un agotado (por ejemplo «2», «25», «250») no se bloquea a media escritura.
 
-Debe comprobar:
-- [ ] Rifa REAL con giros → «Volver a prueba» muestra «Esta rifa ya se sorteó en real» y NO llama al back; el texto del recuadro dice «Ya se sorteó en real: no se puede reiniciar, regresar a prueba ni volver a activar».
-- [ ] Si el front no sabe que ya se giró (el estado no ha llegado) y el back responde 400 → mismo aviso «Esta rifa ya se sorteó en real» con el mensaje del back (no «No se pudo cambiar el modo»).
-- [ ] Rifa REAL sin giros → «Volver a prueba» funciona como antes.
-- [ ] Rifa REAL con giros → «🔄 Reiniciar» de la ruleta, y agregar un premio o cambiar su giro (que piden reiniciar), muestran «Esta rifa ya se sorteó en real» sin llamar al back. Si el back responde 400 al reiniciar → mismo aviso con su mensaje.
-- [ ] Rifa de PRUEBA con giros → «Reiniciar» sigue funcionando como antes.
-- [ ] Otras pantallas (Agregar rifa «Reiniciar», Rifa del mes «Reiniciar», Buscar rifa «Recuperar») en una rifa real ya sorteada → muestran el mensaje del back «La rifa #N ya se sorteó en real… No se puede reiniciar…» y no cambian nada.
-- [ ] Rifa de PRUEBA caducada → el recuadro dice «Ya caducó y no se ha sorteado en real…»; «Activar rifa real» pide confirmar con la fecha de fin de boletos y los 4 puntos (se reabre, se borran los giros de práctica, sortear hoy, ya no regresa); «Cancelar» no cambia nada; «Sí, activar rifa real» la deja real y activa.
-- [ ] Rifa de PRUEBA que no ha caducado → sigue el aviso de siempre «Aún no es la fecha de la rifa».
-- [ ] Cambiar de una rifa girada a otra sin giros: mientras carga, la segunda no se toma por girada.
+### 2026-12-15 — Campañas: botones según permiso, nombre y descripción sin código y precio de campaña no mayor que el de venta (QA 2.7)
+**Dónde:** `campanas` (`CampanasComponent.puedeEditar`, `puedeVerReporte`, `problemaDelNombre`, `problemaDeLaDescripcion`, `esMayorQueVenta`, `motivosParaNoGuardar`, `refrescarOrden`, `cuantosMasCarosQueVenta`).
+**Debe comprobar:**
+- Admin → ve «Nueva campaña» y en cada tarjeta Editar, Activar/Apagar, Reporte, Duplicar y Eliminar.
+- Perfil con la pantalla `productos/campanas` sin ✏️ Editar → ve la lista sin esos botones y sin Reporte; el texto vacío no dice «Crea una…».
+- Perfil con Ver y ✏️ Editar → ve Nueva campaña, Editar, Activar/Apagar, Duplicar y Eliminar, pero **no** Reporte.
+- Nombre `QA <b>X</b>` o `javascript:x` → aviso bajo el campo «…no puede llevar código…», sale en la lista de motivos y «Guardar campaña» queda apagado; `Reyes "2x1"` o `Juguetes < 100` → sin aviso.
+- Descripción con `<script>` → aviso bajo la descripción y Guardar apagado; con varios párrafos → sin aviso.
+- Juguete de $100 con precio de campaña 150 → la casilla se marca, «No puede ser mayor que el precio de venta.», el motivo con su nombre y Guardar apagado; 100 o 99.99 → sin aviso.
+- Abrir una campaña vieja con un juguete más caro que su venta → ese juguete sale primero en la lista (antes que los «sin descuento») con el aviso «⚠ 1 juguete con el precio de campaña mayor que el de venta…».
+- El encabezado dice «Catálogo» (ya no «Catálogo · solo administrador»).
+- La ventana de Eliminar sigue mostrando el nombre como texto (`<b>` sin negrita).
 
-### 2026-12-14 — Ruleta de plataformas: «Nadie tiene boletos» con boletos cargados (hotfix)
-**Dónde:** `rifas/boletos-rifa/boletos-rifa.component.ts` (`totalDeBoletos`, `irAPaso('ruleta')`)
-**Debe comprobar:** una rifa de plataformas con participantes y boletos cargados por la carga agrupada entra a «3 Ruleta» sin el aviso «Nadie tiene boletos» (antes sumaba `concursante.boletos`, que esa carga no actualiza, y daba 0 con 83 boletos); con participantes pero sin ningún boleto cargado el aviso sigue saliendo; si los boletos todavía se están cargando no se bloquea; el total del aviso coincide con «Resumen de todos los boletos».
+### 2026-12-15 — Grupos de precio por cantidad: botones según permiso, nombre sin código, mínimo entero y ventana de Eliminar como texto (QA 2.6)
+**Dónde:** `precio-cantidad/grupos-precio` (`GruposPrecioComponent.puedeEditar`, `problemaDelNombre`, `problemaDelMinimo`, `puedeGuardar`, `eliminar`).
+**Debe comprobar:**
+- Admin → ve «Nuevo grupo» y en cada tarjeta Editar, Apagar y Eliminar.
+- Perfil con la pantalla `productos/grupos-precio` pero sin ✏️ Editar → ve la lista sin esos botones; «Todavía no hay grupos.» sin la frase de crear.
+- Perfil con Ver y ✏️ Editar (o la excepción de Editar de la persona) → ve los botones.
+- Nombre `<b>Navidad</b>` o `javascript:x` → «El nombre no puede llevar código…» y «Guardar grupo» apagado; `D'ANGELO` o `Bolsas < 100` → sin aviso.
+- Mínimo 2.5, 1, vacío o -3 → «El mínimo de piezas debe ser un número entero de 2 o más.» y Guardar apagado; 2 y 10 → sin aviso.
+- Grupo guardado antes con nombre `<b>X</b>` → «Eliminar» muestra `¿Eliminar «<b>X</b>»?` con las etiquetas como texto, no en negrita.
+- La promoción mayor que el precio normal sigue apagando Guardar (PR #15).
+
+### 2026-12-15 — Agregar artículos: el stock se llena solo con 1 artículo y se respeta lo escrito a mano
+**Dónde:** `shared/alta-articulos` (`AltaArticulosComponent.llenarStockPorDefecto`, `stockSugeridoPara`, `stockEscritoAMano`, `aplicarMismoStock`; campo `stockAutomatico` de cada formulario).
+**Debe comprobar:**
+- Producto con 1 libre, 1 artículo → el stock viene en 1, sin «Falta: stock», y se puede guardar sin pulsar «Aplicar».
+- Producto con 10 libres, 1 artículo → el stock viene en 10; «Te quedan 0».
+- 10 libres, 1 artículo, la persona escribe 4 → se queda en 4 (no vuelve a 10); «Te quedan 6».
+- 10 libres, cambiar la cantidad de 1 a 2 → los dos stocks quedan vacíos (el 10 que puso la pantalla se quita); si el primero se escribió a mano, ese se conserva.
+- 3 libres, 3 artículos → cada uno viene con 1.
+- 10 libres, 3 artículos → los tres vacíos.
+- «Mismo stock para todos» = 2 y «Aplicar» → todos en 2; luego cambiar la cantidad no los pisa.
+- Volver a 1 artículo después de escribir a mano → se conserva lo escrito.
+
+### 2026-12-15 — Agregar producto: solo espacios, mensajes por campo y aviso de error que no se cierra solo (fallas 2.1.2, 2.1.3 y 2.1.4 de QA)
+**Dónde:** `productos/producto/add` (`AddComponent.sinSoloEspacios`, `mensajeDeError`, `buildForm`, error de `ejecutarGuardar`).
+**Debe comprobar:**
+- Nombre, marca, descripción o código con solo espacios → el campo se marca con «No puede ser solo espacios», sale en «Falta llenar» y Guardar queda deshabilitado.
+- Nombre vacío → «Campo requerido»; nombre de 101+ caracteres → «Máximo 100 caracteres (llevas N)».
+- Stock -5 → «No puede ser negativo» (antes decía «Campo requerido»).
+- Nombre con espacios a los lados → se manda sin ellos.
+- El back responde 409 por código repetido → el aviso «Error al guardar» muestra su mensaje y se queda hasta pulsar «Entendido»; el formulario no se borra.
+
+### 2026-12-14 — Perfiles y menús: fallas 1.1.3, 1.2.3, 1.2.6 y 1.3.4 de QA
+**Dónde:** `navbar` (`cargarMenusExtra`, `armarMenusExtra`, grupo «Otros menús» del template); `shared/rutas-de-la-app.ts` (`RUTAS_QUE_YA_PINTA_EL_MENU`, `rutaExisteEnLaApp`); `menu-admin/gestion` (`rutaExiste`, aviso al guardar); `menu-admin/gestion-roles` (`sePuedeRenombrar`); `usuarios/add-usuarios` (`estadoEditar`, `ciclarEditar`, botón ✏️ por pantalla); `UsuarioService.miMenu` y `…ExcepcionEditar`.
+**Debe comprobar:**
+- Menú «Pruebas» nuevo con una pantalla de ruta existente que el menú fijo no pinta, dada a un perfil → quien tiene ese perfil la ve en el menú izquierdo dentro de «Pruebas»; quien no la tiene, no.
+- Pantalla con ruta que la app no tiene (ej. `inventado/x`) → no sale en el menú; en Gestión de menús la fila dice «⚠️ no existe en la app» y al guardar sale el aviso amarillo «Guardado, pero la ruta no existe en la tienda».
+- Pantalla nueva sin grupo → sale suelta, con su icono (o 📄).
+- Una ruta que el menú fijo ya pinta (ej. `productos/buscar`) no sale repetida en «Otros menús».
+- Sin sesión no se pide `/v1/usuarios/mi-menu`; si esa petición falla, el menú fijo sale igual.
+- Al estar en una pantalla de «Otros menús», al abrir el menú queda abierto ese grupo.
+- Gestión de perfiles: el ✏️ de ROLE_ADMIN y ROLE_USUARIO sale deshabilitado con el aviso; un nombre repetido muestra el mensaje del back.
+- Usuarios → editar persona → excepciones: el botón ✏️ de cada pantalla cicla «Editar según su rol» → «✏️ Puede editar» → «✏️ No puede editar» → «Editar según su rol», y cada cambio se guarda; el contador del grupo cuenta también las de Editar.
+- Si el back falla al guardar Editar → alerta con el `mensaje` del back.
+
+### 2026-12-14 — Cada pantalla pide su propio permiso al abrirla (no basta con otra del mismo grupo)
+**Dónde:** `guard/pantalla.guard.ts` (`data.pantallaExacta`); rutas hijas de `productos` (`producto-routing.module.ts`), `admin` (`admin-routing.module.ts`), `rifas` (`rifas-routing.module.ts`), `gastos` (`mis-gastos-routing.module.ts`), `gestion-menu` (`menu-admin.module.ts`) y `reportes` (`reportes-routing.module.ts`).
+**Debe comprobar:**
+- Perfil con solo «Productos» (`productos/buscar`): escribir /productos/agregar → aviso «Esa pantalla no está disponible para tu cuenta.» y lo regresa a la Tienda. /productos/buscar, el ✏️ Actualizar y el 🔍 Detalle sí abren.
+- Perfil con solo «Agregar producto» (`productos/agregar`): /productos/agregar abre; /productos/buscar, /productos/update y /productos/detalle-producto/1 se bloquean.
+- Perfil con solo `admin/chat`: /admin/chat abre; /admin/negocio, /admin/cache y /admin/promociones se bloquean.
+- Perfil con solo `rifas/buscar`: /rifas/agregar, /rifas/mes y /rifas/boletos se bloquean; /rifas (redirige a agregar) también.
+- Perfil con `gastos/buscar`: /gastos/buscar y /gastos/agregar abren. Sin él, los dos se bloquean.
+- Perfil con solo `gestion-menu`: /gestion-menu abre y /gestion-menu/roles se bloquea; con solo `gestion-menu/roles`, al revés.
+- Perfil con solo `reportes/corte-caja`: abre en la pestaña del corte, y /reportes se bloquea. Con solo `reportes`, /reportes/corte-caja se bloquea.
+- ROLE_ADMIN (tiene todas las pantallas): todas las direcciones de arriba siguen abriendo.
+
+### 2026-12-13 — Foto en el carrito para lo agregado desde el detalle
+**Dónde:** `variante/detalle-variante` (`toResumen` manda `imagenUrl` de la primera foto).
+**Debe comprobar:**
+- Agregar al carrito desde el detalle de un artículo con fotos → en el carrito el botón 🖼 está prendido y abre la primera foto.
+- Artículo sin fotos (o cuyas fotos solo traen base64) → el botón 🖼 sigue apagado, sin error.
+
+### 2026-12-13 — Re-prueba QA del menú del cliente (segunda vuelta)
+**Dónde:** `variante/buscar` (`yaTodoEnCarrito`, `textoDeStock`, renglón «Creado» con `puedeFiltroFecha`); `variante/detalle-variante` (`cargaInicialCompletada` pública, `toResumen` con `nombreProducto` y `productoId`); `flores/configurar` (texto para 1 flor).
+**Debe comprobar:**
+- «Creado»: el cliente no lo ve en las tarjetas de la Tienda (aunque tenga `tienda/buscar`); el admin con la acción `filtro-fecha-creacion` sí lo ve.
+- Tarjeta de la Tienda con todas sus piezas ya en el carrito → la etiqueta dice «Ya está en tu carrito» (no «Agotado») y el botón «🛒 En tu carrito» está apagado con la ayuda «Ya tienes todas en tu carrito». Con stock 0 → «Agotado» como antes. Con 3 y 1 en el carrito → «2 unidades».
+- Agregar al carrito desde el detalle del artículo → en el carrito sale el nombre del producto, no «Artículo #<id>».
+- Detalle de un artículo: mientras llegan las fotos dice «Cargando imágenes…»; si al terminar no hay fotos, o el servidor falla, dice «Sin imágenes disponibles».
+- Arma tu ramo con 1 flor → «Elige el color de tu flor» (no «Reparte tus 1 flor»); con 5 → «Reparte tus 5 flores entre colores».
+
+### 2026-12-13 — Correcciones de las pruebas QA menú por menú del cliente
+**Dónde:** `navbar` («Inicio», contraste del carrito en oscuro); `variante/buscar` (`avisoRangoPrecio`, «unidad», «Creado» solo admin); `variante/detalle-variante` (`avisoOtroArticulo`, error 400, título, «Ya tienes todas en tu carrito»); `variante/venta-variante` (columna Artículo, código y stock solo admin, `resumenDelPedidoParaConfirmar`, espacio para los botones flotantes); `CarritoVarianteService.agregar` (`nombreProducto`); `clietes/mis-datos` (`cpCodigoQueFallo`); `pedidos/mis-pedidos` (`textoCliente$`, `buscarComoCliente`, `MAXIMO_DIGITOS_NUMERO_DE_PEDIDO`); `favoritos` (`textoDeStock`); `chatbot` (`separarNegritas`); `qr-ventas-jade` (`revisarArticulo`, `enlaceDeArticulo`); `ThemeService` (`tema_elegido`); `clietes/mi-perfil` (validador sin solo espacios, `cerrarSesionPorUsuarioNuevo`); `clietes/mensaje-de-error-del-servidor.ts`; `flores/configurar` (`textoDeFlores`, `numeroDePasoListon`, `numeroDePasoEntrega`); `PantallaGuard` (aviso al regresar).
+**Debe comprobar:**
+- M1-7: el primer renglón del menú lateral dice «Inicio».
+- M1-6: en modo oscuro, con algo en el carrito, el ícono del carrito del menú se ve claro y el contador se lee (fondo claro, número oscuro). En modo claro se ve igual que antes.
+- M2-5: en Tienda, precio mínimo 500 y máximo 100 → «El precio mínimo no puede ser mayor que el máximo.» y no busca; mínimo -5 → «Los precios no pueden ser negativos.»; 100 y 500 → busca normal.
+- M2-11: una tarjeta con 1 pieza dice «1 unidad»; con 3, «3 unidades». El cliente no ve «Creado»; el admin sí.
+- M2-8: `/tienda/detalle/<id que no es de ese producto>?productoId=<id real>` → muestra otro artículo del producto y el aviso «El artículo de esta liga ya no está disponible…». `/tienda/detalle/abc` (el back responde 400) → «No encontramos ese artículo. Búscalo en la tienda.».
+- M2-9: en el detalle, con todas las piezas ya en el carrito → el botón dice «Ya tienes todas en tu carrito» y está apagado; con stock 0 → «Sin stock».
+- M3-2: el carrito del cliente tiene columna «Artículo» con el nombre del producto y NO tiene «Código de barras» ni «Stock orig.»; el admin sí ve las dos. Un carrito viejo guardado sin nombre → «Artículo #<id>». Carrito vacío → el aviso ocupa todo el ancho de la tabla.
+- M3-8: «Generar pedido» → el aviso lista hasta 5 renglones «2 × Nombre (talla · color)», «y N más…» si hay más, y «Entrega: <lugar elegido>» o «sin especificar». Un nombre con `<b>` se ve como texto, no en negritas.
+- M3-9: en computadora (1440 px), el botón de TikTok y los demás redondos ya no tapan «Generar pedido». En celular se ve igual que antes.
+- M3-7: en Mis datos, un CP que el servicio no encuentra o no contesta → sale el aviso y NO aparece a la vez «Buscando el municipio…», ni siquiera al salir del campo. Cambiar el CP y volver a escribir el mismo → sí lo vuelve a buscar.
+- M4-7: como cliente, escribir «12345» rápido en Mis pedidos → una sola búsqueda al dejar de escribir (ver en la pestaña Red). «99999999999» (11 dígitos) → no se pregunta al servidor y sale «No encontramos ese pedido entre los tuyos». Letras → «Escribe solo el número…». Borrar todo → vuelve la lista. El admin busca igual que antes.
+- M4-5: cliente abre `/pedidos/historial-mp` → regresa a la Tienda con el aviso «Esa pantalla no está disponible para tu cuenta.».
+- M7-5: en Favoritos, un artículo con 1 pieza que ya está en el carrito → «Ya está en tu carrito» y el botón «🛒 Ya está en tu carrito» apagado; con stock 0 → «Agotado» y «🚫 Sin stock»; con 3 y 1 en el carrito → «2 unidades».
+- M8-4: respuesta del asistente con «**Termo**» → «Termo» en negritas, sin asteriscos. «**<img src=x>**» → se ve el texto, no una imagen. Un código de barras dentro de las negritas sigue siendo botón de copiar.
+- M9-4: en QR → Artículo, «99999999» → «Buscando el artículo…» y luego «No encontramos el artículo #99999999…», sin QR. Un número real → «✅ <nombre>» y el QR lleva `?productoId=`. Si el servidor no contesta → deja hacer el QR con el aviso «No pudimos revisar si el artículo existe…».
+- M9-5: la ayuda dice que el número va al final de la dirección del artículo.
+- M10-2: elegir modo claro de noche y recargar → sigue claro; elegir oscuro de día y recargar → sigue oscuro. Sin haber elegido nunca (borrar `tema_elegido` de localStorage) → por la hora, como antes.
+- M11-5: en Mi perfil, usuario con solo espacios → «Escribe tu nombre de usuario» y no se manda nada.
+- M11-6: cambiar el usuario en Mi perfil → se cierra la sesión y sale «Vuelve a iniciar sesión con tu usuario nuevo: <usuario>». Guardar sin cambiar el usuario → «¡Perfil actualizado!» y la sesión sigue.
+- Mensajes del servidor como texto: Cambiar contraseña con la actual mal → sale el mensaje del servidor («La contraseña actual es incorrecta» o similar), no «No se pudo cambiar la contraseña.». Mi perfil con un usuario ya usado → «Ese nombre de usuario ya está en uso». Si el servidor manda una página HTML o un texto de más de 300 letras → sale el aviso genérico.
+- M5-10: en Arma tu ramo sin accesorios los pasos van 1, 2, 3, 4 (listón), 5 (entrega); con accesorios 1…6; al editar sin listón, la entrega es el 4 o el 5. Con 1 flor → «1 flor», «Falta 1 flor por repartir» y «Reparte tus 1 flor entre colores».
+
+### 2026-12-12 — Correcciones de las pruebas QA de login, registro y ronda exploratoria
+**Dónde:** `login/verificar-correo` (`ngOnInit`, `reenviarCodigo`, `alCambiarCodigo`, `codigoSolicitado`, `avisoMsg`); `usuarios/add-usuarios` (`agregarValidacionesDelRegistro`, liga «Iniciar sesión»); `validador/validador.ts` (`sinSoloEspacios`, `PATRON_USUARIO_SIN_SIGNOS`, `PATRON_CORREO_CON_DOMINIO`); `login/login-form` (maxlength del usuario); `chatbot` (`largoMaximoDelMensaje`, error 400); `ProductoService.getDataNombreCodigoBarra` (recorte a 100); `app-routing` (`demo-tablas` con `AdminGuardGuard`); `variante/buscar` (`buscando` empieza en true, «Cargando productos…»); imágenes de respaldo `alFallarImagen` en login y registro; `olvide-password.volverACambiarCorreo`; `.split-page` de login y registro (lugar del menú lateral); botón deshabilitado en modo oscuro; ruta `''` y aviso de `rifas/ruleta-publica`.
+**Debe comprobar:**
+- R-01: abrir `/login/verificar-correo?u=<usuario>` en una pestaña nueva → NO manda código solo; dice «Toca Enviar código…» y el botón dice «Enviar código». Al tocarlo → aviso verde «…te enviamos un código…» y contador de 60 s. Desde el registro o el login sin verificar → ya viene con el contador y sin volver a mandar.
+- R-10: «Reenviar código» → aviso verde «…te enviamos un código nuevo. El anterior ya no sirve.» y la caja del código se vacía.
+- R-07: el texto de arriba ya no afirma «Enviamos un código»; dice «Si tu cuenta necesita verificarse…».
+- R-02: pegar «12a3b4c56» en la caja del código → queda «123456»; escribir letras no hace nada; nunca pasa de 6.
+- Registro (R-04, R-09, B2.4, H-03, X13): usuario «ab» → «Mínimo 3 caracteres»; «   » → «No puede ser solo espacios»; «<b>x</b>» → «No puede llevar los signos…»; 101 letras → «Máximo 100»; correo «abc@dominio» → «Formato inválido…»; «abc@dominio.com» pasa. Al ACTUALIZAR un usuario existente (admin) no se exigen estas reglas.
+- H-11: en el registro, «Iniciar sesión» se alcanza con Tab y lleva a `/login`.
+- X12: el usuario del login no deja escribir más de 150 caracteres.
+- X17: la caja del chat no deja pasar de 1000 caracteres y desde 900 muestra «N de 1000 caracteres»; si el back responde 400 sale «No pude leer tu mensaje…», no «No pude conectar».
+- X4: buscar con 150 caracteres en un buscador de productos → la petición lleva solo los primeros 100 (ver en la pestaña Red) y no sale error 400.
+- H-08: `/demo-tablas` sin sesión → manda a `/login`; con cliente → a `/tienda/buscar`; con admin → abre.
+- R-06: entrar a `/tienda/buscar` con la red lenta → «Cargando productos…» y ya no «No se encontraron productos» antes de que lleguen.
+- H-01: en `/login` y `/usuarios/registrar`, si la imagen de presentación de la API no carga (URL rota o micro caído) → ese lugar muestra la imagen de respaldo y no el ícono roto con «imagen 1/2/3». Si sí carga → se ve la de la API.
+- H-02: `/login/olvide-password` → mandar código → escribir algo en el código y la contraseña → «← Cambiar correo» → «Enviar código» otra vez → el paso 2 sale vacío y sin mensajes rojos.
+- H-04: en computadora (más de 768 px de ancho), en `/login` y `/usuarios/registrar` el menú lateral se ve completo a la izquierda, sus botones (🏠, 🔑, 🌙) se pueden tocar y al pasar el mouse se abre encima de la pantalla; las imágenes ya no quedan debajo del menú. En celular se ve igual que antes.
+- H-05: en modo oscuro, «Entrar» del login y «Registrarse» deshabilitados → texto gris apagado, no blanco en negritas. Al llenar el formulario → vuelven a su color normal.
+- H-09: `/ruleta` sin número → «Por ahora no hay una ruleta para mostrar…»; `/ruleta/<id de una rifa real>` → la ruleta como antes; `/ruleta/abc` → el mismo aviso.
+
+### 2026-12-03 — Filtros por defecto: guardar limpia la memoria de Tienda/Productos
+**Dónde:** `admin/filtros-defecto` (`guardar`, rama `next`)
+**Debe comprobar:** abrir Tienda → Buscar y Productos → Buscar (sin categoría), ir a Filtros por defecto, marcar categoría en las dos y Guardar, volver a las dos SIN recargar → las dos abren con esa categoría. Quitarla y guardar → abren sin categoría.
+
+### 2026-12-03 — Filtros por defecto: la categoría no coincidía por mayúsculas
+**Dónde:** `NegocioService.opcionDeLista`, `variante/buscar.validarPorDefecto`, `productos/producto/all` (`ngOnInit`)
+**Debe comprobar:** el back guarda `JUGUETES`; si la lista de Tienda trae «Juguetes» la categoría del por defecto se pone igual (con la ortografía de la lista). `opcionDeLista('JUGUETES',['Juguetes'])` → `'Juguetes'`; `('X',['Juguetes'])` → undefined; `(null, [...])` → undefined.
+
+### 2026-12-03 — Filtros por defecto: lo guardado manda, el por defecto llena lo vacío
+**Dónde:** `NegocioService.mezclarConPorDefecto`, `variante/buscar` (`arrancarConFiltrosGuardados`, `validarPorDefecto`), `productos/producto/all` (`ngOnInit`, rama sin memoria)
+**Debe comprobar:** (1) admin SIN nada guardado + categoría por defecto marcada en Tienda y Productos → las dos pantallas abren con esa categoría. (2) admin CON casillas guardadas (ej. «Con stock») y sin categoría guardada → conserva sus casillas y le entra la categoría por defecto. (3) admin con categoría guardada distinta → gana la suya. (4) casillas por defecto (Con stock…) solo entran si el admin no tiene ninguna casilla marcada. (5) cliente/visitante en Tienda: ve la categoría/talla/color/marca/precio por defecto, NUNCA se le marcan casillas del panel. (6) categoría por defecto que ya no existe en la lista → se ignora (en Tienda cuenta solo la de artículos a la venta; si no cargan las opciones, se confía en el valor). (7) `mezclarConPorDefecto(null, {})` → `{}`; `({mostrarConStock:false}, {mostrarConStock:true})` → true; `({mostrarSinStock:true}, {mostrarConStock:true})` → conserva `mostrarConStock` sin cambiar.
+
+### 2026-12-02 — Filtros por defecto de tienda/buscar y productos/buscar
+**Dónde:** `admin/filtros-defecto` (pantalla nueva, ruta `admin/filtros-defecto`), `NegocioService.getFiltrosPorDefecto/actualizarFiltrosPorDefecto/valoresParaPantalla`, `variante/buscar` (`filtrosPorDefecto$`, `aplicarFiltrosPorDefecto`), `productos/producto/all`
+**Debe comprobar:** lista completa en `TESTS_PENDIENTES.md` del back (misma fecha): defaults solo sin filtros guardados, cliente/visitante sin cambios, opciones que ya no existen se ignoran, casillas Tienda/Productos por filtro, Guardar apagado hasta cargar.
 
 ### 2026-11-12 — Fletes: «Ver productos» de la card se desbordaba y «Piezas» no se entendía
 **Dónde:** `fletes/fletes.component.*` (`.fl-tabla-wrap--card`, `renglonesVisibles`, `filtroDetalle`, encabezado «Piezas del viaje» y su ayuda)
@@ -100,6 +578,23 @@ Debe comprobar:
 **Debe comprobar:**
 - [ ] acción → resultado esperado
 ```
+
+---
+
+### 2026-11-29 — Icono de sobre ✉️ parpadeante de WhatsApp en todas las páginas
+
+**Qué se hizo:** `app-aviso-whatsapp` (en `app.component.html`) consulta `GET /v1/whatsapp/pendientes` cada 15 s y, si el back dice `mostrarIcono`, pinta un sobre que parpadea (distinto del icono de WhatsApp de redes). Lleva a Sistema → WhatsApp. Sonido configurable por navegador con un interruptor en esa pantalla.
+**Dónde vive:** `shared/aviso-whatsapp/*`, `whatsapp/service/aviso-whatsapp-prefs.service.ts`, `WhatsappService.pendientes`, `admin/whatsapp/whatsapp-admin.component.*` (interruptor «🔔 Sonido del aviso»).
+**Compila** (`ng build --configuration development`); **no se ha visto en pantalla ni probado con el back**.
+
+**Debe comprobar:**
+- [ ] Con una conversación marcada y hora dentro del horario: aparece el sobre arriba a la derecha con el número y parpadea; al tocarlo abre `/admin/whatsapp`.
+- [ ] Fuera de horario, o sin conversaciones marcadas, o ya en `/admin/whatsapp`: no aparece.
+- [ ] Un usuario sin la pantalla `admin/whatsapp` nunca consulta nada (revisar la red) y no ve el icono; un visitante tampoco.
+- [ ] Sonido: con la casilla marcada suenan dos pitidos cuando sube la cantidad; desmarcada, mudo; la preferencia sobrevive a recargar. Sin localStorage no truena.
+- [ ] Error del back (403/401/red) → no aparece el icono ni se rompe la página.
+- [ ] No se encima con el chatbot (abajo a la derecha), la ayuda (abajo a la izquierda) ni el menú; de día y de noche se lee; en celular se acomoda; con «reducir movimiento» no parpadea.
+- [ ] Pestaña oculta → no consulta.
 
 ---
 
@@ -1074,6 +1569,7 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 - Abrir otra conversación mientras llega la respuesta de la anterior no mezcla los mensajes.
 
 
+
 ---
 
 ## Pruebas que solo estaban en `master` (campaña y fletes en producción, no llegaron a `dev`)
@@ -1103,3 +1599,230 @@ Debe comprobar: Catálogo → Campañas → Editar una campaña con juguetes: el
 **Depende del back de producción:** endpoints `/v1/campanas/**`, `/v1/grupos-precio-cantidad/**` y `/v1/precio-cantidad/calcular`, `admin/categorias`, `categoria` en `buscar-filtrado`/`admin/filtrar`, `renglones` y `pedidoId` en `/v1/ventas/save` de contado, `acepta=…,uuid` en el canal del escáner, `precioNormal`/`conPrecioDeCampana`/`tieneJuguetesConPrecioDeCampana`/`tieneCodigoDeCampana` en el detalle del pedido, filas de submenu `productos/campanas` y `productos/grupos-precio`.
 **Debe comprobar:** como administrador, buscar por nombre o código de barras un artículo recién creado, sin foto, con 1 de stock: aparece apagado con «Sin foto: agrégala para poder rifarlo» y no se puede elegir; uno deshabilitado dice «Deshabilitado: no se puede rifar»; uno con stock 0 dice «Sin stock: no hay pieza que entregar»; uno con stock, habilitado y con foto se elige como siempre. Un usuario que no es administrador sigue viendo solo los artículos que sí se pueden rifar.
 **Debe comprobar:** en Rifas → Rifa del mes y Rifas → Boletos, como administrador, buscar por nombre o código de barras un artículo sin foto, deshabilitado o sin stock: aparece apagado con su motivo y no se puede elegir; uno que sí se puede rifar se elige igual que antes. Un usuario que no es administrador sigue viendo solo los que se pueden rifar.
+
+## 2026-12-02 — Agregar artículos: con 1 libre, el artículo nace con stock 1
+**Dónde:** `shared/alta-articulos/alta-articulos.component.ts`, `nuevoFormulario()` (lo usa productos/agregar al guardar, productos/buscar y tienda).
+**Debe comprobar:**
+- [ ] Producto con stock 1 y 0 en artículos (libre = 1) → el artículo 1 trae Stock = 1 y «Guardar 1 artículo» queda habilitado sin escribir en «Mismo stock para todos» ni pulsar Aplicar.
+- [ ] Libre = 3, «¿Cuántos artículos?» = 1 → el stock del artículo viene vacío y Guardar deshabilitado hasta escribirlo.
+- [ ] Libre = 3 con «Mismo stock» = 2 + Aplicar → los artículos nuevos siguen naciendo con 2.
+- [ ] Libre = 0 → aviso «no queda stock libre», sin formularios.
+
+## 2026-12-02 — Los formularios se limpian después de guardar (productos/agregar, productos/update, tienda/update)
+**Dónde:** `productos/producto/add/add.component.ts` `resetForm()` (lo usan productos/agregar y productos/update); `productos/producto/update/update.component.ts` `ngOnDestroy()`; `variante/update-variante/update-variante.component.ts` `actualizar()` y `ngOnDestroy()`.
+**Causa:** `resetForm()` solo vaciaba los campos del formulario; la categoría (`palabraClaveSeleccionada`), el cálculo de precio pendiente y los viajes se quedaban. Al salir de las pantallas de edición, el producto/artículo editado seguía guardado en `ProductoService.productoUpdate` / `VarianteService.varianteUpdate`.
+**Debe comprobar:**
+- [ ] productos/agregar: guardar un producto con categoría «JUGUETES» y cerrar «Agregar artículos» → la caja de Categoría queda vacía y el siguiente producto se guarda sin categoría (`palabraClaveId: null`).
+- [ ] productos/agregar: usar la calculadora de precio, guardar, y luego guardar otro producto sin calcular → no se manda el cálculo del primero.
+- [ ] productos/update: cambiar solo la categoría y guardar → regresa a productos/buscar; volver a entrar a otro producto no muestra datos ni categoría del anterior.
+- [ ] productos/update: salir con «Volver» sin guardar y entrar directo a la URL → redirige a productos/buscar (el servicio ya no guarda el producto anterior).
+- [ ] tienda/update: cambiar la categoría de un artículo y guardar → vuelve a tienda/buscar; abrir otro artículo no trae la categoría ni las fotos del anterior; con «Volver» tampoco queda el artículo guardado en el servicio.
+## 2026-12-08 — Mis pedidos: el panel de filtros siempre arranca cerrado
+**Dónde vive:** `MisPedidosComponent.filtrosAbiertos` / `alternarFiltros()` (`pedidos/mis-pedidos`). Ya no se guarda `mis-pedidos:filtros-abiertos` en localStorage.
+**Debe comprobar:** (admin) entrar a `/pedidos/mis-pedidos` → panel cerrado aunque antes se haya dejado abierto; con 2 filtros activos el botón dice «2 activos»; tocar «⚙️ Filtros» abre y cerrar lo esconde; recargar → vuelve cerrado y el contador se conserva si los filtros siguen activos.
+## 2026-12-08 — Campañas: catálogo vacío al inicio, importar al catálogo, agotados bloqueados, scroll
+**Dónde vive:** `campanas/campanas.component.*` (front) · `GET /v1/productos/admin/filtrar?stockPrimero=true` (`ProductosServiceImpl.filtrarProductosAdmin`, `IProductosRepository.buscarProductosAdminOrdenado`, back).
+**Debe comprobar:**
+- [ ] «Nueva campaña»: la lista de juguetes de la campaña y el catálogo salen vacíos; el catálogo dice «Elige una categoría…». Sin categoría elegida, escribir en el buscador no trae nada.
+- [ ] Elegir JUGUETES → solo juguetes, con los de stock > 0 primero y los agotados al final (en todas las páginas). El selector ya no tiene «Todas» ni «Otros».
+- [ ] Agotado en el catálogo: dice «Agotado: no se puede agregar», sin botón; «Agregar los N de esta página» no lo cuenta ni lo agrega.
+- [ ] En la campaña, un juguete agotado ya guardado tiene el «Precio de campaña» deshabilitado (el ✕ para quitarlo sigue).
+- [ ] «Importar» un viaje: llena el CATÁLOGO (no la campaña) solo con los juguetes del viaje, stock primero, paginado de 12; viaje sin juguetes → «no tiene juguetes»; los no juguetes del viaje se avisan en el texto. Cambiar la categoría o escribir en el buscador sale del modo viaje.
+- [ ] Ambas listas (campaña y catálogo) con scroll propio y las páginas «Anterior/Siguiente» siguen funcionando.
+- [ ] Back: `admin/filtrar` sin `stockPrimero` conserva el orden de siempre (otras pantallas); con `stockPrimero=true` y texto, la relevancia sigue dentro de cada grupo (con stock / agotados).
+
+## 2026-12-11 · Mis pedidos: correcciones visibles en la card
+
+**Qué se hizo:** en la card de `pedidos/mis-pedidos` el ícono ↺ ahora es el botón con texto **«Falta entregar»**
+(`regresarEntrega`), y hay un botón nuevo **«Forma de cobro»** (`puedeCorregirCobro`) que abre el detalle donde
+está «🔁 Cambiar forma de cobro». Solo front.
+
+**Debe comprobar:**
+- Admin con acciones `regresar-entrega` y pedido Entregado → sale «Falta entregar»; al confirmarlo la card pasa a «Falta entregar» (rojo).
+- Sin la acción `regresar-entrega`, o pedido cancelado, o pedido no entregado → el botón no sale.
+- Admin con `cambiar-tipo` y pedido no cancelado → sale «Forma de cobro» y abre el detalle; sin la acción o cancelado → no sale.
+- Pedido Ir pagando con la entrega marcada (estado FIADO, `entregado`=1): «Cambiar forma de cobro» del detalle sí se puede abrir (no depende de la entrega).
+
+## 2026-12-11 · Anular un pago en el detalle del pedido
+
+**Qué se hizo:** en `pedidos/detalle-pedido` cada pago de «📋 Pagos registrados» tiene «✖ Anular» (`anularPago`) que pide un motivo obligatorio y llama `AbonoService.anular`; nueva sección «🚫 Pagos anulados» (`pagosAnulados`); sale también en pedidos unidos. Al anular se emite `pagoAnulado` y Mis pedidos recarga la lista. Requiere el back con `migration_abono_anulado.sql`.
+
+**Debe comprobar:**
+- Admin con la acción `anular-abono` ve «✖ Anular»; sin ella (o no admin) no lo ve.
+- El modal no deja confirmar con el motivo vacío o en blanco («Escribe el motivo…»); con motivo, anula y muestra por pedido «Falta pagar $X · Entregado/Falta entregar».
+- Tras anular, el pago desaparece de «Pagos registrados», aparece en «Pagos anulados» con motivo, y la card de Mis pedidos muestra el saldo nuevo.
+- Pedido unido: el modal avisa que el pago del grupo se anula completo.
+- Error del back (pedido cancelado, ya anulado) → aviso con el mensaje del back, sin recargar de más.
+- Si el back no tiene la migración, el detalle sigue abriendo (la carga de anulados falla en silencio).
+
+## 2026-12-12 — Detalle del pedido: panel «Estado del pedido» (pago y entrega)
+**Dónde:** `detalle-pedido.component` (`.dp-estado`, getters `notaPago`, `notaEntrega`, `pagoOk`).
+**Debe comprobar:**
+- Apartado sin pagar, sin entregar → Pago «Falta pagar» activo, botón «Pasar a Pagado» (abre registrar pago); Entrega «Falta entregar» activo, sin botón y con la nota «Solo se entrega un pedido ya pagado…».
+- Ir pagando sin pagar → aparece «📦 Pasar a Entregado» (se puede entregar debiendo).
+- Crédito pagado → «Pagado» activo y nota que manda a anular un pago; contado pagado → nota que manda a «Cambiar forma de cobro».
+- Entregado → «↩️ Pasar a Falta entregar» (solo con permiso `regresar-entrega`).
+- Pedido cancelado o usuario no admin → el panel no sale.
+
+## 2026-12-12 — Panel «Estado del pedido»: botón «Pasar a Falta pagar»
+**Dónde:** `detalle-pedido.component` (`puedePasarAFaltaPagar`, `pasarAFaltaPagar`).
+**Debe comprobar:**
+- Apartado pagado con 1 pago → el botón pide motivo; sin motivo no anula; con motivo queda «Falta pagar» y, si estaba entregado, «Falta entregar».
+- Ir pagando pagado con varios pagos → el botón avisa que elijas cuál y baja a «Pagos registrados».
+- Pagado sin ningún pago registrado → no sale el botón y la nota lo dice.
+- Sin permiso `anular-abono` → no sale el botón.
+
+## 2026-12-15 — Agregar artículo: aviso de stock negativo y textos sin voseo
+**Dónde:** `variante/agregar/agregar.component` (`hayStockNegativo`, `guardar`).
+**Debe comprobar:**
+- Artículo con stock −1 → aviso «Revisa el stock» y no se llama al back.
+- Una talla de la sección de varias con −2 y las demás bien → mismo aviso, no se guarda ninguna.
+- Stock 0 → se manda normal.
+- Sin datos → aviso «Llena al menos la talla, el color u otro dato, o ponle stock.» (sin voseo); el texto bajo el formulario también.
+- Back responde 409 por artículo repetido → «Error al guardar» con el mensaje del back.
+
+## 2026-12-15 — Buscar productos (admin): la búsqueda por texto encuentra todo
+**Dónde:** `productos/producto/all/all.component` (`buscaConFiltroDeAdmin`).
+**Debe comprobar:**
+- Con la pantalla `productos/buscar`, sin filtros, escribir el nombre de un producto sin foto, sin stock o deshabilitado → sale (va por `admin/filtrar`).
+- El mismo caso con código de barras, con el escáner de la cámara y con el del celular → sale.
+- Hacer scroll en esa búsqueda → pide la página 2 a `admin/filtrar` con el mismo texto, sin repetidos.
+- Borrar el texto sin filtros → vuelve la lista normal.
+- Quien ve la lista sin la pantalla `productos/buscar` → sigue con el buscador público (solo con foto, stock y habilitados).
+
+## 2026-12-15 — Agregar/Actualizar producto: nombres legibles en «Falta llenar»
+**Dónde:** `productos/producto/add/add.component` (`ETIQUETAS`).
+**Debe comprobar:**
+- «Eliminar stock» mayor al stock → «Falta llenar: Eliminar stock» (antes «eliminarStock»).
+- «Actualizar stock» inválido → «Falta llenar: Actualizar stock».
+
+## 2026-12-15 · Grupos de precio: la promoción no puede ser más cara que el precio normal
+
+Vive en `precio-cantidad/grupos-precio.component` (`promocionMayorQueNormal`, `puedeGuardar`, `agregarProducto`). El back también lo rechaza (contrato en `019_CAMBIOS_FRONT_2.md` del back).
+
+Debe comprobar:
+- Agregar un producto de $95 al grupo → debajo de su precio de promoción sale «Normal $95.00».
+- Cambiar la promoción a 100 → el texto se pone rojo con «la promoción no puede ser mayor» y «Guardar grupo» queda apagado.
+- Promoción igual (95) o menor (80) → «Guardar grupo» se habilita.
+- Editar un grupo ya guardado → cada producto trae su «Normal $…» desde el back; si el back no lo manda, no sale el texto y no bloquea.
+## 2026-12-15 · Categorías: no aceptar solo espacios (prueba 2.5 de QA)
+
+**Qué se hizo y dónde:** `GestionPalabrasClaveComponent`, el campo `nombre` lleva el validador compartido `sinSoloEspacios` (`validador/validador.ts`). Antes «   » pasaba `required`, se mandaba recortado y el back guardaba una categoría en blanco.
+
+**Debe comprobar:**
+- Escribir «   » y dar Agregar → no llama al servicio y muestra «El nombre es obligatorio».
+- Vacío y Agregar → el mismo mensaje.
+- «  qa categoria  » → manda `{ nombre: 'qa categoria' }` (recortado).
+- Editar una categoría y borrarle el nombre dejando espacios → no llama a `update`.
+- Si el back responde 400 o 409, el Swal muestra `err.error.mensaje`.
+
+## 2026-12-15 · Buscadores: seleccionar todo el texto al dar clic (pedido del dueño en QA)
+
+**Qué se hizo y dónde:** `shared/seleccionar-al-enfocar.util.ts` (`seSeleccionaTodoAlEnfocar`, `esBuscador`) y el listener global `focusin` de `AppComponent`, que ya lo hacía con los campos de número. Un campo cuenta como buscador si es `type="search"`, tiene `data-seleccionar-al-enfocar`, se llama `name="buscar"` o su placeholder empieza con «Buscar» o «Filtrar».
+
+**Debe comprobar:**
+- Buscador de Productos con «bolsa» escrito: un clic → queda todo seleccionado; teclear «x» deja solo «x».
+- Un segundo clic dentro del campo ya enfocado → pone el cursor donde se dio clic (no vuelve a seleccionar todo).
+- Llegar con Tab → también selecciona todo.
+- Buscadores de grupo-pedido y boletos-rifa (`type="search"`), Fletes (`name="buscar"`) y Grupos de precio («Filtrar…») → seleccionan todo.
+- Un campo de texto normal (nombre, descripción, dirección) → **no** selecciona todo.
+- Campos de número → siguen seleccionando todo, como antes.
+- `esBuscador` con placeholder «  buscar cliente» → true; «Rebuscar» → false.
+
+## 2026-12-15 · Detalle de producto: precio, marca y permisos propios (pruebas 2.2 de QA)
+
+**Qué se hizo y dónde:**
+- `DetalleProductoComponent`: muestra marca, contenido, categoría y la etiqueta «🔒 Deshabilitado»; si el precio viene vacío dice «Sin precio». Los botones de fotos usan `puedeQuitarImagenes` (acción `quitar-imagenes`) y `puedeCompartirConArticulos` (acción `compartir-imagenes-articulos`) en vez de `ROLE_ADMIN`. Si el producto no existe (404) avisa y regresa a Productos.
+- `AllComponent`: botón «Detalle» y clic en la foto solo con `puedeVerDetalle` (acción `ver-detalle`).
+- `PantallaGuard`: si la ruta trae `data.accion`, además de la pantalla pide `pantallasAcciones` con `<pantalla>:<accion>`. La ruta `detalle-producto/:id` pide `ver-detalle`.
+- `DetalleVarianteComponent` (modal Independizar): el precio de venta toma primero el del artículo y luego el del producto.
+
+**Debe comprobar:**
+- Producto con precio 95 y marca NIKE → el Detalle muestra «$95.00» y «Marca: NIKE».
+- Producto sin marca → «Marca: Sin marca». Sin contenido → no sale la fila.
+- Producto deshabilitado → sale «🔒 Deshabilitado».
+- Cuenta sin `quitar-imagenes` → no hay ✕ sobre las fotos ni barra de eliminar; con ella (sin ser admin) sí.
+- Cuenta sin `compartir-imagenes-articulos` → no sale «Compartir imágenes con sus artículos».
+- Cuenta sin `ver-detalle` → la tarjeta no tiene botón «Detalle», la foto no abre nada y escribir `/productos/detalle-producto/5` la manda a la Tienda con «Esa pantalla no está disponible para tu cuenta.»
+- Id que no existe → aviso «Ese producto no existe.» y regresa a `/productos/buscar`.
+- `PantallaGuard` en una ruta sin `data.accion` → se comporta igual que antes.
+- Independizar un artículo de $120 cuyo producto vale $95 → el modal propone $120.
+
+## 2026-12-17 · Carga rápida: revisar el formulario antes de guardar o publicar (pruebas de QA)
+
+**Qué se hizo y dónde:**
+- `CargaImagenesComponent.problemaDelFormulario(publicar)`, que llama `guardarAvance` antes de mandar nada. Usa `ETIQUETA_O_SCRIPT` de `shared/sin-codigo.validator.ts`. El aviso sale en `errorForm`, como los errores del back.
+
+**Debe comprobar:**
+- Nombre `QA <script>…`, marca `<b>QA</b>`, color `javascript:alert(1)`, contenido, descripción con una imagen con `onerror` o código de barras con una etiqueta → «El nombre (o el campo que sea) no puede llevar código. Escribe solo el texto.» y no llama al servicio.
+- Precio costo -50, venta -10, rebaja -1 o piezas -3 → «… no puede ser negativo.» y no llama al servicio.
+- «Guardar avance» con el nombre vacío y precio 0 → sí llama al servicio.
+- «Guardar y publicar» sin nombre o solo con espacios → «Para publicar, escribe el nombre del producto.»
+- «Guardar y publicar» con precio de venta vacío o 0 → «Para publicar, el precio de venta tiene que ser mayor a $0.»
+- Venta 100 y rebaja 100 o 999 → «El precio rebaja tiene que ser menor al de venta ($100.00)…»; rebaja 0 u 80 → sí publica.
+- «Rojo y negro», «Niño 3-4 años», «2 < 3» → pasan.
+
+## 2026-12-17 · Cargar Excel: texto de ayuda con las 12 columnas (pruebas de QA)
+
+**Qué se hizo y dónde:** `documentos/carga-archivo/carga-archivo.component.html`, recuadro ℹ️. Decía 11 columnas con la descripción en 7º lugar, pero el back lee 12 (la 7ª no se usa y la descripción es la 8ª). Ahora dice las 12 y las reglas de las filas.
+
+**Debe comprobar:**
+- La pantalla muestra «Son 12 columnas» con «(sin uso)» en 7º lugar y la descripción en 8º.
+- Un Excel armado siguiendo esa ayuda deja la descripción, el stock, el color, la marca y el contenido cada uno en su campo.
+- Al subir un Excel con una fila buena y una sin nombre, el recuadro de resultado muestra 1 insertado, 1 omitido y el error «Fila N: falta el nombre del producto.»
+
+## 2026-12-17 · Dinero al cancelar: regresarlo o dejarlo a favor (R-D1)
+
+**Qué se hizo:** al cancelar un pedido con dinero, después del motivo se pregunta qué pasa con el dinero.
+**Dónde vive:** `shared/dinero-al-cancelar.util.ts` (`DineroDevueltoService`, `preguntarDestinoDelDinero`),
+`MisPedidosComponent.cancelarPedido`, `AbonosComponent.ejecutarCancelacion`, `PedidosService.cancelarConMotivo`,
+etiqueta «💚 Saldo a favor» en el historial de pagos del detalle.
+
+**Debe comprobar:**
+- Pedido sin dinero (`dineroAlCancelar = 0`) → no sale la segunda pregunta y se cancela como antes (sin `destinoDinero`).
+- Apartado con $200 y datos del cliente → botones «Dejarle $200.00 a favor» (manda `DEJARLO_A_FAVOR`) y «Regresarle $200.00» (manda `REGRESARLO`); «No cancelar» → no llama al back.
+- `puedeDejarseAFavor = false` → solo «Regresarle $X» y el aviso de «👤 Agregar datos del cliente».
+- `disponible = false` o el GET falla (403, sin red) → no pregunta y cancela sin `destinoDinero`.
+- Un nombre como `<img src=x onerror=alert(1)>` en `duenoNombre` o en el mensaje del back se ve como texto, no se ejecuta.
+- Mis pedidos: el aviso de éxito muestra el texto del back («…Quedan $200.00 a favor de …») y espera Aceptar cuando hubo dinero.
+- `DELETE /v1/pedidos/delete/{id}` lleva `&destinoDinero=` solo cuando se eligió.
+
+## 2026-12-20 · Ticket con la hora: la del pedido y la de cuando se imprime o se envía
+
+**Qué se hizo:** el ticket decía solo el día. Ahora el renglón del folio trae también la hora del pedido («20/12/2026 17:26 hrs»), y el ticket de un pedido que ya existe (reimpreso o reenviado) agrega «Ticket del: dd/MM/yyyy HH:mm hrs» con el momento en que se armó. Pedido del dueño, 2026-12-20.
+**Dónde vive:** `shared/ticket.util.ts` (`fmtHora`, `fechaHoraDeAhora`, `fechaConHora`, `generarHtmlTicket`, `generarTextoWhatsapp`).
+
+**Debe comprobar:**
+- `fmtHora('20/12/2026, 05:26 p. m.')` → `17:26`; con `12:10 a. m.` → `00:10`; con `12:30 p. m.` → `12:30`; con `17:26` (sin a. m./p. m.) → `17:26`.
+- `fmtHora('20/12/2026')` y `fmtHora('2026-12-20')` → `''` (no inventa «00:00»); el folio muestra solo la fecha.
+- `fmtHora('2026-12-20T23:26:00Z')` → la hora local (en México, `17:26`). `fmtHora()` sin nada → la hora de ahora.
+- Reimprimir el ticket de un pedido (Mis pedidos o Detalle) → «Folio #N  20/12/2026 17:26 hrs» y debajo «Ticket del: <hoy> <hora de ahora> hrs».
+- Ticket de una venta nueva (Venta directa, Cobrar, abono): no trae `fecha`, así que muestra la fecha y hora de ahora en el folio y **no** sale el renglón «Ticket del».
+- Texto de WhatsApp de un pedido que ya existe: «Folio #N — 20/12/2026 17:26 hrs» y la línea «Ticket del …».
+- El correo del ticket (`ticket-correo.util.ts`) muestra los mismos renglones.
+
+## 2026-12-20 · Historial Mercado Pago: «Rango MP» sin resultados y título
+
+**Qué se hizo:** el título ya no dice «Historial Mercado Pago 1»; la consulta «Rango MP» que vuelve vacía muestra «No hay registros para mostrar.» (antes no salía nada); en «Rango MP» ya no sale «Pedido #0» porque Mercado Pago no trae el pedido.
+**Dónde vive:** `HistorialMpComponent` (`rangoMpConsultado`, `setModo`, `cargar` caso `'mp'`) y su HTML.
+
+**Debe comprobar:**
+- El encabezado dice «Historial Mercado Pago», sin número.
+- Rango MP, Consultar con un rango que MP devuelve vacío → sale «No hay registros para mostrar.».
+- Rango MP antes de pulsar Consultar → no sale el mensaje de vacío.
+- Cambiar de Rango MP a otra pestaña y volver → el mensaje de vacío no se queda de la consulta anterior.
+- Rango MP con resultados → cada tarjeta no muestra el renglón «Pedido» (pedidoId 0); en Todos / Por pedido sí sale «Pedido #N».
+- Error del back en Rango MP → Swal «Error al cargar historial» con el `mensaje` del back.
+
+## 2026-12-20 · Clientes (admin): editar un cliente que no tiene dirección
+
+**Qué se hizo:** al abrir un cliente sin direcciones ya no aparece una «Dirección 1» vacía con campos obligatorios; sale el aviso «Este cliente no tiene direcciones guardadas…» y «Guardar cambios» se puede usar. Una dirección recién agregada se puede quitar aunque sea la única.
+**Dónde vive:** `ClientesMostrarComponent` (`cargar`, `direccionesGuardadas`, `sePuedeQuitarDireccion`) y su HTML.
+
+**Debe comprobar:**
+- Cliente sin direcciones → no hay tarjeta de dirección, sale el aviso, y cambiar el apellido materno habilita «Guardar cambios»; al guardar, «Cliente actualizado» y el cambio queda.
+- Cliente sin direcciones → «Agregar» pone una tarjeta con «Eliminar»; quitarla vuelve al aviso y deja guardar.
+- Cliente sin direcciones → «Agregar» y dejarla a medias (sin código postal) → «Guardar cambios» gris hasta completarla o quitarla.
+- Cliente con 1 dirección guardada → no sale «Eliminar» en ella (no se puede dejar sin dirección por accidente); con 2 → sale en las dos.
+- Cliente con 1 dirección guardada + 1 agregada → «Eliminar» en ambas; quitar la agregada deja la guardada sin botón.
+- Después de guardar se recarga y el conteo de direcciones guardadas se actualiza (la agregada ya cuenta como guardada).

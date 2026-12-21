@@ -3,7 +3,7 @@
   <app-boton-volver fallback="/productos/buscar"></app-boton-volver>
 
   <header class="cp-hero">
-    <p class="pk-kicker">Catálogo · solo administrador</p>
+    <p class="pk-kicker">Catálogo</p>
     <h2 class="pk-title cp-titulo">Campañas</h2>
     <p class="pk-subtitle">
       Un evento con fechas (Reyes, roscas…): primero su nombre y fechas, luego se eligen los juguetes y se le pone a cada uno su
@@ -18,7 +18,8 @@
     <div class="cp-grid">
       <label class="pk-field cp-campo--ancho">
         <span class="pk-label">Nombre de la campaña</span>
-        <input class="pk-input" name="nombre" [(ngModel)]="c.nombre" maxlength="100" placeholder="Ej.: Día de Reyes 2027">
+        <input class="pk-input" name="nombre" [(ngModel)]="c.nombre" maxlength="100" placeholder="Ej.: Día de Reyes 2027" [attr.aria-invalid]="!!problemaDelNombre(c.nombre)">
+        <span class="pk-error" *ngIf="problemaDelNombre(c.nombre) as problema">{{ problema }}</span>
       </label>
 
       <label class="pk-field">
@@ -42,7 +43,9 @@
     <label class="pk-field">
       <span class="pk-label">Descripción <span class="cp-opcional">(opcional)</span></span>
       <textarea class="pk-input" name="descripcion" rows="6" maxlength="3000" [(ngModel)]="c.descripcion"
-                placeholder="Explica la campaña con tus palabras: de qué trata, qué ganan los clientes, cómo participan, condiciones…"></textarea>
+                placeholder="Explica la campaña con tus palabras: de qué trata, qué ganan los clientes, cómo participan, condiciones…"
+                [attr.aria-invalid]="!!problemaDeLaDescripcion(c.descripcion)"></textarea>
+      <span class="pk-error" *ngIf="problemaDeLaDescripcion(c.descripcion) as problema">{{ problema }}</span>
       <span class="pk-hint">
         Es lo que el bot de WhatsApp le dice al cliente para explicarle la campaña, <strong>tal como lo escribas</strong>: no agrega nada de su cuenta.
         Aparte siempre dice el nombre, las fechas, la meta y los juguetes con su precio. {{ (c.descripcion || '').length }}/3000
@@ -80,6 +83,7 @@
         <ng-container *ngIf="c.productos.length && productosFiltrados.length">
           <ng-container *ngTemplateOutlet="pie; context: { pagina: paginaActualCampana, total: totalPaginasCampana, resumen: rangoCampana, ocupado: false, ir: irAPaginaCampana.bind(this) }"></ng-container>
         </ng-container>
+        <p class="cp-aviso-sin-descuento" *ngIf="cuantosMasCarosQueVenta">⚠ {{ cuantosMasCarosQueVenta }} juguete{{ cuantosMasCarosQueVenta === 1 ? '' : 's' }} con el precio de campaña mayor que el de venta: así nunca se cobra. Salen primero; bájalo para poder guardar.</p>
         <p class="cp-aviso-sin-descuento" *ngIf="cuantosSinDescuento">⚠ {{ cuantosSinDescuento }} juguete{{ cuantosSinDescuento === 1 ? '' : 's' }} con el precio de campaña igual al de venta (sin descuento): salen primero y con la fila marcada.</p>
         <p class="cp-vacio" *ngIf="filtroCampana.trim() && !productosFiltrados.length">{{ mensajeSinCoincidencias }}</p>
 
@@ -97,8 +101,9 @@
               </label>
               <label class="cp-fila__precio">
                 <span>Precio de campaña $</span>
-                <input class="pk-input" type="number" step="0.01" min="0.01" inputmode="decimal" [name]="'precio' + p.productoId" [(ngModel)]="p.precio" (change)="refrescarOrden()" [disabled]="(p.stock ?? 1) <= 0"
-                       [class.cp-invalido]="!precioValido(p)" [attr.aria-invalid]="!precioValido(p)">
+                <input class="pk-input" type="number" step="0.01" min="0.01" inputmode="decimal" [name]="'precio' + p.productoId" [(ngModel)]="p.precio" (change)="refrescarOrden()" [disabled]="precioBloqueado(p)"
+                       [class.cp-invalido]="!precioValido(p) || esMayorQueVenta(p)" [attr.aria-invalid]="!precioValido(p) || esMayorQueVenta(p)">
+                <span class="pk-error" *ngIf="esMayorQueVenta(p)">No puede ser mayor que el precio de venta.</span>
               </label>
             </div>
             <button type="button" class="pk-btn pk-btn--icon" (click)="quitarProducto(p)" [attr.aria-label]="'Quitar ' + p.nombre">✕</button>
@@ -176,13 +181,13 @@
   </form>
 
   <!-- ── Lista ── -->
-  <div class="cp-barra" *ngIf="!edicion">
+  <div class="cp-barra" *ngIf="!edicion && puedeEditar">
     <button type="button" class="pk-btn pk-btn--primary" (click)="nuevo()">＋ Nueva campaña</button>
   </div>
 
   <p class="pk-empty" *ngIf="cargando">Cargando campañas…</p>
   <p class="pk-error" *ngIf="error">{{ error }}</p>
-  <p class="pk-empty" *ngIf="!cargando && !error && !campanas.length && !edicion">Todavía no hay campañas. Crea una con «Nueva campaña».</p>
+  <p class="pk-empty" *ngIf="!cargando && !error && !campanas.length && !edicion">Todavía no hay campañas.<ng-container *ngIf="puedeEditar"> Crea una con «Nueva campaña».</ng-container></p>
 
   <!-- ── Reporte de una campaña ── -->
   <section class="cp-reporte" *ngIf="reporte as r" aria-label="Reporte de la campaña">
@@ -232,11 +237,15 @@
     </ul>
 
     <div class="cp-card__acciones">
-      <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="editar(c)">Editar</button>
-      <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="alternar(c)" [disabled]="ocupadaId !== null">{{ c.activa ? 'Apagar' : 'Activar' }}</button>
-      <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="verReporte(c)" [disabled]="cargandoReporte">Reporte</button>
-      <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="duplicar(c)" [disabled]="ocupadaId !== null">Duplicar</button>
-      <button type="button" class="pk-btn pk-btn--danger pk-btn--sm" (click)="eliminar(c)" [disabled]="ocupadaId !== null">Eliminar</button>
+      <ng-container *ngIf="puedeEditar">
+        <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="editar(c)">Editar</button>
+        <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="alternar(c)" [disabled]="ocupadaId !== null">{{ c.activa ? 'Apagar' : 'Activar' }}</button>
+      </ng-container>
+      <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" *ngIf="puedeVerReporte" (click)="verReporte(c)" [disabled]="cargandoReporte">Reporte</button>
+      <ng-container *ngIf="puedeEditar">
+        <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="duplicar(c)" [disabled]="ocupadaId !== null">Duplicar</button>
+        <button type="button" class="pk-btn pk-btn--danger pk-btn--sm" (click)="eliminar(c)" [disabled]="ocupadaId !== null">Eliminar</button>
+      </ng-container>
     </div>
   </article>
 

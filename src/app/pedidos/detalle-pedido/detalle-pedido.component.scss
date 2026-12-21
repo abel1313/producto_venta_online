@@ -72,26 +72,6 @@
   }
 }
 
-.btn-regresar {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  padding: .45rem 1rem;
-  border: none;
-  border-radius: 8px;
-  background: rgba(var(--app-accent-rgb),.12);
-  color: var(--app-accent);
-  font-weight: 600;
-  font-size: .875rem;
-  cursor: pointer;
-  transition: background .18s;
-  white-space: nowrap;
-
-  &:hover {
-    background: rgba(var(--app-accent-rgb),.22);
-  }
-}
-
 .estado--entregado {
   background: var(--pk-success-soft);
   color: var(--pk-success);
@@ -1099,3 +1079,33 @@
 .dp-datos__mostrar small { flex-basis: 100%; color: var(--card-text-muted); }
 .dp-datos__opcion--off { opacity: .55; }
 .dp-datos__mostrar input[type=radio] { accent-color: var(--app-accent); }
+
+.dp-abono-historial__anular {
+  margin-left: auto;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--pk-danger-to, #dc2626);
+  border-radius: 999px;
+  background: var(--pk-danger-soft, rgba(239, 68, 68, 0.1));
+  color: var(--pk-danger-to, #dc2626);
+  font-size: 0.78rem;
+  cursor: pointer;
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.dp-abono-historial--anulados {
+  opacity: 0.85;
+}
+
+.dp-abono-historial__item--anulado {
+  text-decoration: none;
+  .dp-abono-historial__monto { text-decoration: line-through; }
+}
+
+.dp-estado { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--pk-border, rgba(128,128,128,.3)); border-radius: 12px; }
+.dp-estado__titulo { margin: 0 0 8px; font-size: 1rem; }
+.dp-estado__fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.dp-estado__campo { min-width: 64px; font-weight: 600; }
+.dp-estado__chip { padding: 3px 10px; border-radius: 999px; border: 1px dashed var(--pk-border, rgba(128,128,128,.4)); opacity: .55; font-size: .85rem; }
+.dp-estado__chip--on { opacity: 1; border-style: solid; font-weight: 600; background: var(--pk-warning-soft, rgba(240,170,40,.2)); }
+.dp-estado__btn { padding: 4px 12px; border-radius: 8px; border: 1px solid var(--pk-border, rgba(128,128,128,.4)); background: transparent; color: inherit; cursor: pointer; }
+.dp-estado__nota { flex-basis: 100%; font-size: .8rem; opacity: .8; }

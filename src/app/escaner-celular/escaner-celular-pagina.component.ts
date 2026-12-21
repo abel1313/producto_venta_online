@@ -1,7 +1,6 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { IScannerControls } from '@zxing/browser';
 import { iniciarEscanerConAutofoco } from '../shared/barcode-scanner.util';
 import { EscanerCelularService } from '../shared/escaner-celular/escaner-celular.service';
@@ -53,8 +52,6 @@ export class EscanerCelularPaginaComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly svc: EscanerCelularService,
-    private readonly location: Location,
-    private readonly router: Router,
     route: ActivatedRoute
   ) {
     this.modoQr = route.snapshot.data['modo'] === 'qr';
@@ -63,15 +60,6 @@ export class EscanerCelularPaginaComponent implements OnInit, OnDestroy {
   /** Lo que dice el estado cuando todo está listo. */
   get textoListo(): string {
     return this.modoQr ? 'Listo: apunta al QR del cliente' : 'Listo: apunta al código de barras';
-  }
-
-  /** La página cubre toda la pantalla (es del celular) y tapaba el menú: sin este botón, en la computadora no había cómo salir. */
-  volver(): void {
-    if (window.history.length > 1) {
-      this.location.back();
-    } else {
-      void this.router.navigate(['/home']);
-    }
   }
 
   ngOnInit(): void {

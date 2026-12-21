@@ -81,6 +81,15 @@ export class ChatbotComponent implements OnInit, AfterViewChecked, OnDestroy {
   ngOnInit(): void {
     this.sesionId = this.leerSesionId();
 
+    // La cinta de anuncios pide abrir el chat con una pregunta ya escrita («Quiero saber más de…»).
+    // Se deja en la caja sin mandarla: el cliente la revisa y la envía si quiere.
+    this.chatbotService.abrirConTexto$.subscribe(texto => {
+      if (this.oculto) return;
+      if (this.minimizado) this.toggle();
+      this.inputTexto = (texto ?? '').slice(0, this.largoMaximoDelMensaje);
+      this.pendingScroll = true;
+    });
+
     // ⚠️ getEstado() ya devuelve el objeto desenvuelto (ver negocio.service.ts) -- antes este
     // código hacía `res.data`, un nivel de más, así que `estado` quedaba `undefined` y
     // `estado.abierto` tiraba un TypeError dentro del `next` (que el `error:` del mismo
@@ -143,6 +152,13 @@ export class ChatbotComponent implements OnInit, AfterViewChecked, OnDestroy {
 
   // ── Envío ─────────────────────────────────────────────────────────
 
+  /**
+   * X17 (QA 2026-12-12): el back rechaza con 400 los mensajes de más de 1000 caracteres
+   * (`ChatbotRequest.mensaje`, `@Size(max = 1000)`) y la pantalla decía «No pude conectar», como
+   * si se hubiera caído el servidor. Ahora la caja no deja pasar de 1000 y avisa al acercarse.
+   */
+  readonly largoMaximoDelMensaje = 1000;
+
   enviar(): void {
     const texto = this.inputTexto.trim();
     if (!texto || this.cargando || this.inputBloqueado) return;
@@ -179,9 +195,12 @@ export class ChatbotComponent implements OnInit, AfterViewChecked, OnDestroy {
           this.aplicarCooldown(res.segundosEspera, res.bloqueado);
         }
       },
-      error: () => {
+      error: (err) => {
         this.mensajes = this.mensajes.filter(m => m.rol !== 'typing');
-        this.mensajes.push({ rol: 'assistant', contenido: '❌ No pude conectar. Intenta de nuevo.' });
+        const mensajeDeError = err?.status === 400
+          ? '❌ No pude leer tu mensaje. Revisa que no pase de ' + this.largoMaximoDelMensaje + ' caracteres e intenta de nuevo.'
+          : '❌ No pude conectar. Intenta de nuevo.';
+        this.mensajes.push({ rol: 'assistant', contenido: mensajeDeError });
         this.cargando      = false;
         this.pendingScroll = true;
       }
@@ -252,17 +271,30 @@ export class ChatbotComponent implements OnInit, AfterViewChecked, OnDestroy {
 
   /** Código de barras que se acaba de copiar (para mostrar «Copiado ✓» un momento). */
   copiado = '';
-  private readonly cachePartes = new Map<string, { texto: string; codigo: boolean }[]>();
+  private readonly cachePartes = new Map<string, { texto: string; codigo: boolean; negrita: boolean }[]>();
 
   /** Parte el texto de una respuesta: los números de 8 a 14 dígitos (códigos de barras) salen aparte, para copiarlos con un clic. */
-  partes(contenido: string): { texto: string; codigo: boolean }[] {
+  partes(contenido: string): { texto: string; codigo: boolean; negrita: boolean }[] {
     const texto = contenido ?? '';
     let partes = this.cachePartes.get(texto);
     if (!partes) {
-      partes = texto.split(/(\b\d{8,14}\b)/).filter(t => t !== '').map(t => ({ texto: t, codigo: /^\d{8,14}$/.test(t) }));
+      partes = this.separarNegritas(texto).flatMap(tramo =>
+        tramo.texto.split(/(\b\d{8,14}\b)/).filter(t => t !== '')
+          .map(t => ({ texto: t, codigo: /^\d{8,14}$/.test(t), negrita: tramo.negrita })));
       this.cachePartes.set(texto, partes);
     }
     return partes;
+  }
+
+  /**
+   * QA 2026-12-13 (M8-4): el asistente marca negritas con **así** y en la burbuja se veían los
+   * asteriscos. Se parte el texto en tramos normales y en negrita (sin innerHTML: se sigue
+   * pintando como texto, así nada de lo que conteste el asistente se vuelve HTML).
+   */
+  private separarNegritas(texto: string): { texto: string; negrita: boolean }[] {
+    return texto.split(/\*\*([^*]+)\*\*/)
+      .map((tramo, posicion) => ({ texto: tramo, negrita: posicion % 2 === 1 }))
+      .filter(tramo => tramo.texto !== '');
   }
 
   copiar(codigo: string): void {

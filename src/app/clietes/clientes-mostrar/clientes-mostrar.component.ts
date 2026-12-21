@@ -36,6 +36,8 @@ export class ClientesMostrarComponent implements OnInit {
   guardandoPreferenciaCorreo = false;
   recibirPromociones = true;
   guardandoPreferenciaPromociones = false;
+  /** Cuántas direcciones trajo el cliente al cargar; las que se agregan después se pueden quitar aunque sean la única. */
+  direccionesGuardadas = 0;
 
   constructor(
     private readonly fb: FormBuilder,
@@ -110,11 +112,11 @@ export class ClientesMostrarComponent implements OnInit {
             this.listDirecciones.push(direccionForm);
             this.suscribirCambioPredefinida(direccionForm, index);
           });
-        } else {
-          const nueva = this.crearDireccion(true);
-          this.listDirecciones.push(nueva);
-          this.suscribirCambioPredefinida(nueva, 0);
         }
+        // Sin direcciones guardadas ya no se pone una tarjeta vacía: sus campos obligatorios
+        // dejaban «Guardar cambios» gris y el admin no podía corregir ni el nombre de un cliente
+        // creado desde Venta directa sin dirección (QA 2026-12-20). El back acepta la lista vacía.
+        this.direccionesGuardadas = this.listDirecciones.length;
       },
       error: (err) => {
         this.cargando = false;
@@ -288,6 +290,11 @@ export class ClientesMostrarComponent implements OnInit {
     const nueva = this.crearDireccion(!yaHayActiva);
     this.listDirecciones.push(nueva);
     this.suscribirCambioPredefinida(nueva, this.listDirecciones.length - 1);
+  }
+
+  /** Una dirección guardada se puede quitar si queda otra; una recién agregada, siempre (el admin la agregó por error). */
+  sePuedeQuitarDireccion(index: number): boolean {
+    return this.listDirecciones.length > 1 || index >= this.direccionesGuardadas;
   }
 
   eliminarDireccion(index: number): void {

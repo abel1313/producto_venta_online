@@ -1014,6 +1014,12 @@ export class AgregarRifaComponent implements OnInit, OnDestroy {
       ?? `Artículo ${orden}`;
   }
 
+  /** Nombre del artículo que se llevó el ganador que se está mostrando. */
+  get nombrePremioGanado(): string {
+    const articuloSorteado = this.ganadorActual?.varianteActual ?? this.ganadorActual?.configurarRifaVariante;
+    return articuloSorteado?.variante?.nombreProducto ?? this.varianteActualNombre;
+  }
+
   get varianteActualNombre(): string {
     const orden = this.estado?.varianteNumeroActual;
     if (!orden) return '—';

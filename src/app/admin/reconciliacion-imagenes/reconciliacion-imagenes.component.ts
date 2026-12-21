@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import Swal from 'sweetalert2';
 import { AdminService, IResultadoReconciliacion } from '../admin.service';
 
 @Component({
@@ -24,6 +25,8 @@ export class ReconciliacionImagenesComponent {
 
   cargandoResultado = false;
   resultado: IResultadoReconciliacion['data'] | null = null;
+  /** El back devuelve data null cuando no se ha corrido nada desde que arrancó el servidor. */
+  sinResultadoTodavia = false;
   errorResultado: string | null = null;
 
   constructor(private readonly adminService: AdminService) {}
@@ -46,7 +49,39 @@ export class ReconciliacionImagenesComponent {
     });
   }
 
-  limpiarBD(): void {
+  /**
+   * «Limpiar BD» borra filas de imagen para siempre; antes bastaba un clic sin querer
+   * (hallazgo QA 2026-12-21). Ahora se pregunta primero.
+   */
+  async confirmarLimpiarBD(): Promise<void> {
+    const respuesta = await Swal.fire({
+      icon: 'warning',
+      title: '¿Borrar de la BD las imágenes sin archivo?',
+      text: 'Se borran para siempre los registros de imagen cuyo archivo no está en el servidor. '
+          + 'Los productos y artículos no se borran, pero los que se queden sin foto dejan de verse en la tienda.',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, limpiar BD',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true
+    });
+    if (respuesta.isConfirmed) this.limpiarBD();
+  }
+
+  async confirmarLimpiarDisco(): Promise<void> {
+    const respuesta = await Swal.fire({
+      icon: 'warning',
+      title: '¿Borrar del disco las imágenes huérfanas?',
+      text: 'Se borran para siempre los archivos que ya no son de ningún producto, artículo, '
+          + 'imagen de presentación ni logo. Es la misma limpieza que corre sola a las 4 AM.',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, limpiar disco',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true
+    });
+    if (respuesta.isConfirmed) this.limpiarDisco();
+  }
+
+  private limpiarBD(): void {
     this.limpiando      = true;
     this.mensajeLimpieza = null;
     this.errorLimpieza  = null;
@@ -56,14 +91,16 @@ export class ReconciliacionImagenesComponent {
         this.mensajeLimpieza = res.data;
         this.limpiando       = false;
       },
-      error: () => {
-        this.errorLimpieza = 'No se pudo ejecutar la limpieza de BD.';
+      error: err => {
+        // El back responde 400 con un mensaje claro cuando la carpeta de imágenes está vacía.
+        this.errorLimpieza = (err?.error?.mensaje ?? err?.error?.message)
+          ?? 'No se pudo ejecutar la limpieza de BD.';
         this.limpiando     = false;
       }
     });
   }
 
-  limpiarDisco(): void {
+  private limpiarDisco(): void {
     this.limpiandoDisco       = true;
     this.mensajeLimpiezaDisco = null;
     this.errorLimpiezaDisco   = null;
@@ -84,11 +121,13 @@ export class ReconciliacionImagenesComponent {
   verResultado(): void {
     this.cargandoResultado = true;
     this.resultado         = null;
+    this.sinResultadoTodavia = false;
     this.errorResultado    = null;
 
     this.adminService.verResultadoReconciliacion().subscribe({
       next: res => {
         this.resultado         = res.data;
+        this.sinResultadoTodavia = !res.data;
         this.cargandoResultado = false;
       },
       error: () => {

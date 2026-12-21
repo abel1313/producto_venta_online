@@ -8,6 +8,17 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-21 — Reconciliación de imágenes: «Limpiar BD» y «Limpiar disco» preguntan antes de borrar
+Dónde vive: `confirmarLimpiarBD`, `confirmarLimpiarDisco`, `limpiarBD` (ahora privado) y `verResultado` de `ReconciliacionImagenesComponent` (`admin/reconciliacion-imagenes`). Antes los dos botones borraban con un solo clic, el error de «Limpiar BD» no decía la razón y «Ver resultado» sin corridas previas no mostraba nada.
+
+Debe comprobar:
+- [ ] Clic en «🗑️ Limpiar BD» → sale «¿Borrar de la BD las imágenes sin archivo?»; con «Cancelar» no se llama a `POST /limpiar-bd`.
+- [ ] Con «Sí, limpiar BD» → se llama una vez y se ve el `data` del back en el aviso azul.
+- [ ] El back responde 400 con `mensaje` «No encontré archivos en la carpeta de imágenes…» → el aviso rojo muestra ese texto, no «No se pudo ejecutar la limpieza de BD».
+- [ ] Clic en «🧹 Limpiar disco» → sale «¿Borrar del disco las imágenes huérfanas?»; «Cancelar» no llama a `POST /limpiar-disco`.
+- [ ] «📋 Ver resultado» con `data` null → «Todavía no se ha corrido nada desde que se reinició el servidor.»
+- [ ] Resultado con `avisoDeLimpieza` «No borré nada: a 6 de 10 imágenes…» → aparece en amarillo bajo la fecha; con `avisoDeLimpieza` null no aparece.
+
 ### 2026-12-21 — Usuarios: «Eliminar» pregunta antes de desactivar y dice por qué falló
 Dónde vive: `removeUsuario` y `desactivarUsuarioConfirmado` de `AllUsuariosComponent` (`usuarios/usuarios/all-usuarios`). Antes desactivaba con un solo toque y, si fallaba, salía «Ocurrio un erro al eliminar el usuario» sin razón.
 

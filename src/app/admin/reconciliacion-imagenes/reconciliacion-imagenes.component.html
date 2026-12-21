@@ -76,7 +76,7 @@
           Ejecuta primero la reconciliación para identificar los faltantes.
         </p>
 
-        <button class="rc-btn rc-btn--danger" (click)="limpiarBD()" [disabled]="limpiando">
+        <button class="rc-btn rc-btn--danger" (click)="confirmarLimpiarBD()" [disabled]="limpiando">
           🗑️ Limpiar BD
         </button>
 
@@ -113,7 +113,7 @@
           Los archivos subidos en la última hora se respetan a propósito, por si hay una subida en curso.
         </p>
 
-        <button class="rc-btn rc-btn--danger" (click)="limpiarDisco()" [disabled]="limpiandoDisco">
+        <button class="rc-btn rc-btn--danger" (click)="confirmarLimpiarDisco()" [disabled]="limpiandoDisco">
           🧹 Limpiar disco
         </button>
 
@@ -150,6 +150,11 @@
           <span>{{ errorResultado }}</span>
         </div>
 
+        <div *ngIf="sinResultadoTodavia" class="rc-alert rc-alert--info">
+          <span class="rc-alert__icon">ℹ️</span>
+          <span>Todavía no se ha corrido nada desde que se reinició el servidor.</span>
+        </div>
+
         <!-- En proceso -->
         <div *ngIf="resultado?.enProceso" class="rc-alert rc-alert--warn">
           <span class="rc-alert__icon">⏳</span>
@@ -161,6 +166,11 @@
 
           <div class="rc-resultado__fecha">
             Ejecutado el {{ formatFecha(resultado.ejecutadoEn) }}
+          </div>
+
+          <div *ngIf="resultado.avisoDeLimpieza" class="rc-alert rc-alert--warn">
+            <span class="rc-alert__icon">⚠️</span>
+            <span>{{ resultado.avisoDeLimpieza }}</span>
           </div>
 
           <!-- Contadores -->

@@ -87,8 +87,12 @@
         </div>
         <div class="pk-text pk-text--sm pk-text--muted">
           {{ rifaSeleccionada.esPrueba
-              ? 'Los giros son de práctica: al reiniciar todo vuelve como estaba.'
-              : 'Los resultados son definitivos y el premio se descuenta del inventario.' }}
+              ? (periodoTerminado
+                  ? 'Ya caducó y no se ha sorteado en real: puedes activarla para sortearla.'
+                  : 'Los giros son de práctica: al reiniciar todo vuelve como estaba.')
+              : (rifaYaEmpezo
+                  ? 'Ya se sorteó en real: no se puede reiniciar, regresar a prueba ni volver a activar.'
+                  : 'Los resultados son definitivos y el premio se descuenta del inventario.') }}
         </div>
       </div>
       <button type="button" class="pk-btn pk-btn--sm"

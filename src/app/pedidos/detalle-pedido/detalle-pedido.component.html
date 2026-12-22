@@ -96,8 +96,11 @@
       <span class="dp-estado__campo">Pago</span>
       <span class="dp-estado__chip" [class.dp-estado__chip--on]="!pagoOk">Falta pagar</span>
       <span class="dp-estado__chip" [class.dp-estado__chip--on]="pagoOk">Pagado</span>
-      <button type="button" class="dp-estado__btn" *ngIf="!pagoOk && puedeAbonar && !yaLiquidado" (click)="abrirFormAbono()">
+      <button type="button" class="dp-estado__btn" *ngIf="!pagoOk && puedePasarAPagado && !yaLiquidado" (click)="pasarAPagado()">
         💳 Pasar a Pagado (registrar pago)
+      </button>
+      <button type="button" class="dp-estado__btn" *ngIf="puedeDarAbonoAContado" (click)="darAbonoAContado()">
+        💰 Dar abono
       </button>
       <button type="button" class="dp-estado__btn" *ngIf="puedePasarAFaltaPagar" [disabled]="anulandoPago || regresandoContado" (click)="pasarAFaltaPagar()">
         {{ esContadoEntregado ? '↩️ Pasar a Falta pagar' : '↩️ Pasar a Falta pagar (anular el pago)' }}

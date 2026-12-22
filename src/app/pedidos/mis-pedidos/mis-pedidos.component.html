@@ -616,4 +616,5 @@
 <app-detalle-pedido *ngIf="mostrarDetalle" [pedido]="item" [abrirCambioDeTipo]="abrirCambioDeTipo" (pagoAnulado)="buscarPedidoAdmin(false)"
     (regresarProductos)="mostrarProductos($event)"
     (abrirPedido)="abrirOtroPedido($event)"
-    (editarEntrega)="abrirEntregaDePedido($event)"></app-detalle-pedido>
+    (editarEntrega)="abrirEntregaDePedido($event)"
+    (cobrarContado)="cobrarDesdeDetalle($event)"></app-detalle-pedido>

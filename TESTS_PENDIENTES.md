@@ -8,6 +8,17 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-21 — Agregar producto: stock 1 por defecto y artículo directo con 1 pieza
+Dónde vive: `buildForm`, `resetForm` y `STOCK_POR_DEFECTO` de `AddComponent` (productos/producto/add); `ngOnInit` de `AltaArticulosComponent` (shared/alta-articulos).
+
+Debe comprobar:
+- Abrir «Agregar producto» → el campo Stock ya trae 1.
+- Guardar un producto con stock 1 → se abre directo el formulario del artículo (sin la pregunta «¿Cuántos artículos?»), con stock 1 puesto y «Guardar 1 artículo» activo.
+- Guardar con stock 5 → sale la pregunta «¿Cuántos artículos?» como antes; con 1 artículo el stock se llena con 5.
+- Después de guardar, el formulario vuelve a quedar con Stock 1, no vacío.
+- Editar un producto con stock 8 → el campo muestra 8 (no 1) y sigue bloqueado.
+- Botón 🧩 Artículos del listado con 1 pieza libre → igual que antes (ya iba directo al formulario).
+
 ### 2026-12-21 — Botón 🔴/🟢 del menú lateral pregunta antes de abrir o cerrar el negocio
 Dónde vive: `toggleNegocioRapido`, `confirmarCambioDeNegocio` y `cambiarEstadoNegocio` de `NavbarComponent`. Antes abría o cerraba la tienda con un solo clic.
 

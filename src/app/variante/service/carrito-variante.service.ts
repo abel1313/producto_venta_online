@@ -149,6 +149,14 @@ export class CarritoVarianteService {
     this.emitir([...actual]);
   }
 
+  /**
+   * Carritos guardados (2026-12-22): deja en el carrito solo estos artículos. Con [] lo vacía al
+   * guardarlo; al retomar uno, carga sus líneas. Los combos no se tocan.
+   */
+  reemplazarArticulos(items: IDetalleVariante[]): void {
+    this.emitir(items.map(item => ({ ...item, subTotal: subTotalDeLinea(item) })));
+  }
+
   obtener(): IDetalleVariante[] {
     return this._carrito.getValue();
   }

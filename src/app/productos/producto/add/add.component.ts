@@ -178,6 +178,9 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     return 'Valor no válido';
   }
 
+  /** Stock con el que nace un producto nuevo (y el formulario después de guardar uno). */
+  private static readonly STOCK_POR_DEFECTO = 1;
+
   private buildForm(): void {
     const sinSoloEspacios = AddComponent.sinSoloEspacios;
     const sinCodigo = AddComponent.sinCodigo;
@@ -187,7 +190,9 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
       // QA 2026-12-16: el producto tiene que tener valor (decisión del dueño); $0 ya no se guarda. El back responde 400 igual.
       precioVenta:    ['', [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/), Validators.min(0.01)]],
       precioRebaja:   ['',  Validators.pattern(/^\d+(\.\d{1,2})?$/)],
-      stock:          ['', [Validators.required, Validators.min(0)]],
+      // Stock 1 por defecto al dar de alta (pedido del dueño, 2026-12-21): lo normal es 1 pieza, y así el
+      // artículo que se hace al guardar ya sale con stock 1 y solo se pulsa Guardar. En edición lo pisa el real.
+      stock:          [AddComponent.STOCK_POR_DEFECTO, [Validators.required, Validators.min(0)]],
       descripcion:    ['', [Validators.required, sinSoloEspacios, sinCodigo]],
       marca:          ['', [Validators.required, sinSoloEspacios, sinCodigo]],
       color:          [''],
@@ -609,7 +614,7 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
   update(): void { this.guardar(); }
 
   private resetForm(): void {
-    this.formProductos.reset({ sinCodigoBarra: false, actualizarStock: 0, eliminarStock: 0, aceptaMsi: false });
+    this.formProductos.reset({ sinCodigoBarra: false, stock: AddComponent.STOCK_POR_DEFECTO, actualizarStock: 0, eliminarStock: 0, aceptaMsi: false });
     this.imagenesCargadas = [];
     // Lo que no es un campo del formulario también se limpia: antes la categoría (y el cálculo de precio
     // pendiente) se quedaban y el siguiente producto nacía con la categoría del anterior.

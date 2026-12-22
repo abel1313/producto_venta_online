@@ -113,7 +113,9 @@ export class AltaArticulosComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.paso = this.preguntarPrimero ? 'pregunta' : 'formularios';
+    // Con 1 sola pieza libre solo cabe 1 artículo: la pregunta «¿cuántos?» sobra y se va directo al
+    // formulario, con el stock 1 ya puesto, para solo pulsar Guardar (pedido del dueño, 2026-12-21).
+    this.paso = this.preguntarPrimero && this.libre !== 1 ? 'pregunta' : 'formularios';
     this.cantidad = this.libre > 0 ? 1 : 0;
     this.ajustarFormularios();
     // Si este ambiente no tiene la casilla de meses (409/404), el campo no sale en los formularios.

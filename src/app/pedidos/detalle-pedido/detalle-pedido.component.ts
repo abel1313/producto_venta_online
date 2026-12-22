@@ -31,7 +31,7 @@ import {
 import { hoyIso } from '../../shared/fecha.util';
 import { escaparHtml } from '../../shared/escapar-html.util';
 import { ETIQUETA_O_SCRIPT } from '../../shared/sin-codigo.validator';
-import { LineaADevolver } from '../models/devolucion.model';
+import { DestinoDeLaDiferencia, LineaADevolver } from '../models/devolucion.model';
 import { DestinoDelDinero, DineroDevueltoService, preguntarDestinoDelDineroDeMas } from '../../shared/dinero-al-cancelar.util';
 import { pedirDatosDelCliente } from '../datos-cliente-form.util';
 import { preguntarYEntregar } from '../entrega/entrega';
@@ -805,6 +805,100 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
         this.cargarDetalleCompleto();
       }
     });
+  }
+
+  // ── Corregir el precio de un pedido ya cobrado (pedido del dueño, 2026-12-22) ───────────
+  corrigiendoPrecio = false;
+
+  /** Las mismas condiciones que «Devolver artículos»: admin, pedido ya cobrado, no un ramo ni cancelado. */
+  get puedeCorregirPrecioCobrado(): boolean {
+    return this.puedeDevolverArticulos;
+  }
+
+  /** Baja el precio de una línea que ya se cobró (ej. $275 que eran $270) y pregunta qué pasó con la diferencia. */
+  async corregirPrecioCobrado(item: PedidoDetalleItem): Promise<void> {
+    if (this.corrigiendoPrecio || !this.puedeCorregirPrecioCobrado || item?.id == null || item.promocionId) return;
+    const pedidoId = this.pedido.pedido.id;
+    const precioActual = Number(item.precioUnitario) || 0;
+    this.corrigiendoPrecio = true;
+    const dineroDelPedido = await this.dineroDevuelto.delPedidoOSinDatos(pedidoId);
+    const puedeDejarseAFavor = !!dineroDelPedido?.puedeDejarseAFavor;
+    const nombreDelCliente = dineroDelPedido?.duenoNombre?.trim() ? escaparHtml(dineroDelPedido.duenoNombre.trim()) : 'el cliente';
+    const opcion = (valor: DestinoDeLaDiferencia, texto: string) =>
+      `<label style="display:block;text-align:left;margin:2px 0"><input type="radio" name="cp-destino" value="${valor}"> ${texto}</label>`;
+    const opciones = [
+      this.esCredito ? '' : opcion('NO_SE_COBRO', 'No se le cobró: solo corrijo lo que dice el pedido'),
+      opcion('REGRESARLO', 'Se la regresé (queda como salida de dinero de hoy)'),
+      puedeDejarseAFavor ? opcion('DEJARLO_A_FAVOR', `Le queda a favor de ${nombreDelCliente}`) : ''
+    ].join('');
+
+    const respuesta = await Swal.fire<{ precio: number; destino: DestinoDeLaDiferencia; nota: string | null }>({
+      title: 'Corregir el precio',
+      width: 560,
+      html: `<p style="margin:0 0 8px;text-align:left;font-size:.9rem">«${escaparHtml(this.nombreVisible(item.productoNombre))}» se cobró a `
+        + `<b>$${precioActual.toFixed(2)}</b> por pieza (${item.cantidad} pieza${item.cantidad === 1 ? '' : 's'}). Solo se puede bajar; `
+        + 'no cambia el catálogo. El pedido y su venta se recalculan.</p>'
+        + `<input id="cp-precio" type="number" min="0.01" step="0.01" class="swal2-input" style="margin:0 0 8px" placeholder="Precio correcto por pieza">`
+        + '<p style="margin:8px 0 4px;text-align:left"><b>¿Qué pasó con la diferencia?</b></p>' + opciones
+        + '<textarea id="cp-nota" class="swal2-textarea" maxlength="200" placeholder="Nota (opcional): por qué se corrige" style="margin:10px 0 0;width:100%"></textarea>',
+      showCancelButton: true,
+      confirmButtonText: 'Corregir precio',
+      cancelButtonText: 'Cerrar',
+      focusConfirm: false,
+      preConfirm: () => this.leerLaCorreccionDePrecio(precioActual)
+    });
+    if (!respuesta.isConfirmed || !respuesta.value) {
+      this.corrigiendoPrecio = false;
+      return;
+    }
+
+    const { precio, destino, nota } = respuesta.value;
+    this.pedidosService.corregirPrecioCobrado(pedidoId, { detalleId: item.id as number, precioUnitario: precio, destinoDinero: destino, nota })
+      .subscribe({
+        next: resultado => {
+          this.corrigiendoPrecio = false;
+          this.cargarDetalleCompleto();
+          this.pagoAnulado.emit();   // la tarjeta de Mis pedidos vuelve a leer el total
+          Swal.fire({ icon: 'success', title: 'Precio corregido', text: resultado?.data?.mensaje || 'Se corrigió el precio.' });
+        },
+        error: err => {
+          this.corrigiendoPrecio = false;
+          this.avisarError(err, 'No se pudo corregir el precio.');
+        }
+      });
+  }
+
+  /** Revisa la ventana igual que el back: precio mayor a 0 y menor al de ahora, una opción elegida y la nota sin código. */
+  private leerLaCorreccionDePrecio(precioActual: number): { precio: number; destino: DestinoDeLaDiferencia; nota: string | null } | false {
+    const precioEscrito = Number((document.getElementById('cp-precio') as HTMLInputElement | null)?.value ?? '');
+    if (!Number.isFinite(precioEscrito) || precioEscrito <= 0) {
+      Swal.showValidationMessage('Escribe el precio correcto, mayor a cero (usa punto para los decimales).');
+      return false;
+    }
+    const precio = Math.round(precioEscrito * 100) / 100;
+    if (Math.abs(precio - precioActual) < 0.005) {
+      Swal.showValidationMessage('Es el mismo precio de ahora.');
+      return false;
+    }
+    if (precio > precioActual) {
+      Swal.showValidationMessage(`En un pedido ya cobrado el precio solo se puede bajar (ahora está en $${precioActual.toFixed(2)}).`);
+      return false;
+    }
+    const destino = (document.querySelector('input[name="cp-destino"]:checked') as HTMLInputElement | null)?.value as DestinoDeLaDiferencia | undefined;
+    if (!destino) {
+      Swal.showValidationMessage('Elige qué pasó con la diferencia.');
+      return false;
+    }
+    const notaEscrita = ((document.getElementById('cp-nota') as HTMLTextAreaElement | null)?.value ?? '').trim();
+    if (notaEscrita.length > 200) {
+      Swal.showValidationMessage('La nota puede tener hasta 200 letras.');
+      return false;
+    }
+    if (ETIQUETA_O_SCRIPT.test(notaEscrita)) {
+      Swal.showValidationMessage('La nota no puede llevar código. Escribe solo el texto.');
+      return false;
+    }
+    return { precio, destino, nota: notaEscrita || null };
   }
 
   /** Lee la ventana y revisa lo mismo que el back antes de mandarlo. Regresa false y marca el error si algo no cuadra. */

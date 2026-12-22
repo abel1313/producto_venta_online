@@ -43,6 +43,7 @@ type ListonModo = 'ninguno' | 'predefinida' | 'personalizada';
  * que usa `venta-variante` (mismo manejo de verificación de correo / registro incompleto /
  * precio desactualizado — no se reinventa, se reutiliza tal cual).
  */
+import { ReglasNegocioService } from 'src/app/services/reglas-negocio/reglas-negocio.service';
 @Component({
   selector: 'app-configurar-ramo',
   templateUrl: './configurar-ramo.component.html',
@@ -191,6 +192,9 @@ export class ConfigurarRamoComponent implements OnInit, OnDestroy {
    */
   portadas: Record<number, string | null> = {};
 
+  /** Anticipo de los ramos urgentes: «⚙️ Reglas del negocio» (de fábrica 50%). Solo para los textos: el back cobra. */
+  porcentajeAnticipo = 50;
+
   constructor(
     private readonly flores: FloresService,
     private readonly imagenes: FloresImagenService,
@@ -200,8 +204,10 @@ export class ConfigurarRamoComponent implements OnInit, OnDestroy {
     private readonly lugarEntregaService: LugarEntregaService,
     private readonly varianteService: VarianteService,
     private readonly router: Router,
-    private readonly route: ActivatedRoute
+    private readonly route: ActivatedRoute,
+    private readonly reglasNegocio: ReglasNegocioService
   ) {
+    this.reglasNegocio.publicas$.subscribe(reglas => this.porcentajeAnticipo = reglas.porcentajeAnticipoFlores);
     // `router.getCurrentNavigation()` (la forma "oficial" de leer state) da `null` acá porque
     // `flores` es un módulo LAZY — para cuando el chunk terminó de descargar y este componente
     // se construye, el Router ya considera la navegación resuelta y borra ese objeto. `history
@@ -979,7 +985,7 @@ export class ConfigurarRamoComponent implements OnInit, OnDestroy {
         title: 'La urgencia no se está cobrando',
         html: `<p>Este ramo lleva entrega urgente, pero el sistema <b>no está sumando los
                $${cargo.toFixed(2)}</b> del cargo.</p>
-               <p>Además el pedido va a quedar <b>de contado</b>, sin el 50% de anticipo que
+               <p>Además el pedido va a quedar <b>de contado</b>, sin el ${this.porcentajeAnticipo}% de anticipo que
                normalmente se pide para apurar un ramo.</p>`,
         showCancelButton: true,
         confirmButtonText: 'Continuar de todos modos',

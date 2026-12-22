@@ -24,8 +24,7 @@ import { escaparHtml } from 'src/app/shared/escapar-html.util';
 import { PrecioCantidadService } from 'src/app/precio-cantidad/precio-cantidad.service';
 import { CarritosGuardadosService } from '../service/carritos-guardados.service';
 import { ICarritoGuardado, ILineaCarritoGuardado } from '../models/carrito-guardado.model';
-/** El pago con tarjeta / meses sin intereses para el cliente (carrito y Mis pedidos) se apaga por ahora: solo el administrador (pedido del dueño 2026-11-04). */
-const PAGO_EN_LINEA_PARA_CLIENTES = false;
+import { ReglasNegocioService } from 'src/app/services/reglas-negocio/reglas-negocio.service';
 
 @Component({
   selector: 'app-venta-variante',
@@ -70,7 +69,8 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     private readonly lugarEntregaService: LugarEntregaService,
     private readonly pedidosService: PedidosService,
     private readonly precioCantidad: PrecioCantidadService,
-    private readonly carritosGuardadosService: CarritosGuardadosService
+    private readonly carritosGuardadosService: CarritosGuardadosService,
+    private readonly reglasNegocio: ReglasNegocioService
   ) {}
 
   lugares: ILugarEntrega[] = [];
@@ -78,10 +78,14 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
 
   // Fecha de recogida (2026-09-04) — solo aplica cuando el lugar elegido es "recoger en tienda"
   // (ver `lugarEsRecogerEnTienda`). Opcional: si el cliente no elige nada, el back la deja en
-  // hoy+3 días solo. `min`/`max` acotan el <input type="date"> al mismo rango que valida el back.
+  // hoy+N días solo. `min`/`max` acotan el <input type="date"> al mismo rango que valida el back.
+  // N = «Días para recoger» de ⚙️ Reglas del negocio (antes 3 fijo; 2026-12-22).
   fechaRecogida: string | null = null;
   readonly minFechaRecogida = hoyIso();
-  readonly maxFechaRecogida = hoyMasDiasIso(3);
+  diasParaRecoger = 3;
+  maxFechaRecogida = hoyMasDiasIso(3);
+  /** Pago con tarjeta / meses sin intereses para el cliente: «⚙️ Reglas del negocio» (antes apagado en el código, 2026-11-04). */
+  private pagoEnLineaParaClientes = false;
 
   get lugarEsRecogerEnTienda(): boolean {
     return !!this.lugares.find(l => l.id === this.lugarEntregaId)?.esRecogerEnTienda;
@@ -101,6 +105,11 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
   onImgError = onImagenError;
 
   ngOnInit(): void {
+    this.reglasNegocio.publicas$.subscribe(reglas => {
+      this.diasParaRecoger = reglas.diasParaRecoger;
+      this.maxFechaRecogida = hoyMasDiasIso(reglas.diasParaRecoger);
+      this.pagoEnLineaParaClientes = reglas.pagoEnLineaClientes;
+    });
     this.authService.userRoles$.subscribe(roles => {
       const eraAdmin = this.isAdminUser;
       this.isAdminUser = roles.includes('ROLE_ADMIN');
@@ -509,7 +518,7 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
               } else {
                 mostrarRegistrado();
               }
-            } else if (!this.isAdminUser && PAGO_EN_LINEA_PARA_CLIENTES) {
+            } else if (!this.isAdminUser && this.pagoEnLineaParaClientes) {
               this.ofrecerPagoConTarjeta(res.data.id, totalPedido);
             } else {
               Swal.fire({

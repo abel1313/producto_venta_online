@@ -1,0 +1,144 @@
+<div class="rn-page">
+  <div class="rn-card">
+
+    <div class="rn-card__header">
+      <span class="rn-card__icon">⚙️</span>
+      <div>
+        <h3 class="rn-card__title">Reglas del negocio</h3>
+        <p class="rn-card__subtitle">Lo que antes estaba fijo en el sistema. Cada cosa se guarda con su propio botón.</p>
+      </div>
+    </div>
+
+    <div class="rn-card__body">
+      <p class="rn-aviso" *ngIf="!puedeEscribir">Puedes ver las reglas, pero no cambiarlas.</p>
+      <p class="rn-cargando" *ngIf="!cargado">Cargando…</p>
+
+      <!-- Reglas: una sección por grupo -->
+      <section class="rn-seccion" *ngFor="let seccion of secciones">
+        <h4 class="rn-seccion__titulo">{{ seccion.titulo }}</h4>
+
+        <div class="rn-regla" *ngFor="let fila of seccion.filas; trackBy: trackPorClave">
+          <div class="rn-regla__texto">
+            <label class="rn-regla__etiqueta" [for]="'regla-' + fila.regla.clave">{{ fila.regla.etiqueta }}</label>
+            <p class="rn-regla__ayuda">{{ fila.regla.ayuda }}</p>
+            <p class="rn-regla__estado">
+              <ng-container *ngIf="fila.regla.esDeFabrica">Valor de fábrica.</ng-container>
+              <ng-container *ngIf="!fila.regla.esDeFabrica">
+                De fábrica: {{ textoDeFabrica(fila.regla) }}.
+                <span *ngIf="fila.regla.actualizado">Lo cambió {{ fila.regla.actualizadoPor || 'alguien' }} el {{ fila.regla.actualizado | date:'d MMM y, h:mm a' }}.</span>
+              </ng-container>
+            </p>
+          </div>
+
+          <div class="rn-regla__campo">
+            <ng-container [ngSwitch]="fila.regla.tipo">
+              <input *ngSwitchCase="'ENTERO'" class="rn-input rn-input--numero" type="number" [id]="'regla-' + fila.regla.clave"
+                     [min]="fila.regla.minimo" [max]="fila.regla.maximo" step="1" [(ngModel)]="fila.editado"
+                     [disabled]="!puedeEscribir || fila.guardando">
+              <label *ngSwitchCase="'SI_NO'" class="rn-switch">
+                <input type="checkbox" [id]="'regla-' + fila.regla.clave" [(ngModel)]="fila.editado" [disabled]="!puedeEscribir || fila.guardando">
+                <span>{{ fila.editado ? 'Sí' : 'No' }}</span>
+              </label>
+              <textarea *ngSwitchDefault class="rn-input" rows="2" [id]="'regla-' + fila.regla.clave"
+                        [attr.maxlength]="fila.regla.maximo" [(ngModel)]="fila.editado"
+                        [disabled]="!puedeEscribir || fila.guardando"></textarea>
+            </ng-container>
+            <small class="rn-rango" *ngIf="fila.regla.tipo === 'ENTERO'">De {{ fila.regla.minimo }} a {{ fila.regla.maximo }}</small>
+            <small class="rn-rango" *ngIf="fila.regla.tipo === 'TEXTO' && fila.regla.maximo">{{ (fila.editado + '').length }} / {{ fila.regla.maximo }}</small>
+
+            <div class="rn-botones" *ngIf="puedeEscribir">
+              <button class="rn-btn rn-btn--save" [disabled]="fila.guardando || !cambioSinGuardar(fila)" (click)="guardarRegla(fila)">💾 Guardar</button>
+              <button class="rn-btn rn-btn--ghost" *ngIf="!fila.regla.esDeFabrica" [disabled]="fila.guardando" (click)="volverAlDeFabrica(fila)">↩ Volver al de fábrica</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comisiones, IVA y meses sin intereses -->
+      <section class="rn-seccion">
+        <h4 class="rn-seccion__titulo">Comisiones, IVA y meses sin intereses</h4>
+        <p class="rn-aviso rn-aviso--alerta">
+          ⚠️ Los reportes de comisión se calculan con estos números de hoy: si cambias el porcentaje de una comisión o del IVA,
+          también cambia lo que dicen de ventas pasadas. Para que cambie solo desde hoy, agrega uno nuevo y ponlo en los planes.
+        </p>
+        <p class="rn-cargando" *ngIf="!catalogo && !catalogoNoCargo">Cargando…</p>
+        <p class="rn-aviso" *ngIf="catalogoNoCargo">No se pudo cargar el catálogo de pagos. Recarga la pantalla.</p>
+
+        <ng-container *ngIf="catalogo">
+          <!-- Comisiones de la terminal -->
+          <p class="rn-sub">Comisión de la terminal</p>
+          <div class="rn-tabla">
+            <div class="rn-fila rn-fila--head"><span>%</span><span>Nombre</span><span>La usan</span><span></span></div>
+            <div class="rn-fila" *ngFor="let fila of tarifas">
+              <input class="rn-input" type="number" min="0" max="50" step="0.01" [(ngModel)]="fila.valor" [disabled]="!puedeEscribir" aria-label="Porcentaje de comisión">
+              <input class="rn-input" maxlength="100" [(ngModel)]="fila.descripcion" [disabled]="!puedeEscribir" aria-label="Nombre de la comisión">
+              <span class="rn-usada">{{ fila.original.usadaEnPlanes }} plan(es)</span>
+              <button *ngIf="puedeEscribir" class="rn-btn rn-btn--save" [disabled]="guardandoCatalogo || !porcentajeCambio(fila)" (click)="guardarTarifa(fila)">💾</button>
+            </div>
+            <div class="rn-fila rn-fila--nueva" *ngIf="puedeEscribir">
+              <input class="rn-input" type="number" min="0" max="50" step="0.01" placeholder="%" [(ngModel)]="tarifaNueva.valor" aria-label="Porcentaje de la comisión nueva">
+              <input class="rn-input" maxlength="100" placeholder="Nombre (ej. Terminal 3 MSI)" [(ngModel)]="tarifaNueva.descripcion" aria-label="Nombre de la comisión nueva">
+              <span></span>
+              <button class="rn-btn rn-btn--ghost" [disabled]="guardandoCatalogo || tarifaNueva.valor == null || !tarifaNueva.descripcion.trim()" (click)="agregarTarifa()">➕ Agregar</button>
+            </div>
+          </div>
+
+          <!-- IVA -->
+          <p class="rn-sub">IVA de la comisión</p>
+          <div class="rn-tabla">
+            <div class="rn-fila rn-fila--head"><span>%</span><span>Nombre</span><span>La usan</span><span></span></div>
+            <div class="rn-fila" *ngFor="let fila of ivas">
+              <input class="rn-input" type="number" min="0" max="30" step="0.01" [(ngModel)]="fila.valor" [disabled]="!puedeEscribir" aria-label="Porcentaje de IVA">
+              <input class="rn-input" maxlength="100" [(ngModel)]="fila.descripcion" [disabled]="!puedeEscribir" aria-label="Nombre del IVA">
+              <span class="rn-usada">{{ fila.original.usadaEnPlanes }} plan(es)</span>
+              <button *ngIf="puedeEscribir" class="rn-btn rn-btn--save" [disabled]="guardandoCatalogo || !porcentajeCambio(fila)" (click)="guardarIva(fila)">💾</button>
+            </div>
+            <div class="rn-fila rn-fila--nueva" *ngIf="puedeEscribir">
+              <input class="rn-input" type="number" min="0" max="30" step="0.01" placeholder="%" [(ngModel)]="ivaNuevo.valor" aria-label="Porcentaje del IVA nuevo">
+              <input class="rn-input" maxlength="100" placeholder="Nombre (ej. IVA 16%)" [(ngModel)]="ivaNuevo.descripcion" aria-label="Nombre del IVA nuevo">
+              <span></span>
+              <button class="rn-btn rn-btn--ghost" [disabled]="guardandoCatalogo || ivaNuevo.valor == null || !ivaNuevo.descripcion.trim()" (click)="agregarIva()">➕ Agregar</button>
+            </div>
+          </div>
+
+          <!-- Planes por forma de pago -->
+          <p class="rn-sub">Planes de cada forma de pago <small>(en cuántos pagos y con qué comisión)</small></p>
+          <div class="rn-forma" *ngFor="let enPantalla of formas">
+            <p class="rn-forma__nombre">{{ enPantalla.forma.nombre }}</p>
+            <div class="rn-tabla">
+              <div class="rn-fila rn-fila--plan rn-fila--head"><span>Pagos</span><span>Nombre</span><span>Comisión</span><span>IVA</span><span></span></div>
+              <div class="rn-fila rn-fila--plan" *ngFor="let fila of enPantalla.planes">
+                <input class="rn-input" type="number" min="1" max="48" step="1" [(ngModel)]="fila.pagos" [disabled]="!puedeEscribir" aria-label="Número de pagos">
+                <input class="rn-input" maxlength="100" [(ngModel)]="fila.descripcion" [disabled]="!puedeEscribir" aria-label="Nombre del plan">
+                <select class="rn-input" [(ngModel)]="fila.tarifaId" [disabled]="!puedeEscribir" aria-label="Comisión del plan">
+                  <option [ngValue]="null">Sin comisión</option>
+                  <option *ngFor="let t of catalogo.tarifas" [ngValue]="t.id">{{ t.valor }}% · {{ t.descripcion }}</option>
+                </select>
+                <select class="rn-input" [(ngModel)]="fila.ivaId" [disabled]="!puedeEscribir" aria-label="IVA del plan">
+                  <option [ngValue]="null">Sin IVA</option>
+                  <option *ngFor="let i of catalogo.ivas" [ngValue]="i.id">{{ i.valor }}% · {{ i.descripcion }}</option>
+                </select>
+                <button *ngIf="puedeEscribir" class="rn-btn rn-btn--save" [disabled]="guardandoCatalogo || !planCambio(fila)" (click)="guardarPlan(fila)">💾</button>
+              </div>
+              <p class="rn-vacio" *ngIf="!enPantalla.planes.length">Sin planes: esta forma de pago se cobra sin comisión.</p>
+              <div class="rn-fila rn-fila--plan rn-fila--nueva" *ngIf="puedeEscribir">
+                <input class="rn-input" type="number" min="1" max="48" step="1" placeholder="Pagos" [(ngModel)]="enPantalla.nuevo.pagos" aria-label="Pagos del plan nuevo">
+                <input class="rn-input" maxlength="100" placeholder="Nombre (ej. 6 meses sin intereses)" [(ngModel)]="enPantalla.nuevo.descripcion" aria-label="Nombre del plan nuevo">
+                <select class="rn-input" [(ngModel)]="enPantalla.nuevo.tarifaId" aria-label="Comisión del plan nuevo">
+                  <option [ngValue]="null">Sin comisión</option>
+                  <option *ngFor="let t of catalogo.tarifas" [ngValue]="t.id">{{ t.valor }}% · {{ t.descripcion }}</option>
+                </select>
+                <select class="rn-input" [(ngModel)]="enPantalla.nuevo.ivaId" aria-label="IVA del plan nuevo">
+                  <option [ngValue]="null">Sin IVA</option>
+                  <option *ngFor="let i of catalogo.ivas" [ngValue]="i.id">{{ i.valor }}% · {{ i.descripcion }}</option>
+                </select>
+                <button class="rn-btn rn-btn--ghost" [disabled]="guardandoCatalogo || enPantalla.nuevo.pagos == null || !enPantalla.nuevo.descripcion.trim()" (click)="agregarPlan(enPantalla)">➕</button>
+              </div>
+            </div>
+          </div>
+          <p class="rn-aviso">La comisión y el IVA van juntos: los dos o ninguno.</p>
+        </ng-container>
+      </section>
+    </div>
+  </div>
+</div>

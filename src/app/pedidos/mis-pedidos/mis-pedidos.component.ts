@@ -59,6 +59,7 @@ const CENTRO_MAPA_DEFAULT: L.LatLngTuple = [18.916234, -100.143567];
 /** El id del pedido en el servidor es un int: más de 9 dígitos ya no cabe (QA 2026-12-13, M4-7). */
 const MAXIMO_DIGITOS_NUMERO_DE_PEDIDO = 9;
 
+import { ReglasNegocioService } from 'src/app/services/reglas-negocio/reglas-negocio.service';
 @Component({
   selector: 'app-mis-pedidos',
   templateUrl: './mis-pedidos.component.html',
@@ -94,8 +95,8 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
    * pedido no aplica, responde con el motivo y el diálogo lo muestra.
    */
   puedePagarEnLinea(item: IPedidoGenerico): boolean {
-    // Por ahora el cliente NO paga con tarjeta en linea (pedido del dueño 2026-11-04): solo el administrador, para probarlo.
-    if (!this.isAdminUser) return false;
+    // El cliente paga con tarjeta solo si está prendido en «⚙️ Reglas del negocio» (de fábrica apagado, como pidió el dueño 2026-11-04).
+    if (!this.isAdminUser && !this.pagoEnLineaParaClientes) return false;
     const tp = item.pedido.tipoPedido;
     if (tp === 'APARTADO' || tp === 'FIADO') return false;
     if (item.pedido.grupo || this.esCancelado(item)) return false;
@@ -422,8 +423,12 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     private readonly usuarioService: UsuarioService,
     private readonly floresService: FloresService,
     private readonly grupoService: GrupoPedidoService,
-    private readonly preferenciaFiltro: PreferenciaFiltroService
+    private readonly preferenciaFiltro: PreferenciaFiltroService,
+    private readonly reglasNegocio: ReglasNegocioService
   ) {}
+
+  /** Pago con tarjeta para el cliente: «⚙️ Reglas del negocio» → «Clientes pagan en línea» (antes apagado en el código). */
+  private pagoEnLineaParaClientes = false;
 
   /** Dinero al cancelar (R-D1). Con inject() para no cambiar el constructor. */
   private readonly dineroDevuelto = inject(DineroDevueltoService);
@@ -482,6 +487,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.reglasNegocio.publicas$.subscribe(reglas => this.pagoEnLineaParaClientes = reglas.pagoEnLineaClientes);
     this.authService.pantallas$.pipe(take(1)).subscribe(p => this.puedeVerWhatsapp = (p ?? []).includes('admin/whatsapp'));
     this.pedidoIdDesdeUrl = Number(this.route.snapshot.queryParamMap.get('pedidoId')) || null;
     this.authService.userId$.subscribe(idUser => { this.idUsuario = idUser; });

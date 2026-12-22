@@ -393,6 +393,21 @@ export const AYUDAS_PANTALLAS: AyudaPantalla[] = [
     ],
   },
   {
+    ruta: 'admin/reglas-negocio',
+    titulo: 'Reglas del negocio',
+    queEs: 'Lo que antes estaba fijo en el sistema: plazos de pedidos, avisos de la revisión de ventas, tiempos del chat, ' +
+      'textos del ticket y de los bots, y las comisiones, el IVA y los meses sin intereses de cada forma de pago.',
+    paraQue: [
+      'Cambiar cuántos días tiene el cliente para recoger, o cuándo se cancela solo un pedido pendiente.',
+      'Ajustar la comisión de la terminal o agregar un plan de meses sin intereses.',
+      'Cambiar el texto de gracias o de garantía del ticket, o cómo se presenta el bot.',
+    ],
+    diferencia: [{
+      pantalla: 'Negocio & Contactos',
+      explicacion: 'Allá van los datos del local (nombre, horario, teléfonos). Aquí van las reglas de cómo trabaja el sistema.',
+    }],
+  },
+  {
     ruta: 'admin/chat',
     titulo: 'Chat en vivo',
     queEs: 'Las conversaciones con clientes, atendidas por el bot o por una persona.',

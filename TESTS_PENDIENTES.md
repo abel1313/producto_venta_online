@@ -8,6 +8,22 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-22 — «⚙️ Reglas del negocio» (Sistema) y lo que la usa
+Dónde vive: `admin/reglas-negocio/reglas-negocio.component` (ruta `admin/reglas-negocio` con `PantallaGuard`, enlace en el menú de Sistema), `services/reglas-negocio/reglas-negocio.service.ts` (`publicas$`, `reglasPublicasDe`), `shared/ticket.util.ts` (`fijarTextosDelTicket`), `app.component.ts`, `venta-variante` (días para recoger y pago en línea), `mis-pedidos.puedePagarEnLinea`, `gestion-lugares` (texto) y `configurar-ramo` (% de anticipo).
+
+Debe comprobar:
+- [ ] `reglasPublicasDe` con `{}` o `null` → los valores de fábrica (3, 50, false y los dos textos de siempre); con `DIAS_PARA_RECOGER: "abc"` → 3; con `PAGO_EN_LINEA_CLIENTES: "true"` → true.
+- [ ] Si `/v1/reglas-negocio/publicas` falla, el ticket, la venta y los ramos se ven como antes (valores de fábrica) y no sale ningún error.
+- [ ] Con «Días para recoger» en 5: en el carrito, al elegir «recoger en tienda», la etiqueta dice «hoy + 5 días» y el calendario deja elegir hasta hoy+5; en Lugares de entrega el texto dice 5.
+- [ ] Con «Clientes pagan en línea» en Sí: un cliente ve el botón de pagar con tarjeta en Mis pedidos (pedido normal pendiente) y al terminar su compra se le ofrece; en No, no lo ve (el admin siempre).
+- [ ] Con «% de anticipo de flores» en 30: el aviso de ramo urgente y la alerta de urgencia sin cobrar dicen 30 %.
+- [ ] Textos del ticket cambiados: el ticket impreso y el texto de WhatsApp los usan; un texto con `<b>` se imprime tal cual (escapado), no en negritas.
+- [ ] Pantalla: carga los 4 grupos con su valor; «Guardar» se prende solo si cambió; guardar fuera de rango muestra el `mensaje` del back; «Volver al de fábrica» solo sale cuando no es el de fábrica y pide confirmar.
+- [ ] Rol que solo ve la pantalla (sin ✏️ Editar): campos apagados, sin botones, y el aviso «Puedes ver las reglas, pero no cambiarlas».
+- [ ] Comisiones: cambiar el % de una comisión avisa cuántos planes la usan y que los reportes pasados se recalculan; solo cambiar el nombre no lo avisa; agregar una nueva aparece en la lista y en los selects de los planes.
+- [ ] Planes: cambiar pagos, nombre, comisión o IVA de un plan y guardar → se ve el catálogo nuevo; elegir comisión sin IVA → el 400 del back; agregar un plan a una forma sin planes → aparece en esa forma.
+- [ ] El enlace «⚙️ Reglas del negocio» sale en Sistema solo con la pantalla `admin/reglas-negocio`; no sale repetido en «Otros menús».
+
 ### 2026-12-22 — Carritos guardados (admin): guardar sin cliente, retomar y descartar
 Dónde vive: `guardarCarrito`, `enviarCarritoAGuardar`, `retomarCarrito`, `descartarCarrito`, `lineaDeCarritoGuardado`, `juntarConElCarrito` y la tarjeta «💾 Carritos guardados» de `VentaVarianteComponent` (`/tienda/carrito`); `CarritosGuardadosService`; `reemplazarArticulos` de `CarritoVarianteService`.
 

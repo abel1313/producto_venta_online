@@ -15,7 +15,8 @@ import { TemaService } from './services/tema/tema.service';
 import { NavigationEnd, NavigationError, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { DatosLegalesService, telefonoLegible } from './legal/datos-legales.service';
-import { fijarDatosNegocioTicket } from './shared/ticket.util';
+import { fijarDatosNegocioTicket, fijarTextosDelTicket } from './shared/ticket.util';
+import { ReglasNegocioService } from './services/reglas-negocio/reglas-negocio.service';
 import { tap } from 'rxjs/operators';
 import { seSeleccionaTodoAlEnfocar } from './shared/seleccionar-al-enfocar.util';
 
@@ -45,7 +46,10 @@ export class AppComponent implements OnInit, AfterViewInit {
               private readonly temaService: TemaService,
               private readonly router: Router,
               private readonly datosLegalesService: DatosLegalesService,
+              private readonly reglasNegocio: ReglasNegocioService,
   ) {
+    // Textos del pie del ticket («⚙️ Reglas del negocio»); si el back no responde quedan los de siempre.
+    this.reglasNegocio.publicas$.subscribe(reglas => fijarTextosDelTicket(reglas.textoGraciasTicket, reglas.textoGarantiaTicket));
     this.themeService.init(); // aplica la clase al body antes de pintar la vista
     this.temaService.init(); // trae la personalización guardada y la aplica
 

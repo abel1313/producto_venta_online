@@ -8,6 +8,23 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-22 — Tienda: scroll infinito de 12 en 12 (sin botones Anterior / Siguiente)
+Dónde vive: `variante/buscar/buscar.component` — `cargarMas`, `empezarCarga`, `recibirArticulos`, `terminarCargaDeMasConError`, `seguirSiElFinalSigueALaVista`, el `@ViewChild('finDeLista')` y `ARTICULOS_POR_CARGA = 12`.
+
+Debe comprobar:
+- [ ] La primera carga pide `size=12`; con 3 columnas (PC) las 4 filas quedan completas, con 2 columnas 6 filas y con 1 columna 12 tarjetas. Ninguna carga deja una tarjeta sola, salvo el final de todo el catálogo si el total no se reparte parejo.
+- [ ] Bajar hasta 600 px antes del final pide la página siguiente (`pagina=2&size=12`) y la agrega abajo sin borrar ni repetir las de arriba; no se pide dos veces la misma página aunque lleguen varios eventos de scroll.
+- [ ] En la última página ya no hay marca ni botón «Ver más artículos» y no se piden más páginas.
+- [ ] El botón «Ver más artículos» hace lo mismo que el scroll; mientras carga se ve «Cargando más artículos…».
+- [ ] Una pantalla alta donde 12 tarjetas no llegan al final: sigue cargando sola hasta llenar la pantalla o acabar.
+- [ ] Con filtros de admin, con filtros públicos (talla, color, marca, precio), con texto buscado y en modo «por producto» (`?productoId=`): cada vuelta del scroll respeta los mismos filtros.
+- [ ] Cambiar un filtro o el texto vuelve a la página 1 y reemplaza la lista; una respuesta vieja de «cargar más» que llegue después no se agrega.
+- [ ] Ir al detalle de un artículo y regresar con 3 cargas hechas: se ven las 36 al instante y el refresco pide `pagina=1&size=36` (máximo 16 cargas = 192); el lugar no se pierde y el scroll sigue con `pagina=4&size=12`.
+- [ ] Agregar foto a un artículo de la carga 3: la lista se refresca completa (36) y la tarjeta muestra la foto.
+- [ ] Si «cargar más» falla (500 o 404), la lista se queda como estaba y deja de pedir; si falla la primera carga sigue el mensaje de error de antes.
+- [ ] «Cargar más» no vuelve a guardar los filtros del usuario (`preferenciaFiltro.guardar` solo en la página 1 y al refrescar).
+- [ ] Los seleccionados no se borran al cargar más; «seleccionar todos» marca todos los artículos cargados.
+
 ### 2026-12-22 — Carritos guardados (admin): guardar sin cliente, retomar y descartar
 Dónde vive: `guardarCarrito`, `enviarCarritoAGuardar`, `retomarCarrito`, `descartarCarrito`, `lineaDeCarritoGuardado`, `juntarConElCarrito` y la tarjeta «💾 Carritos guardados» de `VentaVarianteComponent` (`/tienda/carrito`); `CarritosGuardadosService`; `reemplazarArticulos` de `CarritoVarianteService`.
 

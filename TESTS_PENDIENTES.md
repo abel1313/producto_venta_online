@@ -8,6 +8,18 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-22 — «Pasar a Pagado» y «Dar abono» en un contado sin cobrar
+Dónde vive: `puedePasarAPagado`, `pasarAPagado`, `puedeDarAbonoAContado`, `darAbonoAContado`, `notaPago` y el `@Output cobrarContado` de `DetallePedidoComponent`; `cobrarDesdeDetalle` y `pedidoACobrarDesdeDetalle` de `MisPedidosComponent`. Antes el botón «Pasar a Pagado» de un contado no hacía nada (el formulario de abono solo se pinta a crédito).
+
+Debe comprobar:
+- [ ] Contado sin cobrar (Pendiente, también uno regresado con «Pasar a Falta pagar») → «💳 Pasar a Pagado» cierra el detalle, busca el pedido por número y abre «Cobrar pedido» con el total vigente (si en el detalle se bajó un precio de 400 a 350, cobra 350).
+- [ ] Con filtros puestos en Mis pedidos que esconderían el pedido → igual lo encuentra y abre el cobro.
+- [ ] Al terminar el cobro queda Pagado como con «Cobrar» de la card; cancelar el diálogo no cambia nada.
+- [ ] Apartado / Ir pagando sin liquidar → «Pasar a Pagado» abre el formulario de abono del detalle, como antes.
+- [ ] Sin la acción `cobrar` (contado) o `abonar` (crédito) → no sale «Pasar a Pagado».
+- [ ] Contado sin cobrar con `cambiar-tipo` → sale «💰 Dar abono»; abre «🔁 Cambiar forma de cobro» ya en Ir pagando. Sin `cambiar-tipo`, cobrado, cancelado o ramo → no sale.
+- [ ] La nota de Pago en un contado sin cobrar dice «Cóbralo completo con «Pasar a Pagado»…» (sin «Dar abono» si no hay `cambiar-tipo`).
+
 ### 2026-12-22 — «Pasar a Falta pagar» directo en un pedido de contado cobrado
 Dónde vive: `puedePasarAFaltaPagar`, `puedeRegresarContadoAFaltaPagar`, `regresarContadoAFaltaPagar`, `notaPago` y `puedeCambiarPrecio` de `DetallePedidoComponent` (pedidos/detalle-pedido); `regresarContadoAFaltaPagar` de `PedidosService`. Back: `PUT /v1/pedidos/{id}/regresar-a-falta-pagar`.
 

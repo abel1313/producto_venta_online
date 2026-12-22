@@ -416,12 +416,61 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     return (this.detalle?.tipoPedido ?? this.pedido?.pedido?.tipoPedido) === 'FIADO';
   }
 
-  /** Pagado a crédito con pagos registrados: se puede regresar a «Falta pagar» anulando (pide motivo). */
+  /**
+   * Pagado a crédito con pagos registrados: se regresa a «Falta pagar» anulando el pago (pide motivo).
+   * Cobrado de contado (2026-12-22): se regresa directo, y queda como un pedido de contado sin cobrar ni entregar.
+   */
   get puedePasarAFaltaPagar(): boolean {
+    if (this.esContadoEntregado) return this.puedeRegresarContadoAFaltaPagar;
     return this.pagadoDetalle && this.esCredito && this.puedeAnularPago && (this.detalle?.abonos?.length ?? 0) > 0;
   }
 
+  /** Solo el admin con el permiso de anular pagos, en un contado cobrado que no es ramo ni está unido con otros pedidos. */
+  private get puedeRegresarContadoAFaltaPagar(): boolean {
+    return this.esContadoEntregado && this.puedeAnularPago && !this.esPedidoDeFlores && !this.estaCancelado && !this.grupo;
+  }
+
+  regresandoContado = false;
+
+  /** Contado cobrado por error: pide el motivo y lo deja en «Falta pagar» y «Falta entregar», como uno que nadie ha cobrado. */
+  async regresarContadoAFaltaPagar(): Promise<void> {
+    if (this.regresandoContado || !this.puedeRegresarContadoAFaltaPagar) return;
+    const id = this.pedido.pedido.id;
+    const r = await Swal.fire({
+      icon: 'warning',
+      title: `¿Regresar el pedido #${id} a «Falta pagar»?`,
+      html: `<p>Úsalo si se marcó pagado por error. El pedido queda como uno que nadie ha cobrado: <b>Falta pagar</b> y <b>Falta entregar</b>,
+             y su venta de ${this.totalGeneral.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })} sale de las ventas.</p>
+             <p>Después puedes cambiar artículos, bajar precios y cobrarlo otra vez con 💵 Cobrar. Las piezas siguen apartadas en el pedido.</p>
+             <p>Si sí te pagó y vas a regresarle dinero, mejor usa «$» o «↩ Devolver artículos».</p>`,
+      input: 'textarea',
+      inputLabel: '¿Por qué se regresa? (obligatorio)',
+      inputPlaceholder: 'Ej. no había pagado, me equivoqué de pedido…',
+      inputAttributes: { maxlength: '200' },
+      showCancelButton: true,
+      confirmButtonText: 'Regresar a Falta pagar',
+      cancelButtonText: 'No',
+      inputValidator: v => (v ?? '').trim() ? null : 'Escribe el motivo: sin él no se puede regresar'
+    });
+    if (!r.isConfirmed) return;
+    this.regresandoContado = true;
+    this.pedidosService.regresarContadoAFaltaPagar(id, String(r.value).trim()).subscribe({
+      next: () => {
+        this.regresandoContado = false;
+        this.cargarDetalleCompleto();
+        this.pagoAnulado.emit();
+        Swal.fire({ icon: 'success', title: 'Regresado a Falta pagar',
+          text: `El pedido #${id} quedó en «Falta pagar» y «Falta entregar». Ya lo puedes corregir y cobrar otra vez.`, confirmButtonText: 'Listo' });
+      },
+      error: err => {
+        this.regresandoContado = false;
+        this.avisarError(err, 'No se pudo regresar el pedido a «Falta pagar».');
+      }
+    });
+  }
+
   pasarAFaltaPagar(): void {
+    if (this.esContadoEntregado) { this.regresarContadoAFaltaPagar(); return; }
     const abonos = this.detalle?.abonos ?? [];
     if (abonos.length === 1) { this.anularPago(abonos[0]); return; }
     document.querySelector('.dp-abono-historial')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -437,7 +486,9 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       if (this.esCredito) return (this.detalle?.abonos?.length ?? 0) > 0
         ? 'Para regresarlo a «Falta pagar» se anula el pago (pide motivo); queda registrado en «Pagos anulados».'
         : 'Este pedido quedó pagado sin pagos registrados: no hay un pago que anular. Si fue un error, avísame para corregirlo.';
-      return 'Se cobró de contado: para regresarlo a «Falta pagar» usa «🔁 Cambiar forma de cobro» (Apartado o Ir pagando).';
+      return this.puedeRegresarContadoAFaltaPagar
+        ? 'Se cobró de contado. Si fue por error, regrésalo: queda en «Falta pagar» y «Falta entregar», como un pedido sin cobrar.'
+        : 'Se cobró de contado: para regresarlo a «Falta pagar» usa «🔁 Cambiar forma de cobro» (Apartado o Ir pagando).';
     }
     if (this.esCredito) return this.esApartado ? 'Un Apartado se paga completo de una vez.' : '';
     return this.esPedidoEnLinea ? 'Lo pidió el cliente desde su cuenta: cóbralo desde la tarjeta en Mis pedidos.' : '';
@@ -1819,9 +1870,9 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
 
   /** Solo el administrador cambia el precio de una línea del pedido (con o sin campaña). */
   get puedeCambiarPrecio(): boolean {
-    // Solo en Apartado o Ir pagando sin liquidar: un pedido Pagado (de contado o liquidado) ya no cambia de precio.
+    // Solo sin cobrar: de contado sin cobrar (Pendiente), Apartado o Ir pagando sin liquidar. Uno cobrado usa «Corregir precio».
     const estado = (this.detalle?.estadoPedido ?? '').toUpperCase();
-    return this.isAdmin && !this.esPedidoDeFlores && (estado === 'APARTADO' || estado === 'FIADO');
+    return this.isAdmin && !this.esPedidoDeFlores && (estado === 'APARTADO' || estado === 'FIADO' || estado === 'PENDIENTE');
   }
 
   /** Cambia SOLO el precio de esta línea (el artículo y la cantidad quedan igual); el back recalcula el total del pedido. */

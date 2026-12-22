@@ -139,6 +139,11 @@ export class PedidosService extends CrudGenericService<IPedidos> {
      * Si el cliente paga en el momento, el back registra el abono ANTES de cambiar el tipo
      * — por eso `montoCobrado` y `descripcion` van en el mismo request y no en dos llamadas.
      */
+    /** Un contado cobrado por error regresa a «Falta pagar» y «Falta entregar» (solo admin). El motivo es obligatorio. */
+    regresarContadoAFaltaPagar(pedidoId: number, motivo: string): Observable<ResponseGeneric<PedidoDetalleResponse>> {
+      return this.http.put<ResponseGeneric<PedidoDetalleResponse>>(`${this.url}/v1/pedidos/${pedidoId}/regresar-a-falta-pagar`, { motivo });
+    }
+
     cambiarTipoPedido(pedidoId: number, body: CambiarTipoPedidoRequest): Observable<ResponseGeneric<PedidoDetalleResponse>> {
       return this.http.put<ResponseGeneric<PedidoDetalleResponse>>(`${this.url}/v1/pedidos/${pedidoId}/tipo`, body);
     }

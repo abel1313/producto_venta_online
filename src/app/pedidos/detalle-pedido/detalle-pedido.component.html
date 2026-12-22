@@ -99,8 +99,8 @@
       <button type="button" class="dp-estado__btn" *ngIf="!pagoOk && puedeAbonar && !yaLiquidado" (click)="abrirFormAbono()">
         💳 Pasar a Pagado (registrar pago)
       </button>
-      <button type="button" class="dp-estado__btn" *ngIf="puedePasarAFaltaPagar" [disabled]="anulandoPago" (click)="pasarAFaltaPagar()">
-        ↩️ Pasar a Falta pagar (anular el pago)
+      <button type="button" class="dp-estado__btn" *ngIf="puedePasarAFaltaPagar" [disabled]="anulandoPago || regresandoContado" (click)="pasarAFaltaPagar()">
+        {{ esContadoEntregado ? '↩️ Pasar a Falta pagar' : '↩️ Pasar a Falta pagar (anular el pago)' }}
       </button>
       <span class="dp-estado__nota">{{ notaPago }}</span>
     </div>

@@ -8,6 +8,17 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-22 — «Pasar a Falta pagar» directo en un pedido de contado cobrado
+Dónde vive: `puedePasarAFaltaPagar`, `puedeRegresarContadoAFaltaPagar`, `regresarContadoAFaltaPagar`, `notaPago` y `puedeCambiarPrecio` de `DetallePedidoComponent` (pedidos/detalle-pedido); `regresarContadoAFaltaPagar` de `PedidosService`. Back: `PUT /v1/pedidos/{id}/regresar-a-falta-pagar`.
+
+Debe comprobar:
+- [ ] Admin con `anular-abono`, contado cobrado y entregado → en Estado del pedido sale «↩️ Pasar a Falta pagar» (sin «anular el pago») y la nota «Se cobró de contado. Si fue por error, regrésalo…».
+- [ ] Al tocarlo pide el motivo; vacío → no deja; «No» → nada cambia; con motivo → llama al back, sale «Regresado a Falta pagar» y el detalle recarga en Falta pagar y Falta entregar.
+- [ ] Después, en ese pedido salen el «$» de cada artículo (cambiar precio), cambiar artículo y 🔁 Cambiar forma de cobro, igual que en un contado sin cobrar.
+- [ ] Sin `anular-abono`, no admin, ramo, cancelado o unido a un grupo → no sale el botón y la nota dice que use «🔁 Cambiar forma de cobro».
+- [ ] Apartado / Ir pagando pagado → el botón sigue diciendo «(anular el pago)» y anula el pago como antes.
+- [ ] Error del back (p. ej. ya hubo dinero regresado) → se muestra su mensaje tal cual.
+
 ### 2026-12-22 — Corregir el precio de un pedido ya cobrado (botón «$» en el detalle)
 Dónde vive: `puedeCorregirPrecioCobrado`, `corregirPrecioCobrado` y `leerLaCorreccionDePrecio` de `DetallePedidoComponent` (pedidos/detalle-pedido); `corregirPrecioCobrado` de `PedidosService`; tipos en `models/devolucion.model.ts`. Back: `POST /v1/devoluciones/pedido/{id}/corregir-precio`.
 

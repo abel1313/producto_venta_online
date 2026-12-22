@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import { IVarianteRequest } from '../models/variante.model';
 import { IStockDisponible } from '../models/stock-disponible.model';
 import { ModeloParaArticulos } from 'src/app/shared/alta-articulos/alta-articulos.component';
+import { MENSAJE_SIN_CODIGO, sinCodigo } from 'src/app/shared/sin-codigo.validator';
 import { VarianteService } from '../service/variante.service';
 // Nuevo — palabra clave para categorizar todas las variantes del lote
 import { IPalabraClave } from 'src/app/palabras-clave/models/palabra-clave.model';
@@ -101,13 +102,13 @@ export class AgregarComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      talla:        [''],
-      color:        [''],
-      presentacion: [''],
+      talla:        ['', sinCodigo],
+      color:        ['', sinCodigo],
+      presentacion: ['', sinCodigo],
       stock:        [null],
-      descripcion:  [''],
-      marca:        [''],
-      contenidoNeto:[''],
+      descripcion:  ['', sinCodigo],
+      marca:        ['', sinCodigo],
+      contenidoNeto:['', sinCodigo],
     });
 
     this.busquedaSubject.pipe(
@@ -507,13 +508,27 @@ export class AgregarComponent implements OnInit, OnDestroy {
 
   // ── Helpers ────────────────────────────────────────────────────────
 
+  readonly mensajeSinCodigo = MENSAJE_SIN_CODIGO;
+
+  /** El campo trae una etiqueta HTML o javascript: (QA 2026-12-16, segunda vuelta de Agregar artículo). */
+  llevaCodigo(grupo: FormGroup, campo: string): boolean {
+    return !!grupo.get(campo)?.hasError('llevaCodigo');
+  }
+
+  /** Algún texto de arriba o de las tallas extra trae código: no se deja guardar hasta quitarlo. */
+  get hayTextoConCodigo(): boolean {
+    const camposDeTexto = ['talla', 'color', 'presentacion', 'marca', 'contenidoNeto', 'descripcion'];
+    const grupos: FormGroup[] = [this.form, ...this.variantesExtras.map(extra => extra.form)];
+    return grupos.some(grupo => camposDeTexto.some(campo => this.llevaCodigo(grupo, campo)));
+  }
+
   private buildExtraForm(mainVal: any, stock: number): FormGroup {
     return this.fb.group({
-      color:        [mainVal.color         || ''],
-      presentacion: [mainVal.presentacion  || ''],
-      marca:        [mainVal.marca         || ''],
-      contenidoNeto:[mainVal.contenidoNeto || ''],
-      descripcion:  [mainVal.descripcion   || ''],
+      color:        [mainVal.color         || '', sinCodigo],
+      presentacion: [mainVal.presentacion  || '', sinCodigo],
+      marca:        [mainVal.marca         || '', sinCodigo],
+      contenidoNeto:[mainVal.contenidoNeto || '', sinCodigo],
+      descripcion:  [mainVal.descripcion   || '', sinCodigo],
       stock:        [stock],
     });
   }
@@ -727,6 +742,13 @@ export class AgregarComponent implements OnInit, OnDestroy {
     return this.variantesExtras.length + (this.baseDescribeAlgo ? 1 : 0);
   }
 
+  /** ¿Algún artículo que se va a guardar trae stock menor a cero? */
+  private hayStockNegativo(incluirBase: boolean): boolean {
+    const esNegativo = (stock: any) => (Number(stock) || 0) < 0;
+    return (incluirBase && esNegativo(this.form.value?.stock))
+        || this.variantesExtras.some(extra => esNegativo(extra.form.value?.stock));
+  }
+
   guardar(): void {
     if (!this.productoSeleccionado) {
       Swal.fire({ icon: 'warning', title: 'Selecciona un producto', timer: 1800, showConfirmButton: false });
@@ -749,8 +771,16 @@ export class AgregarComponent implements OnInit, OnDestroy {
       Swal.fire({
         icon: 'warning',
         title: 'No hay nada que guardar',
-        text: 'Llená al menos la talla, el color u otro dato, o ponéle stock.'
+        text: 'Llena al menos la talla, el color u otro dato, o ponle stock.'
       });
+      return;
+    }
+
+    // Un artículo con stock negativo se guardaba y se comía el stock libre del producto:
+    // «Repartido: -1 · Libre: 4» con un total de 3 (prueba 2.3.3 de QA, 2026-12-15).
+    if (this.hayStockNegativo(incluirBase)) {
+      Swal.fire({ icon: 'warning', title: 'Revisa el stock',
+        text: 'El stock de un artículo no puede ser negativo. Escribe 0 o un número mayor.' });
       return;
     }
 

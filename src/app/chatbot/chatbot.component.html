@@ -32,7 +32,7 @@
             <div *ngIf="m.rol === 'typing'" class="cb-typing">
               <span></span><span></span><span></span>
             </div>
-            <p *ngIf="m.rol !== 'typing'" class="cb-burbuja__text"><ng-container *ngFor="let parte of partes(m.contenido)"><button *ngIf="parte.codigo" type="button" class="cb-codigo" title="Clic para copiar" (click)="copiar(parte.texto)">{{ copiado === parte.texto ? 'Copiado ✓' : parte.texto }}</button><ng-container *ngIf="!parte.codigo">{{ parte.texto }}</ng-container></ng-container></p>
+            <p *ngIf="m.rol !== 'typing'" class="cb-burbuja__text"><ng-container *ngFor="let parte of partes(m.contenido)"><button *ngIf="parte.codigo" type="button" class="cb-codigo" title="Clic para copiar" (click)="copiar(parte.texto)">{{ copiado === parte.texto ? 'Copiado ✓' : parte.texto }}</button><ng-container *ngIf="!parte.codigo && !parte.negrita">{{ parte.texto }}</ng-container><strong *ngIf="!parte.codigo && parte.negrita">{{ parte.texto }}</strong></ng-container></p>
           </div>
         </div>
 
@@ -91,9 +91,14 @@
 
     <div *ngIf="inputBloqueado" class="cb-cooldown">{{ labelEspera }}</div>
 
+    <div *ngIf="inputTexto.length >= largoMaximoDelMensaje - 100" class="cb-cooldown">
+      {{ inputTexto.length }} de {{ largoMaximoDelMensaje }} caracteres
+    </div>
+
     <div class="cb-input-wrap" [class.cb-input-wrap--blocked]="inputBloqueado">
       <textarea class="cb-input"
                 [(ngModel)]="inputTexto"
+                [attr.maxlength]="largoMaximoDelMensaje"
                 (keydown)="onKeyDown($event)"
                 [placeholder]="inputBloqueado ? labelEspera : 'Escribe tu mensaje…'"
                 rows="1"

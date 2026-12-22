@@ -159,21 +159,25 @@
           <div class="vf-field">
             <label class="vf-label">Talla</label>
             <input class="vf-input" formControlName="talla" placeholder="S, M, L, XL, 38…">
+            <small class="vf-error-campo" *ngIf="llevaCodigo(form, 'talla')">{{ mensajeSinCodigo }}</small>
           </div>
 
           <div class="vf-field">
             <label class="vf-label">Color</label>
             <input class="vf-input" appUppercase appSoloLetras formControlName="color" placeholder="NEGRO, AZUL, ROJO…">
+            <small class="vf-error-campo" *ngIf="llevaCodigo(form, 'color')">{{ mensajeSinCodigo }}</small>
           </div>
 
           <div class="vf-field">
             <label class="vf-label">Presentación</label>
             <input class="vf-input" formControlName="presentacion" placeholder="botella, caja…">
+            <small class="vf-error-campo" *ngIf="llevaCodigo(form, 'presentacion')">{{ mensajeSinCodigo }}</small>
           </div>
 
           <div class="vf-field">
             <label class="vf-label">Marca</label>
             <input class="vf-input" formControlName="marca" placeholder="Nike, Levi's…" appUppercase>
+            <small class="vf-error-campo" *ngIf="llevaCodigo(form, 'marca')">{{ mensajeSinCodigo }}</small>
           </div>
 
           <div class="vf-field">
@@ -184,12 +188,14 @@
           <div class="vf-field">
             <label class="vf-label">Contenido neto</label>
             <input class="vf-input" formControlName="contenidoNeto" placeholder="500ml, 1kg…">
+            <small class="vf-error-campo" *ngIf="llevaCodigo(form, 'contenidoNeto')">{{ mensajeSinCodigo }}</small>
           </div>
 
           <div class="vf-field vf-field--full">
             <label class="vf-label">Descripción</label>
             <textarea class="vf-input vf-textarea" formControlName="descripcion" rows="2"
               placeholder="Descripción del artículo…"></textarea>
+            <small class="vf-error-campo" *ngIf="llevaCodigo(form, 'descripcion')">{{ mensajeSinCodigo }}</small>
           </div>
 
           <!-- Nuevo — categoría que se aplica a todas las variantes del lote -->
@@ -267,26 +273,31 @@
                 <div class="vf-field">
                   <label class="vf-label">Color</label>
                   <input class="vf-input" appUppercase appSoloLetras formControlName="color" placeholder="NEGRO, AZUL…">
+                  <small class="vf-error-campo" *ngIf="llevaCodigo(extra.form, 'color')">{{ mensajeSinCodigo }}</small>
                 </div>
 
                 <div class="vf-field">
                   <label class="vf-label">Presentación</label>
                   <input class="vf-input" formControlName="presentacion" placeholder="botella, caja…">
+                  <small class="vf-error-campo" *ngIf="llevaCodigo(extra.form, 'presentacion')">{{ mensajeSinCodigo }}</small>
                 </div>
 
                 <div class="vf-field">
                   <label class="vf-label">Marca</label>
                   <input class="vf-input" appUppercase formControlName="marca" placeholder="NIKE…">
+                  <small class="vf-error-campo" *ngIf="llevaCodigo(extra.form, 'marca')">{{ mensajeSinCodigo }}</small>
                 </div>
 
                 <div class="vf-field">
                   <label class="vf-label">Contenido neto</label>
                   <input class="vf-input" formControlName="contenidoNeto" placeholder="500ml, 1kg…">
+                  <small class="vf-error-campo" *ngIf="llevaCodigo(extra.form, 'contenidoNeto')">{{ mensajeSinCodigo }}</small>
                 </div>
 
                 <div class="vf-field vf-field--full">
                   <label class="vf-label">Descripción</label>
                   <textarea class="vf-input vf-textarea" formControlName="descripcion" rows="2" placeholder="Descripción…"></textarea>
+                  <small class="vf-error-campo" *ngIf="llevaCodigo(extra.form, 'descripcion')">{{ mensajeSinCodigo }}</small>
                 </div>
               </div>
             </form>
@@ -352,15 +363,19 @@
            y guardaba 3, el tercero vacío. -->
       <button
         class="vf-btn-save"
-        [disabled]="!productoSeleccionado || guardando || totalAGuardar === 0 || modeloDeshabilitado"
+        [disabled]="!productoSeleccionado || guardando || totalAGuardar === 0 || modeloDeshabilitado || hayTextoConCodigo"
         (click)="guardar()"
       >
         💾 Guardar {{ totalAGuardar > 1 ? totalAGuardar + ' artículos' : 'artículo' }}
       </button>
 
+      <p class="vf-faltantes" *ngIf="hayTextoConCodigo">
+        Quita el código de los campos marcados en rojo para poder guardar.
+      </p>
+
       <p class="vf-faltantes" *ngIf="productoSeleccionado && totalAGuardar === 0">
-        No hay nada que guardar todavía: llená al menos la <b>talla</b>, el <b>color</b> u otro
-        dato, o ponéle <b>stock</b>.
+        No hay nada que guardar todavía: llena al menos la <b>talla</b>, el <b>color</b> u otro
+        dato, o ponle <b>stock</b>.
       </p>
 
       <p class="vf-faltantes" *ngIf="!productoSeleccionado">

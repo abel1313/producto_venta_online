@@ -9,17 +9,53 @@
 
     <div class="cta__grupo">
       <ng-container *ngFor="let item of items">
-        <span class="cta__item">{{ item.texto }}</span>
+        <button *ngIf="tieneDetalle(item); else soloTexto" type="button" class="cta__item cta__item--clic"
+                (click)="abrirDetalle(item)" [attr.aria-label]="'Ver detalles: ' + item.texto">{{ item.texto }} ›</button>
+        <ng-template #soloTexto><span class="cta__item">{{ item.texto }}</span></ng-template>
         <span class="cta__sep" aria-hidden="true">✦</span>
       </ng-container>
     </div>
 
     <div class="cta__grupo" aria-hidden="true">
       <ng-container *ngFor="let item of items">
-        <span class="cta__item">{{ item.texto }}</span>
+        <button *ngIf="tieneDetalle(item); else soloTextoCopia" type="button" class="cta__item cta__item--clic"
+                tabindex="-1" (click)="abrirDetalle(item)">{{ item.texto }} ›</button>
+        <ng-template #soloTextoCopia><span class="cta__item">{{ item.texto }}</span></ng-template>
         <span class="cta__sep">✦</span>
       </ng-container>
     </div>
 
+  </div>
+</div>
+
+<!--
+  Detalle de una frase ligada a una promoción (pedido del dueño 2026-12-16): lo que escribió el dueño,
+  los productos y el precio por pieza de un descuento por cantidad, hasta cuándo vale, y un botón al chat.
+  Nunca dice «grupo». Todo se pinta con interpolación (texto plano), nunca como HTML.
+-->
+<div class="cta-detalle" *ngIf="detalle as d" (click)="cerrarDetalle()" role="dialog" aria-modal="true" [attr.aria-label]="d.texto">
+  <div class="cta-detalle__caja" (click)="$event.stopPropagation()">
+    <button type="button" class="cta-detalle__cerrar" (click)="cerrarDetalle()" aria-label="Cerrar">✕</button>
+    <h3 class="cta-detalle__titulo">{{ d.texto }}</h3>
+
+    <p class="cta-detalle__texto" *ngIf="d.explicacion">{{ d.explicacion }}</p>
+
+    <ng-container *ngIf="d.promocion?.tipo === 'DESCUENTO_POR_CANTIDAD' && d.promocion as p">
+      <p class="cta-detalle__texto">
+        Llevando {{ p.piezasMinimas }} piezas o más de estos productos (puedes combinarlos), cada pieza queda a este precio:
+      </p>
+      <ul class="cta-detalle__lista">
+        <li *ngFor="let a of p.articulos"><span>{{ a.nombre }}</span><strong>{{ a.precio | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong></li>
+      </ul>
+      <p class="cta-detalle__nota" *ngIf="p.articulosDeMas > 0">y {{ p.articulosDeMas }} productos más.</p>
+    </ng-container>
+
+    <p class="cta-detalle__texto" *ngIf="d.promocion?.tipo === 'CAMPANA' && !d.explicacion">
+      Pregúntanos en el chat cómo participar.
+    </p>
+
+    <p class="cta-detalle__nota" *ngIf="d.promocion?.hasta">Válido hasta el {{ fechaLegible(d.promocion!.hasta) }}.</p>
+
+    <button type="button" class="cta-detalle__chat" (click)="preguntarEnElChat(d)">💬 Preguntar en el chat</button>
   </div>
 </div>

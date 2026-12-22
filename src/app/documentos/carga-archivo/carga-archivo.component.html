@@ -18,8 +18,9 @@
       <div class="ca-info">
         <span class="ca-info__icon">ℹ️</span>
         <div class="ca-info__text">
-          La fila 1 es la cabecera (se salta). Columnas esperadas:
-          <code>codigoBarras · nombreProducto · piezas · precioCompra · PrecioVenta · precioDescuento · descripcion · stock · color · marca · contenidoNeta</code>
+          La fila 1 es la cabecera (se salta). Son 12 columnas, en este orden:
+          <code>codigoBarras · nombreProducto · piezas · precioCompra · PrecioVenta · precioDescuento · (sin uso) · descripcion · stock · color · marca · contenidoNeta</code>
+          <br>La 7ª columna no se lee: déjala vacía. Un producto nuevo necesita nombre y precio de venta mayor a $0, y hasta 500 de stock por fila. Las filas con errores se saltan y las demás sí se guardan.
         </div>
       </div>
 

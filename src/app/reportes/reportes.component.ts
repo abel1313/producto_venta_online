@@ -267,7 +267,7 @@ export class ReportesComponent implements OnInit, AfterViewInit, OnDestroy {
         datasets: [
           {
             type: 'bar' as const,
-            label: 'Ventas ($)',
+            label: 'Dinero que entró ($)',
             data: ventas,
             backgroundColor: tema('--brand-1', .55),
             borderColor: tema('--brand-1'),

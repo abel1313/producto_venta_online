@@ -1,5 +1,5 @@
 import { CampanasService } from 'src/app/campanas/campanas.service';
-import { AVISO_IR_PAGANDO_CAMPANA } from '../aviso-ir-pagando-campana';
+import { avisoIrPagandoConMontos, enPesos, subidaAlQuitarPrecioDeCampana } from '../aviso-ir-pagando-campana';
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import { Router } from '@angular/router';
 import { Constants } from 'src/app/Constants';
@@ -16,7 +16,7 @@ import { NegocioService } from 'src/app/negocio/negocio.service';
 import { FloresService } from 'src/app/flores/service/flores.service';
 import { onImagenError } from 'src/app/shared/imagen-placeholder';
 import Swal from 'sweetalert2';
-import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData } from 'src/app/shared/ticket.util';
+import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData, pagoParaReimprimir } from 'src/app/shared/ticket.util';
 
 import { VarianteService } from 'src/app/variante/service/variante.service';
 import { ClienteService } from 'src/app/clietes/cliente.service';
@@ -30,6 +30,9 @@ import {
 
 import { hoyIso } from '../../shared/fecha.util';
 import { escaparHtml } from '../../shared/escapar-html.util';
+import { ETIQUETA_O_SCRIPT } from '../../shared/sin-codigo.validator';
+import { LineaADevolver } from '../models/devolucion.model';
+import { DestinoDelDinero, DineroDevueltoService, preguntarDestinoDelDineroDeMas } from '../../shared/dinero-al-cancelar.util';
 import { pedirDatosDelCliente } from '../datos-cliente-form.util';
 import { preguntarYEntregar } from '../entrega/entrega';
 import { GrupoPedidos } from '../models/grupo-pedido.model';
@@ -66,7 +69,10 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
   @Input() abrirCambioDeTipo: TipoPedido | null = null;
 
   /** El aviso de campaña al pasar a Ir pagando (el mismo texto que Mis pedidos). */
-  readonly avisoIrPagandoCampana = AVISO_IR_PAGANDO_CAMPANA;
+  /** R-C1: el aviso de campaña al pasar a Ir pagando dice cuánto sube el total y a cuánto queda. */
+  get avisoIrPagandoCampana(): string {
+    return avisoIrPagandoConMontos(this.totalGeneral, subidaAlQuitarPrecioDeCampana(this.detalle?.detalles));
+  }
 
   // Base correcta del microservicio de imágenes: GET /v1/imagenes/{productoId}
   public env: string = environment.api_Url + '/v1/imagenes/';
@@ -410,6 +416,40 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     return (this.detalle?.tipoPedido ?? this.pedido?.pedido?.tipoPedido) === 'FIADO';
   }
 
+  /** Pagado a crédito con pagos registrados: se puede regresar a «Falta pagar» anulando (pide motivo). */
+  get puedePasarAFaltaPagar(): boolean {
+    return this.pagadoDetalle && this.esCredito && this.puedeAnularPago && (this.detalle?.abonos?.length ?? 0) > 0;
+  }
+
+  pasarAFaltaPagar(): void {
+    const abonos = this.detalle?.abonos ?? [];
+    if (abonos.length === 1) { this.anularPago(abonos[0]); return; }
+    document.querySelector('.dp-abono-historial')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    Swal.fire({ icon: 'info', title: 'Elige qué pago anular',
+      text: 'Este pedido tiene varios pagos. Toca «✖ Anular» en el que se registró por error (en «Pagos registrados»).' });
+  }
+
+  get pagoOk(): boolean { return this.pagadoDetalle; }
+
+  /** Qué hacer para mover el pago a la otra opción (o por qué no se puede). */
+  get notaPago(): string {
+    if (this.pagadoDetalle) {
+      if (this.esCredito) return (this.detalle?.abonos?.length ?? 0) > 0
+        ? 'Para regresarlo a «Falta pagar» se anula el pago (pide motivo); queda registrado en «Pagos anulados».'
+        : 'Este pedido quedó pagado sin pagos registrados: no hay un pago que anular. Si fue un error, avísame para corregirlo.';
+      return 'Se cobró de contado: para regresarlo a «Falta pagar» usa «🔁 Cambiar forma de cobro» (Apartado o Ir pagando).';
+    }
+    if (this.esCredito) return this.esApartado ? 'Un Apartado se paga completo de una vez.' : '';
+    return this.esPedidoEnLinea ? 'Lo pidió el cliente desde su cuenta: cóbralo desde la tarjeta en Mis pedidos.' : '';
+  }
+
+  get notaEntrega(): string {
+    if (this.entregadoDetalle === true) return this.puedeRegresarEntregaDetalle ? 'Si se marcó por error, regrésalo.' : 'No tienes permiso para regresar la entrega.';
+    if (this.puedeEntregarDetalle) return '';
+    if (!this.authService.tieneAccion('pedidos/mis-pedidos', 'entregar')) return 'No tienes permiso para marcar entregas.';
+    return 'Solo se entrega un pedido ya pagado. Solo «Ir pagando» puede entregarse debiendo. Págalo primero.';
+  }
+
   get puedeEntregarDetalle(): boolean {
     return this.isAdmin && !this.estaCancelado && this.entregadoDetalle === false
       && this.authService.tieneAccion('pedidos/mis-pedidos', 'entregar')
@@ -559,9 +599,17 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     return this.detalle?.fechaHoraRegistro ?? this.detalle?.fechaPedido ?? null;
   }
 
+  /** Parte del abono que sale del saldo a favor del cliente (`app-usar-saldo-a-favor`, R8 del back); 0 = no se usa. */
+  montoConSaldo = 0;
+
+  /** Lo que se cobra en efectivo o transferencia. */
+  get montoACobrar(): number {
+    return Math.max(0, +((this.abonoForm.monto || 0) - this.montoConSaldo).toFixed(2));
+  }
+
   get cambio(): number {
-    return this.montoDado > 0 && this.montoDado > this.abonoForm.monto
-      ? +(this.montoDado - this.abonoForm.monto).toFixed(2)
+    return this.montoDado > 0 && this.montoACobrar > 0 && this.montoDado > this.montoACobrar
+      ? +(this.montoDado - this.montoACobrar).toFixed(2)
       : 0;
   }
 
@@ -577,7 +625,8 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     private readonly router:         Router,
     private readonly grupoPedidoService: GrupoPedidoService,
     private readonly campanasService: CampanasService,
-    private readonly clienteService: ClienteService
+    private readonly clienteService: ClienteService,
+    private readonly dineroDevuelto: DineroDevueltoService
   ) {}
 
   ngOnInit(): void {
@@ -610,6 +659,11 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       next: r => {
         this.detalle = r?.data ?? null;
         this.cargandoDetalle = false;
+        // Después de bajarle el total a un pedido ya pagado, se pregunta qué pasa con lo que sobra (R-E1).
+        if (this.revisarDineroDeMas) {
+          this.revisarDineroDeMas = false;
+          if (this.dineroDeMasDelDetalle > 0 && this.puedeResolverDineroDeMas) this.decidirDineroDeMas(false);
+        }
         // Se pidió entrar directo a cambiar la forma de cobro: una sola vez, ya con el detalle (el aviso de campaña depende de él).
         const tipo = this.abrirCambioDeTipo;
         if (tipo && this.puedeCambiarTipo && this.puedeAbrirFormTipo && tipo !== this.tipoVigente) {
@@ -620,6 +674,179 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       },
       error: () => { this.cargandoDetalle = false; }
     });
+  }
+
+  // ── Dinero de más al editar un pedido ya pagado (R-E1, 2026-12-18) ─────────────────
+  /** Lo pone una edición que pudo bajar el total; al llegar el detalle nuevo se pregunta qué hacer con lo que sobra. */
+  private revisarDineroDeMas = false;
+  decidiendoDineroDeMas = false;
+
+  /** Lo que el cliente pagó de más en un Apartado o Ir pagando al que se le bajó el total; 0 = nada. */
+  get dineroDeMasDelDetalle(): number {
+    if (!this.detalle || !this.esCredito || this.estaCancelado) return 0;
+    const sobra = (this.detalle.totalPagado ?? 0) - (this.detalle.totalPedido ?? 0);
+    return sobra > 0.005 ? Math.round(sobra * 100) / 100 : 0;
+  }
+
+  /** Mismos permisos que el back: quien puede bajar el total (cambiar artículo, quitar promoción) o decidir el dinero al cancelar. */
+  get puedeResolverDineroDeMas(): boolean {
+    return this.isAdmin && (this.authService.tieneAccion('pedidos/mis-pedidos', 'cambiar-articulo')
+        || this.authService.tieneAccion('pedidos/mis-pedidos', 'quitar-promocion')
+        || this.authService.tieneAccion('pedidos/mis-pedidos', 'cancelar-pedido'));
+  }
+
+  /** Pregunta si el dinero de más se le regresa al cliente o se le deja a favor, y lo anota. */
+  async decidirDineroDeMas(desdeElBoton: boolean): Promise<void> {
+    if (this.decidiendoDineroDeMas) return;
+    const pedidoId = this.pedido.pedido.id;
+    this.decidiendoDineroDeMas = true;
+    const info = await this.dineroDevuelto.delPedidoOSinDatos(pedidoId);
+    if (!info || !info.disponible || !((info.dineroDeMas ?? 0) > 0)) {
+      this.decidiendoDineroDeMas = false;
+      if (desdeElBoton) {
+        Swal.fire({ icon: 'info', title: 'No se pudo revisar', text: 'Todavía no se puede anotar el dinero de más de este pedido. Vuelve a entrar e inténtalo otra vez.' });
+      }
+      return;
+    }
+    const destino = await preguntarDestinoDelDineroDeMas(info);
+    if (!destino) {
+      this.decidiendoDineroDeMas = false;
+      return;
+    }
+    this.dineroDevuelto.resolverDineroDeMas(pedidoId, destino).subscribe({
+      next: r => {
+        this.decidiendoDineroDeMas = false;
+        Swal.fire({ icon: 'success', title: 'Listo', text: r?.data?.mensaje || 'Quedó anotado.' });
+        this.cargarDetalleCompleto();
+      },
+      error: err => {
+        this.decidiendoDineroDeMas = false;
+        this.avisarError(err, 'No se pudo anotar el dinero de más.');
+        this.cargarDetalleCompleto();
+      }
+    });
+  }
+
+  // ── Devolver artículos de un pedido ya cobrado (R-G2, 2026-12-18) ─────────────────────
+  devolviendoArticulos = false;
+
+  /**
+   * Solo un pedido ya cobrado: de contado entregado o a crédito liquidado. Uno sin cobrar se edita o se cancela.
+   * Los ramos no, porque llevan líneas internas (el papel) que no se devuelven solas.
+   */
+  get puedeDevolverArticulos(): boolean {
+    if (!this.isAdmin || this.esPedidoDeFlores || this.estaCancelado
+        || !this.authService.tieneAccion('pedidos/mis-pedidos', 'devolver-articulos')) {
+      return false;
+    }
+    const estado = (this.detalle?.estadoPedido ?? '').toUpperCase();
+    return this.esCredito ? estado === 'PAGADO' : this.esContadoEntregado;
+  }
+
+  /** La ventana: por cada línea cuántas piezas regresan buenas y cuántas dañadas, una nota y, si sobra dinero, qué se hace. */
+  async devolverArticulos(): Promise<void> {
+    if (this.devolviendoArticulos || !this.puedeDevolverArticulos || !this.detalle) return;
+    const pedidoId = this.pedido.pedido.id;
+    const lineasDelPedido = (this.detalle.detalles ?? []).filter(linea => linea.id != null && linea.cantidad > 0);
+    if (!lineasDelPedido.length) return;
+
+    this.devolviendoArticulos = true;
+    const dineroDelPedido = await this.dineroDevuelto.delPedidoOSinDatos(pedidoId);
+    const puedeDejarseAFavor = !!dineroDelPedido?.puedeDejarseAFavor;
+    const nombreDelCliente = dineroDelPedido?.duenoNombre?.trim() ? escaparHtml(dineroDelPedido.duenoNombre.trim()) : 'el cliente';
+
+    const renglones = lineasDelPedido.map((linea, posicion) => {
+      const nombre = escaparHtml(this.nombreVisible(linea.productoNombre) + (linea.talla ? ` · ${linea.talla}` : '') + (linea.color ? ` · ${linea.color}` : ''));
+      const deUnaPromocion = linea.promocionId ? '<br><small style="color:#6b7280">🏷️ De una promoción: se devuelve completa</small>' : '';
+      return `<tr>
+        <td style="text-align:left;padding:4px">${nombre}${deUnaPromocion}</td>
+        <td style="padding:4px">${linea.cantidad}</td>
+        <td style="padding:4px"><input id="dev-buenas-${posicion}" type="number" min="0" max="${linea.cantidad}" value="0" class="swal2-input" style="width:70px;margin:0"></td>
+        <td style="padding:4px"><input id="dev-danadas-${posicion}" type="number" min="0" max="${linea.cantidad}" value="0" class="swal2-input" style="width:70px;margin:0"></td>
+      </tr>`;
+    }).join('');
+    const queHacerConElDinero = puedeDejarseAFavor
+      ? `<p style="margin:12px 0 4px;text-align:left"><b>Si sobra dinero de lo que pagó:</b></p>
+         <label style="display:block;text-align:left"><input type="radio" name="dev-destino" value="DEJARLO_A_FAVOR" checked> Dejarlo a favor de ${nombreDelCliente}</label>
+         <label style="display:block;text-align:left"><input type="radio" name="dev-destino" value="REGRESARLO"> Regresárselo (queda como salida de dinero de hoy)</label>`
+      : `<p style="margin:12px 0 0;text-align:left;font-size:.85rem">Si sobra dinero de lo que pagó, se le regresa y queda como salida de dinero de hoy, porque el pedido no tiene datos del cliente para dejárselo a favor.</p>`;
+
+    const respuesta = await Swal.fire<{ lineas: LineaADevolver[]; nota: string | null; destino: DestinoDelDinero }>({
+      title: 'Devolver artículos',
+      width: 640,
+      html: `<p style="margin:0 0 8px;text-align:left;font-size:.9rem">Las piezas <b>buenas</b> regresan al stock. Las <b>dañadas</b> no regresan y se anotan como pérdida, a lo que costaron.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:.9rem">
+          <thead><tr><th style="text-align:left">Artículo</th><th>Tiene</th><th>Buenas</th><th>Dañadas</th></tr></thead>
+          <tbody>${renglones}</tbody>
+        </table>
+        <textarea id="dev-nota" class="swal2-textarea" maxlength="200" placeholder="Nota (opcional): por qué lo devolvió" style="margin:12px 0 0;width:100%"></textarea>
+        ${queHacerConElDinero}`,
+      showCancelButton: true,
+      confirmButtonText: 'Devolver',
+      cancelButtonText: 'Cerrar',
+      focusConfirm: false,
+      preConfirm: () => this.leerLaDevolucion(lineasDelPedido, puedeDejarseAFavor)
+    });
+    if (!respuesta.isConfirmed || !respuesta.value) {
+      this.devolviendoArticulos = false;
+      return;
+    }
+
+    const { lineas, nota, destino } = respuesta.value;
+    this.pedidosService.devolverArticulos(pedidoId, { lineas, nota, destinoDinero: destino }).subscribe({
+      next: resultado => {
+        this.devolviendoArticulos = false;
+        Swal.fire({ icon: 'success', title: 'Listo', text: resultado?.data?.mensaje || 'Se devolvieron los artículos.' });
+        this.cargarDetalleCompleto();
+      },
+      error: err => {
+        this.devolviendoArticulos = false;
+        this.avisarError(err, 'No se pudieron devolver los artículos.');
+        this.cargarDetalleCompleto();
+      }
+    });
+  }
+
+  /** Lee la ventana y revisa lo mismo que el back antes de mandarlo. Regresa false y marca el error si algo no cuadra. */
+  private leerLaDevolucion(lineasDelPedido: PedidoDetalleItem[], puedeDejarseAFavor: boolean)
+      : { lineas: LineaADevolver[]; nota: string | null; destino: DestinoDelDinero } | false {
+    const piezasDe = (idDelCampo: string): number => {
+      const valor = Number((document.getElementById(idDelCampo) as HTMLInputElement | null)?.value ?? 0);
+      return Number.isFinite(valor) ? Math.floor(valor) : 0;
+    };
+    const lineas: LineaADevolver[] = [];
+    for (let posicion = 0; posicion < lineasDelPedido.length; posicion++) {
+      const linea = lineasDelPedido[posicion];
+      const buenas = piezasDe(`dev-buenas-${posicion}`);
+      const danadas = piezasDe(`dev-danadas-${posicion}`);
+      if (buenas < 0 || danadas < 0) {
+        Swal.showValidationMessage('Las piezas no pueden ser negativas.');
+        return false;
+      }
+      if (buenas + danadas > linea.cantidad) {
+        Swal.showValidationMessage(`De «${this.nombreVisible(linea.productoNombre)}» solo hay ${linea.cantidad}.`);
+        return false;
+      }
+      if (buenas + danadas > 0) {
+        lineas.push({ detalleId: linea.id as number, buenas, danadas });
+      }
+    }
+    if (!lineas.length) {
+      Swal.showValidationMessage('Escribe cuántas piezas regresan.');
+      return false;
+    }
+    const notaEscrita = ((document.getElementById('dev-nota') as HTMLTextAreaElement | null)?.value ?? '').trim();
+    if (notaEscrita.length > 200) {
+      Swal.showValidationMessage('La nota puede tener hasta 200 letras.');
+      return false;
+    }
+    if (ETIQUETA_O_SCRIPT.test(notaEscrita)) {
+      Swal.showValidationMessage('La nota no puede llevar código. Escribe solo el texto.');
+      return false;
+    }
+    const destinoElegido = (document.querySelector('input[name="dev-destino"]:checked') as HTMLInputElement | null)?.value;
+    const destino: DestinoDelDinero = puedeDejarseAFavor && destinoElegido === 'DEJARLO_A_FAVOR' ? 'DEJARLO_A_FAVOR' : 'REGRESARLO';
+    return { lineas, nota: notaEscrita || null, destino };
   }
 
   // ── Anular un pago (2026-12-11) ──────────────────────────────────────────────────
@@ -639,18 +866,56 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Lo que pasa al anular: un pago mixto se anula completo y lo que salió del saldo regresa a favor del cliente. */
+  private avisoDeAnularPago(pagoElegido: AbonoDetalleItem, esDelGrupo: boolean): string {
+    const enPesos = (cantidad: number) => escaparHtml(cantidad.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }));
+    const partesDelPago = pagoElegido.pagoRef
+      ? (this.detalle?.abonos ?? []).filter(abono => abono.pagoRef === pagoElegido.pagoRef)
+      : [pagoElegido];
+    const totalDelPago = partesDelPago.reduce((suma, parte) => suma + parte.monto, 0);
+    const delSaldoAFavor = partesDelPago.filter(parte => parte.metodoPago === 'SALDO_A_FAVOR')
+      .reduce((suma, parte) => suma + parte.monto, 0);
+    const cobrado = totalDelPago - delSaldoAFavor;
+    const fecha = escaparHtml(pagoElegido.fechaPago ?? '');
+    const parrafo = (texto: string, chico = false) =>
+      `<p style="${chico ? 'font-size:.85rem;' : ''}margin:0 0 .5rem">${texto}</p>`;
+
+    if (esDelGrupo) {
+      return parrafo(`Pago de <b>${enPesos(pagoElegido.monto)}</b> del ${fecha}.`)
+        + parrafo('Es un pago del grupo: se anula <b>completo</b> (todas sus partes) y el grupo vuelve a deber ese dinero.', true);
+    }
+    if (delSaldoAFavor > 0 && cobrado > 0) {
+      const formaDeCobro = this.nombreDeFormaDePago(partesDelPago.find(parte => parte.metodoPago !== 'SALDO_A_FAVOR')?.metodoPago);
+      return parrafo(`Pago de <b>${enPesos(totalDelPago)}</b> del ${fecha}: <b>${enPesos(delSaldoAFavor)}</b> del saldo a favor`
+          + ` y <b>${enPesos(cobrado)}</b> ${formaDeCobro}.`)
+        + parrafo(`Se anulan <b>las dos partes</b>. El pedido vuelve a deber ${enPesos(totalDelPago)} y los`
+          + ` <b>${enPesos(delSaldoAFavor)}</b> del saldo regresan a favor del cliente. Si ya estaba pagado, regresa a «Falta pagar».`, true);
+    }
+    if (delSaldoAFavor > 0) {
+      return parrafo(`Pago de <b>${enPesos(totalDelPago)}</b> del ${fecha}, hecho con el saldo a favor.`)
+        + parrafo(`El pedido vuelve a deber ese dinero y los ${enPesos(delSaldoAFavor)} regresan a favor del cliente.`
+          + ' Si ya estaba pagado, regresa a «Falta pagar».', true);
+    }
+    return parrafo(`Pago de <b>${enPesos(pagoElegido.monto)}</b> del ${fecha}.`)
+      + parrafo('El pedido vuelve a deber ese dinero. Si ya estaba pagado, regresa a «Falta pagar».', true);
+  }
+
+  private nombreDeFormaDePago(metodoPago: string | undefined): string {
+    switch (metodoPago) {
+      case 'TRANSFERENCIA': return 'por transferencia';
+      case 'TARJETA':       return 'con tarjeta';
+      default:              return 'en efectivo';
+    }
+  }
+
   /** Anula un pago dado por error. Sin motivo no se deja: queda en el historial de pagos anulados. */
   async anularPago(a: AbonoDetalleItem): Promise<void> {
     if (this.anulandoPago || !this.puedeAnularPago) return;
     const esDelGrupo = !!this.grupo || (a.nota ?? '').startsWith('Abono del grupo');
-    const monto = a.monto.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
     const r = await Swal.fire({
       icon: 'warning',
       title: 'Anular este pago',
-      html: `<p style="margin:0 0 .5rem">Pago de <b>${escaparHtml(monto)}</b> del ${escaparHtml(a.fechaPago ?? '')}.</p>`
-        + `<p style="font-size:.85rem;margin:0 0 .5rem">${esDelGrupo
-            ? 'Es un pago del grupo: se anula <b>completo</b> (todas sus partes) y el grupo vuelve a deber ese dinero.'
-            : 'El pedido vuelve a deber ese dinero. Si ya estaba pagado, regresa a «Falta pagar».'}</p>`,
+      html: this.avisoDeAnularPago(a, esDelGrupo),
       input: 'textarea',
       inputLabel: '¿Por qué se anula? (obligatorio)',
       inputPlaceholder: 'Ej. me equivoqué de cliente, no había pagado, era transferencia…',
@@ -712,6 +977,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
           // Apartado / Ir pagando: al bajar el total puede quedar Pagado (lo abonado ya lo cubre);
           // sin recargar, el estado de arriba seguía diciendo que debía hasta salir y volver a entrar.
           this.eliminando.delete(item);
+          this.revisarDineroDeMas = pedidoId === this.pedido.pedido.id;
           this.cargarDetalleCompleto();
           return;
         }
@@ -749,6 +1015,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
   abrirFormAbono(): void {
     this.abonoForm = { monto: this.esApartado ? this.saldoPendiente : 0, fechaPago: this.hoy(), metodoPago: 'EFECTIVO', nota: '' };
     this.montoDado = 0;
+    this.montoConSaldo = 0;
     this.verPorqueMontoFijo = false;
     this.mostrarFormAbono = true;
   }
@@ -815,12 +1082,13 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
   private ejecutarAbono(): void {
     this.registrandoAbono = true;
     const body: AbonoRequest = {
-      monto:      this.abonoForm.monto,
+      monto:         this.abonoForm.monto,
+      montoConSaldo: this.montoConSaldo > 0 ? this.montoConSaldo : undefined,
       usuarioId:  this.idUsuario,
       fechaPago:  this.abonoForm.fechaPago  || undefined,
       metodoPago: this.abonoForm.metodoPago || undefined,
       nota:       this.abonoForm.nota       || undefined,
-      montoDado:  this.abonoForm.metodoPago === 'EFECTIVO' && this.montoDado > 0 ? this.montoDado : undefined
+      montoDado:  this.abonoForm.metodoPago === 'EFECTIVO' && this.montoACobrar > 0 && this.montoDado > 0 ? this.montoDado : undefined
     };
     const correoDisponibleSnap = this.correoDisponible;
     const enviarCorreoSnap     = this.enviarCorreo;
@@ -843,7 +1111,8 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
         // abono en vez de después, mostrando un mensaje que no cuadraba con lo recién pagado.
         const saldoCalculado = +(totalPedidoSnap - totalPagadoPrevio - body.monto).toFixed(2);
         const liquidado      = data?.estadoPedido === 'PAGADO' || saldoCalculado <= 0;
-        const txtCambio      = cambioMostrar > 0 ? ` Cambio al cliente: $${cambioMostrar.toFixed(2)}.` : '';
+        const txtSaldo       = body.montoConSaldo ? ` Del saldo a favor: $${body.montoConSaldo.toFixed(2)}.` : '';
+        const txtCambio      = txtSaldo + (cambioMostrar > 0 ? ` Cambio al cliente: $${cambioMostrar.toFixed(2)}.` : '');
 
         const titulo = liquidado ? '¡Pedido liquidado!' : 'Abono registrado';
         const texto  = liquidado
@@ -958,7 +1227,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       numero:         d.pedidoId,
       fecha:          this.formatearFechaTicket(d),
       cliente:        d.clienteNombre || this.pedido.cliente.nombreCliente,
-      metodoPago:     d.metodoPago ?? '',
+      ...pagoParaReimprimir(d),
       total:          d.totalPedido,
       totalPagado:    d.totalPagado ?? null,
       saldoPendiente: d.saldoPendiente > 0 ? d.saldoPendiente : null,
@@ -1001,7 +1270,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
             confirmButtonText: '🖨️ Imprimir ticket',
             cancelButtonText: 'Cancelar'
           }).then(res => {
-            if (res.isConfirmed) this.imprimirConDetalle(d, d.metodoPago ?? '', d.montoDado ?? null);
+            if (res.isConfirmed) this.imprimirConDetalle(d, null);
           });
           return;
         }
@@ -1019,7 +1288,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
           cancelButtonText: 'Cancelar',
           inputValidator: v => (!v ? 'Selecciona la forma de pago' : null)
         }).then(res => {
-          if (res.isConfirmed) this.imprimirConDetalle(d, res.value, null);
+          if (res.isConfirmed) this.imprimirConDetalle(d, res.value);
         });
       },
       error: err => {
@@ -1029,11 +1298,10 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     });
   }
 
-  private imprimirConDetalle(d: PedidoDetalleResponse, metodoPago: string, montoDadoOrig: number | null): void {
+  private imprimirConDetalle(d: PedidoDetalleResponse, metodoElegido: string | null): void {
     const tipo: ITicketData['tipo'] = d.estadoPedido === 'Entregado' || d.estadoPedido === 'PAGADO' ? 'venta'
       : d.tipoPedido === 'APARTADO' || d.tipoPedido === 'FIADO' ? 'abono' : 'venta';
-    const montoDado = metodoPago === 'EFECTIVO' && montoDadoOrig ? montoDadoOrig : null;
-    const cambio    = montoDado && montoDado > d.totalPedido ? +(montoDado - d.totalPedido).toFixed(2) : null;
+    const { metodoPago, montoDado, cambio } = pagoParaReimprimir(d, metodoElegido);
     imprimirTicket(generarHtmlTicket({
       tipo,
       numero:         d.pedidoId,
@@ -1540,6 +1808,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     };
 
     const teniaCampana = !!this.detalle?.tieneJuguetesConPrecioDeCampana;
+    const totalAntes   = this.totalGeneral;
     this.pedidosService.cambiarTipoPedido(this.pedido.pedido.id, body).subscribe({
       next: r => {
         this.cambiandoTipo   = false;
@@ -1554,7 +1823,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
           icon: 'success',
           title: `Quedó como ${this.etiquetaTipo(body.tipoPedido)}`,
           html: (cobro > 0 ? `<p>Se registró el cobro de <b>$${cobro.toFixed(2)}</b>.</p>` : '')
-            + (sinCampana ? `<p>Los artículos regresaron a su precio normal: el total ahora es <b>$${this.totalGeneral.toFixed(2)}</b>.</p>` : '')
+            + (sinCampana ? `<p>Los artículos regresaron a su precio normal: el total pasó de <b>${enPesos(totalAntes)}</b> a <b>${enPesos(this.totalGeneral)}</b>.</p>` : '')
             + `<p>${this.queSigueTrasCambiarTipo(body.tipoPedido)}</p>`,
           confirmButtonText: 'Entendido'
         });
@@ -1785,6 +2054,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
         const eraCambio = !!this.lineaACambiar;
         const quedan = (this.lineaACambiar?.cantidad ?? 0) - piezas;
         if (!this.destinoEsOtro) this.detalle = r?.data ?? this.detalle;
+        this.revisarDineroDeMas = eraCambio && !this.destinoEsOtro;
         this.cerrarBuscadorArticulo();
         Swal.fire({
           icon: 'success',
@@ -1861,6 +2131,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       next: r => {
         this.guardandoArticulo = false;
         if (!esOtro) this.detalle = r?.data ?? this.detalle;
+        this.revisarDineroDeMas = !esOtro;
         this.cerrarBuscadorArticulo();
         Swal.fire({
           icon: 'success',
@@ -1923,6 +2194,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       next: r => {
         this.quitandoPromocion = false;
         if (pedidoId === this.pedido.pedido.id) this.detalle = r?.data ?? this.detalle;
+        this.revisarDineroDeMas = pedidoId === this.pedido.pedido.id;
         Swal.fire({
           icon: 'success',
           title: 'Promoción quitada',

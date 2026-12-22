@@ -50,15 +50,15 @@
         </p>
         <div class="fv-card__row">
           <span class="fv-card__precio" *ngIf="v.precio">${{ v.precio | number:'1.2-2' }}</span>
-          <span class="fv-card__stock" [class.fv-card__stock--cero]="(v.stock ?? 0) === 0">
-            {{ (v.stock ?? 0) === 0 ? 'Agotado' : (v.stock ?? 0) + ' pzas' }}
+          <span class="fv-card__stock" [class.fv-card__stock--cero]="stockAgotado(v)">
+            {{ textoDeStock(v) }}
           </span>
         </div>
       </div>
 
       <div class="fv-card__footer">
         <button class="fv-btn fv-btn--add" [disabled]="stockAgotado(v)" (click)="agregarCarrito(v)">
-          {{ stockAgotado(v) ? '🚫 Sin stock' : '🛒 Agregar' }}
+          {{ stockAgotado(v) ? ((v.stock ?? 0) > 0 ? '🛒 Ya está en tu carrito' : '🚫 Sin stock') : '🛒 Agregar' }}
         </button>
         <button class="fv-btn fv-btn--remove" [disabled]="!estaEnCarrito(v)" (click)="eliminarCarrito(v)">
           ➖ Quitar

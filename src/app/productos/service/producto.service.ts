@@ -15,6 +15,9 @@ import { IProductoDTOImagenes, IProductoDTORec } from '../producto/models/produc
     providedIn: 'root'
 })
 export class ProductoService {
+    /** Lo más largo que acepta `buscarNombreOrCodigoBarra` en el back. */
+    static readonly LARGO_MAXIMO_DE_BUSQUEDA = 100;
+
 
     private readonly url: string = `${environment.api_Url}/v1/productos`;
     private readonly urlImg: string = `${environment.api_Url}/v1/imagenes`;
@@ -110,7 +113,10 @@ export class ProductoService {
      */
     getDataNombreCodigoBarra(page: number, size: number, buscar: string, todos = false): Observable<IProductoPaginable<IProductoDTO[]>> {
         const extra = todos ? '&todos=true' : '';
-        return this.http.get<IProductoPaginable<IProductoDTO[]>>(`${this.url}/buscarNombreOrCodigoBarra?size=${size}&page=${page}&nombre=${encodeURIComponent(buscar)}${extra}`);
+        // X4 (QA 2026-12-12): el back responde 400 con más de 100 caracteres. Se recorta aquí,
+        // en el único lugar que arma esta URL, para que ningún buscador llegue a ese error.
+        const textoBuscado = (buscar ?? '').slice(0, ProductoService.LARGO_MAXIMO_DE_BUSQUEDA);
+        return this.http.get<IProductoPaginable<IProductoDTO[]>>(`${this.url}/buscarNombreOrCodigoBarra?size=${size}&page=${page}&nombre=${encodeURIComponent(textoBuscado)}${extra}`);
     }
 
     // 🌐 Obtener datos

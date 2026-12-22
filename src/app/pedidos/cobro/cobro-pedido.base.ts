@@ -92,14 +92,15 @@ export abstract class CobroPedidoBase extends FormularioCobroBase implements OnI
 
   protected cobrar(): Observable<unknown> {
     const d = this.detalle!;
-    const efectivo = this.metodoPago === 'EFECTIVO';
+    const efectivo = this.metodoPago === 'EFECTIVO' && this.montoACobrar > 0;
     const body: AbonoRequest = {
-      monto:      this.monto,
-      usuarioId:  this.authService.userIdValue || undefined,
-      fechaPago:  this.fechaPago || undefined,
-      metodoPago: this.metodoPago,
-      nota:       this.nota.trim() || undefined,
-      montoDado:  efectivo && this.montoDado > 0 ? this.montoDado : undefined
+      monto:         this.monto,
+      montoConSaldo: this.montoConSaldo > 0 ? this.montoConSaldo : undefined,
+      usuarioId:     this.authService.userIdValue || undefined,
+      fechaPago:     this.fechaPago || undefined,
+      metodoPago:    this.metodoPago,
+      nota:          this.nota.trim() || undefined,
+      montoDado:     efectivo && this.montoDado > 0 ? this.montoDado : undefined
     };
     const liquida = this.saldo - this.monto <= 0.01;
     const ticket = this.ticket(d, body, liquida);
@@ -124,9 +125,10 @@ export abstract class CobroPedidoBase extends FormularioCobroBase implements OnI
       saldoPendiente: liquida ? 0 : Math.max(0, +(d.saldoPendiente - body.monto).toFixed(2)),
       abonoHoy:       body.monto,
       abonos:         [...(d.abonos ?? []).map(a => ({ monto: a.monto, fecha: a.fechaPago })), { monto: body.monto, fecha: body.fechaPago ?? hoyIso() }],
-      metodoPago:     body.metodoPago ?? 'EFECTIVO',
+      metodoPago:     this.montoACobrar > 0 ? (body.metodoPago ?? 'EFECTIVO') : 'SALDO A FAVOR',
+      pagoConSaldo:   body.montoConSaldo ?? null,
       montoDado:      body.montoDado ?? null,
-      cambio:         body.montoDado ? +(body.montoDado - body.monto).toFixed(2) : null,
+      cambio:         body.montoDado ? +(body.montoDado - this.montoACobrar).toFixed(2) : null,
       ...this.qr
     });
   }
@@ -135,7 +137,8 @@ export abstract class CobroPedidoBase extends FormularioCobroBase implements OnI
                            liquida: boolean, cambio: number, ticket: string): void {
     const liquidado = res?.estadoPedido === 'PAGADO' || liquida;
     const saldoTras = Math.max(0, +(d.saldoPendiente - body.monto).toFixed(2));
-    const txtCambio = cambio > 0 ? ` Cambio al cliente: $${cambio.toFixed(2)}.` : '';
+    const txtSaldo = body.montoConSaldo ? ` Del saldo a favor: $${body.montoConSaldo.toFixed(2)}.` : '';
+    const txtCambio = txtSaldo + (cambio > 0 ? ` Cambio al cliente: $${cambio.toFixed(2)}.` : '');
     const texto = liquidado
       ? `El pedido #${d.pedidoId} de ${d.clienteNombre} ha sido liquidado.${txtCambio}`
       : `Saldo restante: $${saldoTras.toFixed(2)}.${txtCambio}`;

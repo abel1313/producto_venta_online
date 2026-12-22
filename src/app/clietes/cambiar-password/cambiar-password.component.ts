@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { AccederService } from 'src/app/login/acceder.service';
 import { SesionService } from 'src/app/shared/sesion.service';
+import { mensajeDeErrorDelServidor } from '../mensaje-de-error-del-servidor';
 
 @Component({
   selector: 'app-cambiar-password',
@@ -54,7 +55,7 @@ export class CambiarPasswordComponent {
       },
       error: (err) => {
         this.guardando = false;
-        this.errorMsg = err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo cambiar la contraseña.';
+        this.errorMsg = mensajeDeErrorDelServidor(err, 'No se pudo cambiar la contraseña.');
       }
     });
   }

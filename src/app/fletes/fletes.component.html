@@ -22,7 +22,7 @@
       </label>
       <label class="pk-field">
         <span class="pk-label">Fecha de la compra</span>
-        <input class="pk-input" type="date" name="fecha" [(ngModel)]="v.fecha">
+        <app-selector-fecha name="fecha" [(ngModel)]="v.fecha" placeholder="Elige la fecha"></app-selector-fecha>
       </label>
       <label class="pk-field">
         <span class="pk-label">Flete total $</span>
@@ -171,8 +171,8 @@
           <option *ngFor="let p of v.productos" [ngValue]="p.productoId">{{ p.nombre || ('Producto ' + p.productoId) }} · {{ p.piezas }} pieza(s)</option>
         </select>
       </label>
-      <label class="pk-field"><span class="pk-label">Ventas desde <span class="fl-opcional">(opcional)</span></span><input class="pk-input" type="date" name="ligarDesde" [(ngModel)]="ligarDesde"></label>
-      <label class="pk-field"><span class="pk-label">Hasta <span class="fl-opcional">(opcional)</span></span><input class="pk-input" type="date" name="ligarHasta" [(ngModel)]="ligarHasta"></label>
+      <label class="pk-field"><span class="pk-label">Ventas desde <span class="fl-opcional">(opcional)</span></span><app-selector-fecha name="ligarDesde" [(ngModel)]="ligarDesde" placeholder="Elige la fecha"></app-selector-fecha></label>
+      <label class="pk-field"><span class="pk-label">Hasta <span class="fl-opcional">(opcional)</span></span><app-selector-fecha name="ligarHasta" [(ngModel)]="ligarHasta" placeholder="Elige la fecha"></app-selector-fecha></label>
     </div>
     <div class="fl-acciones">
       <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="buscarVentas()" [disabled]="ligarProductoId == null || buscandoVentas">{{ buscandoVentas ? 'Buscando…' : 'Buscar ventas' }}</button>

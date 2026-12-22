@@ -93,7 +93,7 @@
         <form [formGroup]="form" class="ez-form">
           <div class="ez-form__field">
             <label class="ez-label">📅 Fecha de entrega</label>
-            <app-selector-fecha formControlName="fecha" placeholder="Día del viaje"></app-selector-fecha>
+            <app-selector-fecha formControlName="fecha" placeholder="Día del viaje" [min]="hoy"></app-selector-fecha>
           </div>
           <div class="ez-form__field">
             <label class="ez-label">🕐 Hora</label>
@@ -102,7 +102,13 @@
           <div class="ez-form__field ez-form__field--wide">
             <label class="ez-label">📍 Punto de encuentro</label>
             <input class="ez-input" type="text" formControlName="puntoEncuentro"
-                   placeholder="Ej. Centro, frente a la iglesia">
+                   placeholder="Ej. Centro, frente a la iglesia" maxlength="255">
+            <ng-container *ngIf="ctrlPunto?.invalid && (ctrlPunto?.touched || ctrlPunto?.dirty)">
+              <small class="ez-error" *ngIf="ctrlPunto?.hasError('required')">Escribe dónde los vas a esperar</small>
+              <small class="ez-error" *ngIf="ctrlPunto?.hasError('soloEspacios')">No puede quedar con solo espacios</small>
+              <small class="ez-error" *ngIf="ctrlPunto?.hasError('llevaCodigo')">{{ mensajeSinCodigo }}</small>
+              <small class="ez-error" *ngIf="ctrlPunto?.hasError('maxlength')">Hasta 255 letras</small>
+            </ng-container>
           </div>
 
           <!-- El texto de arriba es la referencia ("frente a la iglesia"); esto es el punto

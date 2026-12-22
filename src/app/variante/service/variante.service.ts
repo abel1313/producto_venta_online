@@ -347,6 +347,12 @@ export class VarianteService {
       .pipe(map(r => r.data));
   }
 
+  /** Clientes sin registro que ya compraron, por nombre completo o teléfono (3 letras o más). Para usar su saldo a favor en Venta directa. */
+  buscarClientesSinRegistro(texto: string): Observable<IClienteSinRegistroEncontrado[]> {
+    return this.http.get<{ data: IClienteSinRegistroEncontrado[] }>(`${environment.api_Url}/v1/clientes-sin-registro/buscar`,
+      { params: { texto } }).pipe(map(respuesta => respuesta.data ?? []));
+  }
+
   enviarCodigoClienteSinRegistro(id: number): Observable<any> {
     return this.http.post<any>(`${environment.api_Url}/v1/clientes-sin-registro/${id}/enviar-codigo`, {});
   }
@@ -382,6 +388,8 @@ export interface IVentaDirectaRequest {
   clienteId:     number;
   pagosYMesesId?: number;
   montoDado?:    number;
+  /** Parte del total de contado que sale del saldo a favor del cliente sin registro (R12 del back, 2026-12-20). */
+  montoConSaldo?: number;
   tipoPedido?:   'NORMAL' | 'APARTADO' | 'FIADO';
   observaciones?: string;
   nombreReceptor?: string;
@@ -424,6 +432,16 @@ export interface IClienteSinRegistro {
 
 // Response de POST /v1/clientes-sin-registro — misma entidad, en camelCase real
 // (el request sigue en snake_case porque así lo espera el back en ese endpoint).
+export interface IClienteSinRegistroEncontrado {
+  id: number;
+  nombrePersona: string;
+  apeidoPaterno: string | null;
+  nombreCompleto: string;
+  numeroTelefonico: string | null;
+  correoElectronico: string | null;
+  correoVerificado: boolean;
+}
+
 export interface IClienteSinRegistroCreado {
   id: number;
   nombrePersona: string;

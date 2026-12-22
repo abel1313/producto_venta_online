@@ -40,11 +40,12 @@
                placeholder="Buscar artículo por nombre o código de barras…"
                [(ngModel)]="terminoVariante"
                (input)="onInputVariante()"
+               (keydown.enter)="buscarVarianteAhora()"
                autocomplete="off"
                appUppercase>
         <app-escaner-celular (codigo)="alRecibirCodigoDelCelular($event)"></app-escaner-celular>
         <button type="button" aria-label="Borrar búsqueda" *ngIf="terminoVariante" class="vd-search__clear"
-                (click)="terminoVariante = ''; resultados = []">✕</button>
+                (click)="borrarBusquedaVariante()">✕</button>
       </div>
 
       <div class="vd-results" *ngIf="resultados.length > 0; else sinResultados">
@@ -79,7 +80,10 @@
       </div>
 
       <ng-template #sinResultados>
-        <div class="vd-empty" *ngIf="terminoVariante.length >= 3 && !buscandoVariante">
+        <div class="vd-hint" *ngIf="terminoVariante.length >= 3 && (buscandoVariante || esperandoBusqueda)">
+          <span>🔎 Buscando…</span>
+        </div>
+        <div class="vd-empty" *ngIf="terminoVariante.length >= 3 && !buscandoVariante && !esperandoBusqueda">
           <span>🗂️</span><p>Sin resultados</p>
         </div>
         <div class="vd-hint" *ngIf="terminoVariante.length < 3">
@@ -199,6 +203,11 @@
 
         <p class="vd-campana__aviso" *ngIf="avisoIrPagandoSinDescuento">
           ⚠️ Con Ir pagando no entra el descuento de campaña: los juguetes se cobran a su precio normal.
+          <ng-container *ngIf="subidaPorIrPagando > 0">
+            El total sube {{ subidaPorIrPagando | currency:'$' }}: con Apartado o contado serían
+            {{ (totalVenta - subidaPorIrPagando) | currency:'$' }} y con Ir pagando son {{ totalVenta | currency:'$' }}.
+            Avísale al cliente antes de cobrar.
+          </ng-container>
         </p>
         <p class="vd-campana__aviso" *ngIf="esRecurrente && !hayJuguetesDeCampana">
           Este cliente ya es recurrente, pero no lleva juguetes de la campaña.
@@ -244,8 +253,13 @@
         </div>
 
         <!-- Pago al contado -->
+        <!-- R12 (2026-12-20): un cliente sin registro con saldo a favor lo puede usar en el contado; el resto, en efectivo o transferencia -->
+        <app-usar-saldo-a-favor *ngIf="!esCredito && clienteSinRegistroId"
+            [clienteSinRegistroId]="clienteSinRegistroId" [monto]="totalVenta"
+            (montoConSaldoChange)="alCambiarSaldoContado($event)"></app-usar-saldo-a-favor>
+
         <p-dropdown *ngIf="!cargandoPagos && !esCredito && opcionesEstructuradas.length > 0"
-            [options]="opcionesEstructuradas"
+            [options]="opcionesDeContado"
             [(ngModel)]="tipoPagoActivo"
             optionLabel="formaPago"
             placeholder="Selecciona forma de pago"
@@ -272,11 +286,11 @@
           <input type="number" class="vd-monto-input"
                  [(ngModel)]="montoDadoContado" min="0" step="0.01"
                  placeholder="Billete que da el cliente (ej: 200.00)">
-          <div class="vd-cambio" *ngIf="montoDadoContado > 0 && montoDadoContado >= totalVenta">
-            Cambio a devolver: <strong>{{ montoDadoContado - totalVenta | currency:'$' }}</strong>
+          <div class="vd-cambio" *ngIf="montoDadoContado > 0 && montoDadoContado >= porCobrarContado">
+            Cambio a devolver: <strong>{{ montoDadoContado - porCobrarContado | currency:'$' }}</strong>
           </div>
-          <div class="vd-cambio vd-cambio--warn" *ngIf="montoDadoContado > 0 && montoDadoContado < totalVenta">
-            ⚠️ El monto recibido es menor al total
+          <div class="vd-cambio vd-cambio--warn" *ngIf="montoDadoContado > 0 && montoDadoContado < porCobrarContado">
+            ⚠️ El monto recibido es menor a lo que hay que cobrar
           </div>
         </ng-container>
 
@@ -302,6 +316,11 @@
                  placeholder="Enganche (0 si no da nada)">
           <p class="vd-nota-apartado" *ngIf="pasoAIrPagando && tipoPedido === 'FIADO'">
             Un Apartado es sin dinero: como te dio {{ montoInicial | currency:'$' }}, queda como <b>Ir pagando</b>.
+          </p>
+          <!-- R-C1: el aviso de campaña también junto a la forma de pago, donde se ve el cambio a Ir pagando. -->
+          <p class="vd-campana__aviso" *ngIf="avisoIrPagandoSinDescuento && subidaPorIrPagando > 0">
+            ⚠️ Con Ir pagando no entra el precio de campaña: el total sube {{ subidaPorIrPagando | currency:'$' }}
+            (queda en {{ totalVenta | currency:'$' }}).
           </p>
           <!-- LFPC art. 66 (venta a crédito): antes de vender se dice precio de contado, total y
                costo. Ir pagando no cobra intereses: el total es el mismo precio de contado. -->
@@ -384,7 +403,7 @@
                      autocomplete="off"
                      appUppercase>
             </div>
-            <div *ngIf="clientes.length > 0" class="vd-client-dropdown">
+            <div *ngIf="clientes.length > 0 || clientesSinRegistroEncontrados.length > 0" class="vd-client-dropdown">
               <div class="vd-client-option" *ngFor="let c of clientes" (click)="seleccionarCliente(c)">
                 <div class="vd-client-option__row">
                   <strong>{{ c.nombrePersona }} {{ c.apeidoPaterno }}</strong>
@@ -392,6 +411,15 @@
                   <span *ngIf="c.correoVerificado === false" class="vd-verif-badge vd-verif-badge--warn" title="Correo sin verificar">⚠️</span>
                 </div>
                 <small *ngIf="c.numeroTelefonico">{{ c.numeroTelefonico }}</small>
+              </div>
+              <p *ngIf="clientesSinRegistroEncontrados.length > 0" class="vd-client-dropdown__titulo">Sin registro, ya compraron</p>
+              <div class="vd-client-option" *ngFor="let encontrado of clientesSinRegistroEncontrados"
+                   (click)="seleccionarClienteSinRegistro(encontrado)">
+                <div class="vd-client-option__row">
+                  <strong>{{ encontrado.nombreCompleto }}</strong>
+                  <span *ngIf="encontrado.correoVerificado" class="vd-verif-badge vd-verif-badge--ok" title="Correo verificado">✅</span>
+                </div>
+                <small *ngIf="encontrado.numeroTelefonico">{{ encontrado.numeroTelefonico }}</small>
               </div>
             </div>
           </div>
@@ -442,10 +470,12 @@
           </div>
           <div class="vd-line__body">
             <span class="vd-line__nombre">{{ labelVariante(l.variante) }}</span>
+            <!-- Hotfix 2026-12-16: estas piezas llevan el descuento que se dio en el carrito. -->
+            <small *ngIf="l.conOtroPrecio" class="vd-line__con-descuento">Con descuento</small>
             <div class="vd-line__controls">
               <button type="button" class="vd-qty-btn" aria-label="Una pieza menos" (click)="decrementar(l)">−</button>
               <span class="vd-qty-val">{{ l.cantidad }}</span>
-              <button type="button" class="vd-qty-btn" aria-label="Una pieza más" [disabled]="l.cantidad >= (l.variante.stock ?? 0)" (click)="incrementar(l)">+</button>
+              <button type="button" class="vd-qty-btn" aria-label="Una pieza más" [disabled]="!puedeSumarPieza(l)" (click)="incrementar(l)">+</button>
             </div>
           </div>
           <div class="vd-line__right">

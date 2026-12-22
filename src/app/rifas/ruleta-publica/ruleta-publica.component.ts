@@ -105,7 +105,11 @@ export class RuletaPublicaComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('rifaId'));
-    if (!id) { this.cargando = false; this.error = 'Link inválido.'; return; }
+    if (!id) {
+      this.cargando = false;
+      this.error = 'Por ahora no hay una ruleta para mostrar. Abre el link del sorteo que te compartió la tienda.';
+      return;
+    }
     this.rifaId = id;
     this.cargarEstado();
   }

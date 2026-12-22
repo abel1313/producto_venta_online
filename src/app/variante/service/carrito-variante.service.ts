@@ -3,11 +3,21 @@ import { BehaviorSubject } from 'rxjs';
 import { IDetalleVariante } from '../models/detalle-variante.model';
 import { IVarianteResumen } from '../models/variante.model';
 import { IItemPromoCarrito, IPromocion } from 'src/app/promociones/models/promocion.model';
+import { AuthenticateService } from 'src/app/auth.service';
+import { subTotalDeLinea } from '../models/partes-de-linea';
 
 const LS_KEY = 'carritoVariante';
+/**
+ * '1' mientras todo lo que hay en el carrito se agregó SIN sesión; '0' en cuanto algo se agrega con sesión.
+ * Al entrar se conserva solo el carrito armado sin sesión (QA 2026-12-12): un visitante que armó su
+ * carrito, se registró o entró, ya no lo pierde. Un carrito de otra cuenta se sigue tirando al entrar.
+ */
+const LS_KEY_ARMADO_SIN_SESION = 'carritoVariante.armadoSinSesion';
 
 @Injectable({ providedIn: 'root' })
 export class CarritoVarianteService {
+
+  constructor(private readonly sesionActual: AuthenticateService) {}
 
   // ── Variantes (con localStorage) ────────────────────────────────────
   private _carrito = new BehaviorSubject<IDetalleVariante[]>(this.leerStorage());
@@ -41,12 +51,13 @@ export class CarritoVarianteService {
     if (idx !== -1) {
       if (actual[idx].cantidad >= (v.stock ?? 0)) return false;
       actual[idx].cantidad += 1;
-      actual[idx].subTotal = actual[idx].cantidad * actual[idx].precio;
+      actual[idx].subTotal = subTotalDeLinea(actual[idx]);
     } else {
       if ((v.stock ?? 0) <= 0) return false;
       const precio = v.precio ?? 0;
       actual.push({
         varianteId:   v.id,
+        nombreProducto: v.nombreProducto ?? null,
         productoId:   v.productoId ?? null,
         talla:        v.talla,
         color:        v.color,
@@ -80,7 +91,7 @@ export class CarritoVarianteService {
     item.precioNormal  = precioNormal;
     item.usaOtroPrecio = usarDescuento;
     item.precio        = precioACobrar;
-    item.subTotal      = item.cantidad * item.precio;
+    item.subTotal      = subTotalDeLinea(item);
     this.emitir([...actual]);
   }
 
@@ -91,7 +102,8 @@ export class CarritoVarianteService {
     if (!item || !(descuento > 0)) return;
     item.precio        = descuento;
     item.usaOtroPrecio = true;
-    item.subTotal      = item.cantidad * item.precio;
+    item.piezasConOtroPrecio = undefined;   // al marcar "Usar", todas; el admin puede bajar el número
+    item.subTotal      = subTotalDeLinea(item);
     this.emitir([...actual]);
   }
 
@@ -102,7 +114,22 @@ export class CarritoVarianteService {
     if (!item) return;
     item.precio        = item.precioNormal ?? item.precio;
     item.usaOtroPrecio = false;
-    item.subTotal      = item.cantidad * item.precio;
+    item.piezasConOtroPrecio = undefined;
+    item.subTotal      = subTotalDeLinea(item);
+    this.emitir([...actual]);
+  }
+
+  /**
+   * Hotfix 2026-12-16: con "Usar" marcado, cuántas piezas de la línea llevan el descuento (de 1 a
+   * la cantidad); las demás se cobran al normal. Para quitarlo a todas se desmarca "Usar".
+   */
+  cambiarPiezasConOtroPrecio(varianteId: number, piezas: number): void {
+    const actual = this._carrito.getValue();
+    const item = actual.find(i => i.varianteId === varianteId);
+    if (!item || !item.usaOtroPrecio || !Number.isInteger(piezas)) return;
+    const acotadas = Math.max(1, Math.min(piezas, item.cantidad));
+    item.piezasConOtroPrecio = acotadas === item.cantidad ? undefined : acotadas;
+    item.subTotal = subTotalDeLinea(item);
     this.emitir([...actual]);
   }
 
@@ -113,7 +140,9 @@ export class CarritoVarianteService {
 
     if (actual[idx].cantidad > 1) {
       actual[idx].cantidad -= 1;
-      actual[idx].subTotal = actual[idx].cantidad * actual[idx].precio;
+      const elegidas = actual[idx].piezasConOtroPrecio;
+      if (elegidas != null && elegidas > actual[idx].cantidad) actual[idx].piezasConOtroPrecio = actual[idx].cantidad;
+      actual[idx].subTotal = subTotalDeLinea(actual[idx]);
     } else {
       actual.splice(idx, 1);
     }
@@ -194,7 +223,21 @@ export class CarritoVarianteService {
   limpiar(): void {
     this._carrito.next([]);
     localStorage.removeItem(LS_KEY);
+    localStorage.removeItem(LS_KEY_ARMADO_SIN_SESION);
     this._promos.next([]);
+  }
+
+  /**
+   * Al iniciar sesión: si el carrito se armó sin sesión se queda (es del visitante que acaba de
+   * entrar); si no, se vacía, porque puede ser de otra cuenta que usó este navegador.
+   */
+  limpiarAlEntrar(): void {
+    const armadoSinSesion = localStorage.getItem(LS_KEY_ARMADO_SIN_SESION) === '1';
+    if (armadoSinSesion && this._carrito.getValue().length) {
+      localStorage.setItem(LS_KEY_ARMADO_SIN_SESION, '0');
+      return;
+    }
+    this.limpiar();
   }
 
   // En localStorage solo va lo que se ve en la tabla: si la línea usa el descuento, ese precio ya
@@ -202,6 +245,11 @@ export class CarritoVarianteService {
   private emitir(items: IDetalleVariante[]): void {
     this._carrito.next(items);
     localStorage.setItem(LS_KEY, JSON.stringify(items));
+    if (this.sesionActual.getAccessToken()) {
+      localStorage.setItem(LS_KEY_ARMADO_SIN_SESION, '0');
+    } else if (localStorage.getItem(LS_KEY_ARMADO_SIN_SESION) !== '0') {
+      localStorage.setItem(LS_KEY_ARMADO_SIN_SESION, '1');
+    }
   }
 
   private leerStorage(): IDetalleVariante[] {

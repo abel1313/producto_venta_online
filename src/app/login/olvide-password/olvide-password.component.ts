@@ -52,6 +52,16 @@ export class OlvidePasswordComponent {
     });
   }
 
+  /**
+   * "← Cambiar correo": regresa al paso 1 y deja el paso 2 limpio, para que al mandar
+   * otro código no aparezca el código anterior ni errores en rojo sin haber tocado nada (H-02).
+   */
+  volverACambiarCorreo(): void {
+    this.paso = 'email';
+    this.errorMsg = '';
+    this.codigoForm.reset({ codigo: '', nuevaPassword: '', confirmarPassword: '' });
+  }
+
   restablecerPassword(): void {
     if (this.codigoForm.invalid || this.enviando) return;
     this.enviando = true;

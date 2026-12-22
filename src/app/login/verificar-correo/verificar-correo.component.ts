@@ -21,7 +21,10 @@ export class VerificarCorreoComponent implements OnInit, OnDestroy {
   verificando = false;
   enviando    = false;
   errorMsg    = '';
+  avisoMsg    = '';
   cooldown    = 0;
+  /** true cuando ya se pidió un código en esta pestaña (desde el registro, el login o el botón). */
+  codigoSolicitado = false;
 
   private password       = '';
   private cooldownTimer: any;
@@ -55,12 +58,12 @@ export class VerificarCorreoComponent implements OnInit, OnDestroy {
     // aunque se veía bien). El respaldo en sessionStorage sí sobrevive a esa restauración de
     // pestaña, porque no depende del state de navegación de Angular/el navegador.
     const yaEnviado = history.state?.codigoEnviado === true || this.yaSeEnvioRecientemente();
-    if (!yaEnviado) {
-      // false: envío automático al cargar la pantalla -- si por alguna razón ya hay un código
-      // vigente en el back (ver forzarNuevo en acceder.service.ts), lo reutiliza en vez de
-      // invalidarlo con uno nuevo.
-      this.reenviarCodigo(false);
-    } else {
+    // R-01 (QA 2026-12-12): antes, si no venía del registro ni del login, la pantalla pedía un
+    // código sola al abrirse. Cualquiera que abriera /login/verificar-correo?u=<usuario> en
+    // pestañas nuevas le mandaba un correo tras otro a esa cuenta. Ahora, si no se pidió
+    // código en esta pestaña, se espera a que la persona toque «Enviar código».
+    if (yaEnviado) {
+      this.codigoSolicitado = true;
       this.marcarEnviado();
       this.iniciarCooldown();
     }
@@ -101,7 +104,7 @@ export class VerificarCorreoComponent implements OnInit, OnDestroy {
               const token: string = res?.response?.accessToken ?? res?.accessToken ?? res?.token ?? '';
               const debeCambiar: boolean = res?.debeCambiarPassword ?? false;
               if (token) {
-                this.carritoVariante.limpiar();
+                this.carritoVariante.limpiarAlEntrar();
                 this.carritoService.limpiarCarrito();
                 this.authStorage.setAccessToken(token);
                 this.authService.setRolesFromToken(token);
@@ -141,9 +144,17 @@ export class VerificarCorreoComponent implements OnInit, OnDestroy {
     if (this.cooldown > 0 || this.enviando) return;
     this.enviando = true;
     this.errorMsg = '';
+    this.avisoMsg = '';
+    const eraReenvio = this.codigoSolicitado;
     this.acceder.enviarCodigoVerificacionUsuario(this.userName, forzarNuevo).subscribe({
       next:  () => {
         this.enviando = false;
+        this.codigoSolicitado = true;
+        // R-10: sin este aviso, tocar «Reenviar código» no daba ninguna señal de que algo pasó.
+        // El back responde lo mismo exista o no la cuenta, así que el texto no promete nada.
+        this.avisoMsg = eraReenvio
+          ? 'Si tu cuenta necesita verificarse, te enviamos un código nuevo. El anterior ya no sirve.'
+          : 'Si tu cuenta necesita verificarse, te enviamos un código. Revisa también la carpeta de spam.';
         // El código anterior queda inválido en el back al generarse uno nuevo -- si no se
         // limpia aquí, el campo se queda mostrando los dígitos viejos y el usuario los manda
         // sin darse cuenta, viendo "código incorrecto" con un código que a simple vista se ve
@@ -187,6 +198,15 @@ export class VerificarCorreoComponent implements OnInit, OnDestroy {
           text: 'Vuelve a iniciar sesión con tu nueva contraseña.'
         });
       });
+  }
+
+  /**
+   * R-02 (QA 2026-12-12): el filtro de teclas no frena lo que se pega ni algunos teclados de
+   * celular (mandan la tecla como «Unidentified»), y un código con letras gastaba uno de los 5
+   * intentos. Aquí se deja solo lo que sean dígitos, hasta 6.
+   */
+  alCambiarCodigo(textoEscrito: string): void {
+    this.codigo = (textoEscrito ?? '').replace(/\D/g, '').slice(0, 6);
   }
 
   soloNumeros(e: KeyboardEvent): void {

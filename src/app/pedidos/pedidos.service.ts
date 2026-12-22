@@ -15,6 +15,7 @@ import {
   CambiarArticuloRequest,
   CambiarTipoPedidoRequest
 } from './models/editar-pedido.model';
+import { DevolucionResponse, DevolverArticulosRequest } from './models/devolucion.model';
 
 @Injectable({
   providedIn: 'root'
@@ -67,6 +68,11 @@ export class PedidosService extends CrudGenericService<IPedidos> {
     return this.http.get<ResponseGeneric<IPedidosEncontrados>>(`${this.url}/v1/pedidos/buscar`, { params });
   }
 
+  /** Cuántos pedidos atrasados hay para el aviso ⏰ (back GET /v1/pedidos/atrasados/conteo, 2026-12-17). */
+  contarAtrasados(): Observable<ResponseGeneric<{ cantidad: number }>> {
+    return this.http.get<ResponseGeneric<{ cantidad: number }>>(`${this.url}/v1/pedidos/atrasados/conteo`);
+  }
+
     updateService(id:number,data: IPedidoGenerico): Observable<ResponseGeneric<IPedidoGenerico>> {
       return this.http.put<ResponseGeneric<IPedidoGenerico>>(`${this.url}/v1/pedidos/confirmar/${id}`, data);
     }
@@ -77,8 +83,10 @@ export class PedidosService extends CrudGenericService<IPedidos> {
       return this.http.delete<ResponseGeneric<string>>(`${this.url}/v1/pedidos/${pedidoId}/detalle/${productoId}?cantidad=${cantidad}${linea}`);
     }
 
-    cancelarConMotivo(id: number, motivo: string): Observable<any> {
-      return this.http.delete<any>(`${this.url}/v1/pedidos/delete/${id}?motivo=${encodeURIComponent(motivo)}`);
+    /** `destinoDinero` (R-D1): qué pasa con lo que ya pagó el cliente; sin él, el back lo deja a su favor. */
+    cancelarConMotivo(id: number, motivo: string, destinoDinero?: string): Observable<any> {
+      const destino = destinoDinero ? `&destinoDinero=${encodeURIComponent(destinoDinero)}` : '';
+      return this.http.delete<any>(`${this.url}/v1/pedidos/delete/${id}?motivo=${encodeURIComponent(motivo)}${destino}`);
     }
 
     /** 📦 Entregar: el cliente ya se lo llevó (si está unido, todo el grupo). Dominio entrega. */
@@ -180,5 +188,10 @@ export class PedidosService extends CrudGenericService<IPedidos> {
     /** Quita una promoción completa del pedido — todas sus líneas de una vez. */
     quitarPromocion(pedidoId: number, promocionId: number): Observable<ResponseGeneric<PedidoDetalleResponse>> {
       return this.http.delete<ResponseGeneric<PedidoDetalleResponse>>(`${this.url}/v1/pedidos/${pedidoId}/promociones/${promocionId}`);
+    }
+
+    /** R-G2: devuelve piezas de un pedido ya cobrado. Las buenas regresan al stock y las dañadas quedan como pérdida. */
+    devolverArticulos(pedidoId: number, peticion: DevolverArticulosRequest): Observable<ResponseGeneric<DevolucionResponse>> {
+      return this.http.post<ResponseGeneric<DevolucionResponse>>(`${this.url}/v1/devoluciones/pedido/${pedidoId}`, peticion);
     }
 }

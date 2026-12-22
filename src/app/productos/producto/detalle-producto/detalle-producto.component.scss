@@ -310,3 +310,31 @@ $primary-d:  var(--brand-2);
   .dp-header__name { color: var(--app-text); }
   .dp-header__desc { color: color-mix(in srgb, var(--app-text) 55%, transparent); }
 }
+
+// QA 2026-12-15: marca, contenido y categoría del producto en el encabezado.
+.dp-badge--deshabilitado {
+  background: color-mix(in srgb, var(--pk-danger, #c0392b) 20%, transparent);
+  color: var(--card-header-text);
+}
+
+.dp-datos {
+  margin: 8px 0 0;
+  display: grid;
+  gap: 2px;
+  font-size: 0.85rem;
+  color: var(--card-header-text);
+}
+
+.dp-datos__fila {
+  display: flex;
+  gap: 6px;
+
+  dt {
+    font-weight: 600;
+    opacity: 0.8;
+  }
+
+  dt::after { content: ':'; }
+
+  dd { margin: 0; }
+}

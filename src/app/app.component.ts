@@ -17,6 +17,7 @@ import { filter } from 'rxjs/operators';
 import { DatosLegalesService, telefonoLegible } from './legal/datos-legales.service';
 import { fijarDatosNegocioTicket } from './shared/ticket.util';
 import { tap } from 'rxjs/operators';
+import { seSeleccionaTodoAlEnfocar } from './shared/seleccionar-al-enfocar.util';
 
 
 
@@ -70,7 +71,8 @@ export class AppComponent implements OnInit, AfterViewInit {
     });
 
     // Select-on-focus global para TODOS los inputs de precio/monto/cantidad
-    // (type="number") de la app. Antes, al dar clic en un campo con "0", el cursor se
+    // (type="number") y, desde 2026-12-15, para todos los buscadores (ver
+    // shared/seleccionar-al-enfocar.util.ts). Antes, al dar clic en un campo con "0", el cursor se
     // posicionaba pero no seleccionaba nada — había que borrar el 0 a mano o "atinarle"
     // exacto para escribir encima. Con esto, el valor completo queda seleccionado al
     // enfocar, así que escribir directo lo reemplaza. Un solo listener global (no un
@@ -87,8 +89,8 @@ export class AppComponent implements OnInit, AfterViewInit {
     let arrastreDesde: { x: number; y: number } | null = null;
 
     document.addEventListener('focusin', (event: Event) => {
-      const target = event.target as HTMLElement;
-      if (target instanceof HTMLInputElement && target.type === 'number') {
+      const target = event.target;
+      if (seSeleccionaTodoAlEnfocar(target)) {
         recienEnfocado = target;
         // setTimeout(0): en algunos navegadores (sobre todo móvil) el foco nativo
         // todavía no terminó de asentarse cuando dispara 'focusin' — seleccionar en el

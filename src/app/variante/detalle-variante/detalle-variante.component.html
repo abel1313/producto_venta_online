@@ -10,6 +10,8 @@
   <!-- Botón volver -->
   <app-boton-volver fallback="/tienda/buscar"></app-boton-volver>
 
+  <p *ngIf="avisoOtroArticulo" class="dv-aviso-otro" role="status">{{ avisoOtroArticulo }}</p>
+
   <!-- Selector de variantes -->
   <div class="dv-variants" *ngIf="variantesChips.length > 1">
     <div class="dv-variants__list">
@@ -32,7 +34,7 @@
         <span *ngIf="varianteSeleccionada.color"   class="dv-badge dv-badge--color">{{ varianteSeleccionada.color | uppercase }}</span>
         <span *ngIf="varianteSeleccionada.marca"   class="dv-badge dv-badge--marca">{{ varianteSeleccionada.marca | uppercase }}</span>
       </div>
-      <h2 class="dv-header__name">Artículo #{{ varianteSeleccionada.id }}</h2>
+      <h2 class="dv-header__name">{{ varianteSeleccionada.nombreProducto || ('Artículo #' + varianteSeleccionada.id) }}</h2>
       <p *ngIf="varianteSeleccionada.descripcion" class="dv-header__desc">{{ varianteSeleccionada.descripcion }}</p>
     </div>
 
@@ -54,7 +56,7 @@
             }">
         <i class="pi"
            [ngClass]="varianteSeleccionada.stock === 0 ? 'pi-times-circle' : 'pi-check-circle'"></i>
-        {{ varianteSeleccionada.stock === 0 ? 'Agotado' : varianteSeleccionada.stock + ' unidades' }}
+        {{ varianteSeleccionada.stock === 0 ? 'Agotado' : varianteSeleccionada.stock + (varianteSeleccionada.stock === 1 ? ' unidad' : ' unidades') }}
       </span>
     </div>
   </div>
@@ -111,7 +113,8 @@
     <ng-template #sinImagenes>
       <div class="dv-no-img">
         <i class="pi pi-image dv-no-img__icon"></i>
-        <p>Sin imágenes disponibles</p>
+        <!-- Re-prueba QA 2026-12-13: mientras llegan las fotos decía «Sin imágenes» unos segundos. -->
+        <p>{{ cargaInicialCompletada ? 'Sin imágenes disponibles' : 'Cargando imágenes…' }}</p>
       </div>
     </ng-template>
 
@@ -149,7 +152,7 @@
             [disabled]="stockAgotado"
             (click)="agregarCarrito()">
       <i class="pi pi-shopping-cart"></i>
-      {{ stockAgotado ? 'Sin stock' : (cantidadEnCarrito > 0 ? 'Agregar uno más (' + cantidadEnCarrito + ')' : 'Agregar al carrito') }}
+      {{ stockAgotado ? (varianteSeleccionada.stock > 0 ? 'Ya tienes todas en tu carrito' : 'Sin stock') : (cantidadEnCarrito > 0 ? 'Agregar uno más (' + cantidadEnCarrito + ')' : 'Agregar al carrito') }}
     </button>
     <button class="dv-btn dv-btn--remove"
             [disabled]="!estaEnCarrito"

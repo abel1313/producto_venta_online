@@ -11,8 +11,9 @@ import { IOpcionMesesDto, IOpcionPagoDto, ITerminalIniciarRequest } from 'src/ap
 import Swal from 'sweetalert2';
 import { preguntarSiSeLoLlevo } from 'src/app/pedidos/entrega/entrega';
 import { IVarianteResumen } from '../models/variante.model';
-import { VarianteService, IVentaDirectaRequest, IVentaDirectaResponse, IClienteSinRegistro } from '../service/variante.service';
+import { VarianteService, IVentaDirectaRequest, IVentaDirectaResponse, IClienteSinRegistro, IClienteSinRegistroEncontrado } from '../service/variante.service';
 import { CarritoVarianteService } from '../service/carrito-variante.service';
+import { partesDeLinea } from '../models/partes-de-linea';
 import { IItemPromoCarrito } from 'src/app/promociones/models/promocion.model';
 import { UsuarioService } from 'src/app/shared/usuario.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -36,6 +37,11 @@ interface ILineaVenta {
   subTotal:  number;
   /** Precio por cantidad: el precio de grupo que le toca a esta línea (null = no le toca). */
   grupo?: IPrecioGrupo | null;
+  /**
+   * Hotfix 2026-12-16: true = estas piezas van con el descuento que el admin dio en el carrito. Un
+   * mismo artículo puede tener dos líneas: las piezas con descuento y las que van al normal.
+   */
+  conOtroPrecio?: boolean;
 }
 
 @Component({
@@ -70,6 +76,10 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   terminoVariante  = '';
   resultados:      IVarianteResumen[] = [];
   buscandoVariante = false;
+  /** Ya se escribió algo y la búsqueda espera los 400 ms del tecleo: todavía no es «Sin resultados». */
+  esperandoBusqueda = false;
+  /** Lo último que se mandó a buscar; el debounce no lo repite si el Enter ya lo buscó. */
+  private terminoYaBuscado: string | null = null;
   private varSub$  = new Subject<string>();
 
   // ── Líneas de venta ────────────────────────────────────────────────
@@ -80,6 +90,8 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   // ── Cliente ────────────────────────────────────────────────────────
   terminoCliente       = '';
   clientes:            IClienteBusquedaDto[] = [];
+  /** Clientes sin registro que ya compraron y salen con lo que se escribió: elegir uno deja usar su saldo a favor (R12). */
+  clientesSinRegistroEncontrados: IClienteSinRegistroEncontrado[] = [];
   buscandoCliente      = false;
   clienteSeleccionado: IClienteBusquedaDto | null = null;
   private cliSub$      = new Subject<string>();
@@ -133,9 +145,53 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     return (this.tipoPagoActivo?.formaPago ?? '').toUpperCase() === 'EFECTIVO';
   }
 
+  /**
+   * Saldo a favor en contado (R12 del back, 2026-12-20): lo que sale del saldo del cliente sin registro elegido. Solo cuenta en contado y con
+   * ese cliente: si se cambia a Apartado / Ir pagando o se quita el cliente, ya no se manda.
+   */
+  montoConSaldoContado = 0;
+  private opcionesSinTarjeta: { de: IOpcionPagoDto[]; quedan: IOpcionPagoDto[] } = { de: [], quedan: [] };
+
+  get saldoUsadoEnContado(): number {
+    return !this.esCredito && this.clienteSinRegistroId ? this.montoConSaldoContado : 0;
+  }
+
+  /** Lo que se cobra en efectivo o transferencia: el total menos lo que sale del saldo a favor. */
+  get porCobrarContado(): number {
+    return Math.max(0, +(this.totalVenta - this.saldoUsadoEnContado).toFixed(2));
+  }
+
+  /** Con saldo a favor el resto no se cobra con tarjeta (R12): esas formas no se ofrecen. Misma lista mientras no cambie. */
+  get opcionesDeContado(): IOpcionPagoDto[] {
+    if (!(this.saldoUsadoEnContado > 0)) return this.opcionesEstructuradas;
+    if (this.opcionesSinTarjeta.de !== this.opcionesEstructuradas) {
+      this.opcionesSinTarjeta = {
+        de: this.opcionesEstructuradas,
+        quedan: this.opcionesEstructuradas.filter(opcion => !this.esFormaConTarjeta(opcion))
+      };
+    }
+    return this.opcionesSinTarjeta.quedan;
+  }
+
+  private esFormaConTarjeta(opcion: IOpcionPagoDto): boolean {
+    if (opcion.requiereTerminal != null) return opcion.requiereTerminal;
+    const forma = (opcion.formaPago ?? '').toLowerCase();
+    return forma.includes('tarjeta') || forma.includes('debito') || forma.includes('débito')
+        || forma.includes('credito') || forma.includes('crédito') || !!opcion.mostrarMeses;
+  }
+
+  alCambiarSaldoContado(montoConSaldo: number): void {
+    this.montoConSaldoContado = montoConSaldo;
+    if (montoConSaldo > 0 && this.tipoPagoActivo && this.esFormaConTarjeta(this.tipoPagoActivo)) {
+      this.tipoPagoActivo    = null;
+      this.mesesSeleccionado = null;
+      this.pagosYMesesId     = null;
+    }
+  }
+
   get cambioContado(): number {
-    return this.montoDadoContado > this.totalVenta
-      ? +(this.montoDadoContado - this.totalVenta).toFixed(2)
+    return this.montoDadoContado > this.porCobrarContado
+      ? +(this.montoDadoContado - this.porCobrarContado).toFixed(2)
       : 0;
   }
 
@@ -449,7 +505,10 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       const promosCarrito = this.carritoService.obtenerPromos();
       if (itemsCarrito.length > 0 || promosCarrito.length > 0) {
         this.cargadoDesdeCarrito = true;
-        this.lineas = itemsCarrito.map(item => ({
+        // Hotfix 2026-12-16: una línea del carrito con descuento solo en algunas piezas llega como dos
+        // líneas del mismo artículo, cada una con su precio (ej. 1 a $320 y 1 a $350).
+        this.lineas = itemsCarrito.flatMap(item => partesDeLinea(item).map(parte => ({
+          conOtroPrecio: parte.conOtroPrecio,
           variante: {
             id:           item.varianteId,
             productoId:   item.productoId   ?? null,
@@ -458,14 +517,14 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
             marca:        item.marca        ?? null,
             presentacion: item.presentacion ?? null,
             stock:        item.stock,
-            precio:       item.precio,
+            precio:       parte.precio,
             imagenUrl:    item.imagenUrl    ?? null,
             imagenBase64: item.imagenBase64 ?? null,
             codigoBarras: null
           } as IVarianteResumen,
-          cantidad: item.cantidad,
-          subTotal: item.subTotal
-        }));
+          cantidad: parte.cantidad,
+          subTotal: parte.precio * parte.cantidad
+        })));
         this.promosCarrito = promosCarrito;
         this.repreciar();
         if (promosCarrito.length > 0) this.tipoPedido = 'NORMAL';
@@ -481,12 +540,15 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       error: () => {}
     });
 
-    // Búsqueda de variantes con debounce
+    // Búsqueda de variantes con debounce. Sin distinctUntilChanged: después de borrar con ✕ el mismo
+    // código ya no se volvía a buscar y salía «Sin resultados» (QA 2026-12-20, prueba 33).
     this.varianteSub = this.varSub$.pipe(
       filter(t => t.trim().length >= 3),
-      debounceTime(400),
-      distinctUntilChanged()
-    ).subscribe(t => this.buscarVariantes(t));
+      debounceTime(400)
+    ).subscribe(t => {
+      if (t === this.terminoYaBuscado) { this.esperandoBusqueda = false; return; }   // ya lo buscó el Enter
+      this.buscarVariantes(t);
+    });
 
     // Búsqueda de clientes con debounce
     this.clienteSub = this.cliSub$.pipe(
@@ -593,15 +655,37 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   }
 
   onInputVariante(): void {
-    if (!this.terminoVariante.trim()) { this.resultados = []; return; }
+    this.terminoYaBuscado = null;
+    if (!this.terminoVariante.trim()) { this.borrarBusquedaVariante(); return; }
+    this.esperandoBusqueda = this.terminoVariante.trim().length >= 3;
     this.varSub$.next(this.terminoVariante);
   }
 
+  /**
+   * Enter (el lector de código de barras lo manda solo al final): busca en ese momento, sin esperar
+   * los 400 ms del tecleo.
+   */
+  buscarVarianteAhora(): void {
+    const termino = this.terminoVariante.trim();
+    if (termino.length >= 3) this.buscarVariantes(this.terminoVariante);
+  }
+
+  /** ✕ del buscador: vacía la búsqueda y los resultados. */
+  borrarBusquedaVariante(): void {
+    this.terminoVariante = '';
+    this.resultados = [];
+    this.terminoYaBuscado = null;
+    this.esperandoBusqueda = false;
+  }
+
   private buscarVariantes(termino: string): void {
+    this.terminoYaBuscado = termino;
+    this.esperandoBusqueda = false;
     this.buscandoVariante = true;
     this.varianteService.buscar({ termino, pagina: 1, size: 10 }).subscribe({
       next: res => { this.resultados = res.t ?? []; this.buscandoVariante = false; },
-      error: ()  => { this.buscandoVariante = false; }
+      // El back responde error cuando no encuentra nada: sin esto se quedaba la lista de la búsqueda anterior.
+      error: ()  => { this.resultados = []; this.buscandoVariante = false; }
     });
   }
 
@@ -639,12 +723,14 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
         text: 'Este artículo o su producto está deshabilitado: no se puede vender. Habilítalo en Productos para poder cobrarlo.' });
       return;
     }
-    const idx = this.lineas.findIndex(l => l.variante.id === v.id);
+    // Una pieza nueva va a la línea sin descuento del artículo; el stock se cuenta con todas sus líneas (hotfix 2026-12-16).
+    const idx = this.lineas.findIndex(l => l.variante.id === v.id && !l.conOtroPrecio);
+    const yaEnLaVenta = this.enVentaDe(v);
+    if (yaEnLaVenta > 0 && yaEnLaVenta >= (v.stock ?? 0)) {
+      Swal.fire({ icon: 'warning', title: 'Sin stock suficiente', text: `Ya agregaste las ${yaEnLaVenta} pieza(s) que hay en stock.`, timer: 1800, showConfirmButton: false });
+      return;
+    }
     if (idx !== -1) {
-      if (this.lineas[idx].cantidad >= (v.stock ?? 0)) {
-        Swal.fire({ icon: 'warning', title: 'Sin stock suficiente', text: `Ya agregaste las ${this.lineas[idx].cantidad} pieza(s) que hay en stock.`, timer: 1800, showConfirmButton: false });
-        return;
-      }
       this.lineas[idx].cantidad++;
     } else {
       if ((v.stock ?? 0) <= 0) {
@@ -657,9 +743,14 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   }
 
   incrementar(linea: ILineaVenta): void {
-    if (linea.cantidad >= (linea.variante.stock ?? 0)) return;
+    if (!this.puedeSumarPieza(linea)) return;
     linea.cantidad++;
     this.repreciar();
+  }
+
+  /** Hotfix 2026-12-16: el stock se cuenta con todas las líneas del artículo (con y sin descuento). */
+  puedeSumarPieza(linea: ILineaVenta): boolean {
+    return this.enVentaDe(linea.variante) < (linea.variante.stock ?? 0);
   }
 
   decrementar(linea: ILineaVenta): void {
@@ -778,9 +869,26 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
 
   /** El precio de campaña de la línea, o null si no le toca (no es juguete, no es recurrente o la venta es Ir pagando). */
   private precioCampanaDe(l: ILineaVenta): number | null {
-    if (!this.campana || this.cobroSinDatos || !this.esRecurrente || this.tipoPedido === 'FIADO') return null;
+    return this.tipoPedido === 'FIADO' ? null : this.precioCampanaSinMirarFormaDeCobro(l);
+  }
+
+  /** El precio de campaña que le tocaría a la línea si no fuera Ir pagando (no es juguete o no es recurrente → null). */
+  private precioCampanaSinMirarFormaDeCobro(l: ILineaVenta): number | null {
+    if (!this.campana || this.cobroSinDatos || !this.esRecurrente) return null;
     const p = this.campana.productos.find(x => x.productoId === l.variante.productoId);
     return p && p.precio < (l.variante.precio ?? 0) ? p.precio : null;
+  }
+
+  /** R-C1: con Ir pagando, cuánto más paga el cliente que con Apartado o contado (el precio de campaña que pierde). 0 si no es Ir pagando. */
+  get subidaPorIrPagando(): number {
+    if (this.tipoPedido !== 'FIADO') return 0;
+    const subida = this.lineas.reduce((suma, linea) => {
+      const precioCobrado = this.precioUnitarioDe(linea);
+      const precioDeCampana = this.precioCampanaSinMirarFormaDeCobro(linea);
+      return precioDeCampana !== null && precioDeCampana < precioCobrado
+        ? suma + (precioCobrado - precioDeCampana) * linea.cantidad : suma;
+    }, 0);
+    return +subida.toFixed(2);
   }
 
   /** Aviso cuando se pasa a Ir pagando una venta que sí llevaría precio de campaña. */
@@ -975,6 +1083,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   }
 
   private limpiarTodo(): void {
+    this.montoConSaldoContado = 0;
     this.lineas = [];
     this.clienteSeleccionado = null;
     this.clienteSinRegistroModal = null as any;
@@ -1077,12 +1186,40 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       next: (res: any) => { this.clientes = res.data?.list ?? []; this.buscandoCliente = false; },
       error: () => { this.buscandoCliente = false; }
     });
+    this.buscarClientesSinRegistro();
+  }
+
+  /** Los sin registro van aparte: si su búsqueda falla, la de clientes registrados sigue sirviendo. */
+  private buscarClientesSinRegistro(): void {
+    this.varianteService.buscarClientesSinRegistro(this.terminoCliente).subscribe({
+      next: encontrados => { this.clientesSinRegistroEncontrados = encontrados; },
+      error: () => { this.clientesSinRegistroEncontrados = []; }
+    });
+  }
+
+  /** Elegir a un cliente sin registro que ya compró, como si se hubiera dado de alta en esta venta (sin crear otro). */
+  seleccionarClienteSinRegistro(encontrado: IClienteSinRegistroEncontrado): void {
+    this.clienteSeleccionado = null;
+    this.clienteSinRegistroId = encontrado.id;
+    this.clienteSinRegistroCorreoVerificado = encontrado.correoVerificado;
+    this.clienteSinRegistroModal = {
+      nombre_persona: encontrado.nombrePersona, segundo_nombre: '', apeido_Paterno: encontrado.apeidoPaterno ?? '', apeido_Materno: '',
+      fecha_Nacimiento: '', sexo: '', correo_Electronico: encontrado.correoElectronico ?? '', numero_Telefonico: encontrado.numeroTelefonico ?? ''
+    } as IClienteSinRegistro;
+    this.terminoCliente = encontrado.nombreCompleto;
+    this.clientes = [];
+    this.clientesSinRegistroEncontrados = [];
+    this.olvidarCodigoDelClienteAnterior();
+    this.consultarAvanceDelCliente();
+    this.actualizarCheckboxesTicket();
+    this.recalcularSubtotales();
   }
 
   seleccionarCliente(c: IClienteBusquedaDto): void {
     this.clienteSeleccionado = c;
     this.terminoCliente = `${c.nombrePersona} ${c.apeidoPaterno}`;
     this.clientes = [];
+    this.clientesSinRegistroEncontrados = [];
     this.olvidarCodigoDelClienteAnterior();
     this.consultarAvanceDelCliente();
     this.actualizarCheckboxesTicket();
@@ -1093,6 +1230,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     this.olvidarCodigoDelClienteAnterior();
     this.terminoCliente = '';
     this.clientes = [];
+    this.clientesSinRegistroEncontrados = [];
     this.actualizarCheckboxesTicket();
   }
 
@@ -1330,7 +1468,10 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     })) as ITicketArticulo[];
     const totalSnap           = this.totalVenta;
     const clienteSnap         = this.nombreClienteTicket;
-    const metodoPagoSnap      = this.tipoPagoActivo?.formaPago ?? 'EFECTIVO';
+    const saldoUsadoSnap      = this.saldoUsadoEnContado;
+    const metodoPagoSnap      = saldoUsadoSnap > 0
+      ? `${this.tipoPagoActivo?.formaPago ?? 'EFECTIVO'} + $${saldoUsadoSnap.toFixed(2)} del saldo a favor`
+      : (this.tipoPagoActivo?.formaPago ?? 'EFECTIVO');
     const montoDadoSnap       = this.esEfectivoContado && this.montoDadoContado > 0 ? this.montoDadoContado : null;
     const cambioSnap          = this.esEfectivoContado ? this.cambioContado : null;
     const correoDisponibleSnap = this.correoDisponible;
@@ -1389,6 +1530,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     } else {
       request.pagosYMesesId = this.pagosYMesesId!;
       if (montoDadoSnap !== null) request.montoDado = montoDadoSnap;
+      if (saldoUsadoSnap > 0) request.montoConSaldo = saldoUsadoSnap;
       // El ticket por correo YA NO va en este request (antes se armaba aquí con los precios de la pantalla): se manda al responder el back,
       // con sus renglones, total y cambio reales (ver enviarTicketPorCorreo).
     }
@@ -1460,7 +1602,8 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
             total:     totalTicket,
             metodoPago: metodoPagoSnap,
             montoDado:  montoDadoSnap,
-            cambio:     cambioSnap !== null && montoDadoSnap !== null ? Math.max(0, +(montoDadoSnap - totalTicket).toFixed(2)) : cambioSnap,
+            cambio:     cambioSnap !== null && montoDadoSnap !== null
+              ? Math.max(0, +(montoDadoSnap - (totalTicket - saldoUsadoSnap)).toFixed(2)) : cambioSnap,
             qrTienda:   this.qrTienda,
             qrWhatsapp: this.qrWhatsapp,
             qrFacebook: this.qrFacebook,

@@ -5,7 +5,7 @@
        solo el login se vea así, el resto de las pantallas admin se queda centrado y sin imágenes. -->
   <div class="split-images" *ngIf="!esActualizar">
     <div class="img-slot img-slot--1">
-      <img [src]="imgSrc(1)" alt="imagen 1" class="img-slot__icon">
+      <img [src]="imgSrc(1)" (error)="alFallarImagen(1)" alt="imagen 1" class="img-slot__icon">
       <div class="img-slot__overlay">
         <i class="pi pi-shopping-bag"></i>
         <span>{{ imgDesc(1) || 'Nueva colección' }}</span>
@@ -13,14 +13,14 @@
     </div>
     <div class="img-slot-row">
       <div class="img-slot img-slot--2">
-        <img [src]="imgSrc(2)" alt="imagen 2" class="img-slot__icon">
+        <img [src]="imgSrc(2)" (error)="alFallarImagen(2)" alt="imagen 2" class="img-slot__icon">
         <div class="img-slot__overlay">
           <i class="pi pi-tag"></i>
           <span>{{ imgDesc(2) }}</span>
         </div>
       </div>
       <div class="img-slot img-slot--3">
-        <img [src]="imgSrc(3)" alt="imagen 3" class="img-slot__icon">
+        <img [src]="imgSrc(3)" (error)="alFallarImagen(3)" alt="imagen 3" class="img-slot__icon">
         <div class="img-slot__overlay">
           <i class="pi pi-heart"></i>
           <span>{{ imgDesc(3) }}</span>
@@ -64,7 +64,10 @@
           <div *ngIf="formRegistro.get('userName')?.invalid && formRegistro.get('userName')?.touched" class="field-error">
             <i class="pi pi-exclamation-circle"></i>
             <span *ngIf="formRegistro.get('userName')?.errors?.['required']">Campo requerido</span>
-            <span *ngIf="formRegistro.get('userName')?.errors?.['minlength']">Mínimo 4 caracteres</span>
+            <span *ngIf="formRegistro.get('userName')?.errors?.['minlength']">Mínimo 3 caracteres</span>
+            <span *ngIf="formRegistro.get('userName')?.errors?.['maxlength']">Máximo 100 caracteres</span>
+            <span *ngIf="formRegistro.get('userName')?.errors?.['soloEspacios']">No puede ser solo espacios</span>
+            <span *ngIf="formRegistro.get('userName')?.errors?.['pattern']">No puede llevar los signos &lt; &gt; " ' &amp; `</span>
           </div>
         </div>
 
@@ -81,7 +84,8 @@
           <div *ngIf="formRegistro.get('email')?.invalid && formRegistro.get('email')?.touched" class="field-error">
             <i class="pi pi-exclamation-circle"></i>
             <span *ngIf="formRegistro.get('email')?.errors?.['required']">Campo requerido</span>
-            <span *ngIf="formRegistro.get('email')?.errors?.['email']">Formato inválido</span>
+            <span *ngIf="formRegistro.get('email')?.errors?.['email'] || formRegistro.get('email')?.errors?.['pattern']">Formato inválido, por ejemplo nombre&#64;correo.com</span>
+            <span *ngIf="formRegistro.get('email')?.errors?.['maxlength']">Máximo 150 caracteres</span>
           </div>
         </div>
 
@@ -191,7 +195,7 @@
         <div class="admin-section admin-section--excepciones" *ngIf="authService.isAdminService && textoCard === 'Actualizar usuario' && updateUser.id">
           <div class="excepciones-header">
             <span class="excepciones-title">🔓 Excepciones de pantalla de {{ updateUser.username }}</span>
-            <small class="excepciones-sub">Encima del rol "{{ updateUser.rol }}": dale acceso a una pantalla que su rol no tiene, o quítasela sin tocar el rol.</small>
+            <small class="excepciones-sub">Encima del rol "{{ updateUser.rol }}": dale acceso a una pantalla que su rol no tiene, o quítasela sin tocar el rol. Con ✏️ haces lo mismo con el permiso de editar.</small>
           </div>
 
           <div class="pk-empty" *ngIf="!cargandoExcepciones && gruposExcepciones.length === 0">
@@ -206,7 +210,8 @@
               <span class="gr-grupo__chevron">›</span>
             </button>
             <div class="gr-grupo__lista" *ngIf="grupoExcepcionEstaAbierto(g)">
-              <button type="button" class="exc-row" *ngFor="let s of g.submenus"
+              <div class="exc-fila" *ngFor="let s of g.submenus">
+              <button type="button" class="exc-row"
                       [class.exc-row--suma]="estadoExcepcion(s) === 'suma'"
                       [class.exc-row--quita]="estadoExcepcion(s) === 'quita'"
                       [disabled]="guardandoExcepcionSubmenuId === s.id"
@@ -220,6 +225,22 @@
                   </ng-container>
                 </span>
               </button>
+              <!-- ✏️ Editar por persona (2026-12-14): Editar solo cuenta si también ve la pantalla. -->
+              <button type="button" class="exc-row exc-row--editar"
+                      [class.exc-row--suma]="estadoEditar(s) === 'suma'"
+                      [class.exc-row--quita]="estadoEditar(s) === 'quita'"
+                      [disabled]="guardandoEditarSubmenuId === s.id"
+                      [title]="'Editar ' + s.nombre + ': clic para cambiar (solo cuenta si también la ve)'"
+                      (click)="ciclarEditar(s)">
+                <span class="exc-row__estado">
+                  <ng-container [ngSwitch]="estadoEditar(s)">
+                    <span *ngSwitchCase="'suma'">✏️ Puede editar</span>
+                    <span *ngSwitchCase="'quita'">✏️ No puede editar</span>
+                    <span *ngSwitchDefault class="exc-row__estado--neutro">✏️ Editar según su rol</span>
+                  </ng-container>
+                </span>
+              </button>
+              </div>
             </div>
           </div>
         </div>
@@ -307,7 +328,8 @@
 
         <p class="footer-link" *ngIf="!authService.isAdminService">
           ¿Ya tienes cuenta?
-          <a (click)="irAlLogin()">Iniciar sesión</a>
+          <!-- H-11 (QA 2026-12-12): sin routerLink era un <a> sin href; no se alcanzaba con Tab. -->
+          <a routerLink="/login">Iniciar sesión</a>
         </p>
 
       </form>

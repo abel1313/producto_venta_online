@@ -99,6 +99,16 @@ export class FavoritosComponent implements OnInit {
     return this.carritoVariante.cantidadEnCarrito(v.id);
   }
 
+  /**
+   * Lo mismo que dice la Tienda (QA 2026-12-13, M7-5): se descuentan las piezas que ya están en el
+   * carrito. Antes decía «1 pzas» y a la vez «Sin stock» cuando esa pieza ya estaba en el carrito.
+   */
+  textoDeStock(v: IVarianteResumen): string {
+    const piezasQueQuedan = Math.max(0, (v.stock ?? 0) - this.cantidadEnCarrito(v));
+    if (piezasQueQuedan === 0) return (v.stock ?? 0) > 0 ? 'Ya está en tu carrito' : 'Agotado';
+    return piezasQueQuedan + (piezasQueQuedan === 1 ? ' unidad' : ' unidades');
+  }
+
   stockAgotado(v: IVarianteResumen): boolean {
     const stock = v.stock ?? 0;
     return stock === 0 || this.cantidadEnCarrito(v) >= stock;

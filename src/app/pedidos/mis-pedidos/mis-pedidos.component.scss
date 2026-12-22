@@ -737,6 +737,12 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   &:not(:disabled):hover { filter: brightness(0.94); }
 }
 
+.btn-corregir {
+  background: var(--pk-warning-soft, rgba(245, 158, 11, 0.14));
+  color: var(--pk-warning-to, #b45309);
+  &:not(:disabled):hover { filter: brightness(0.94); }
+}
+
 .btn-cancelar {
   background: var(--pk-danger-soft);
   color: var(--pk-danger-to);
@@ -904,6 +910,57 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   white-space: nowrap;
   color: var(--pk-danger);
   background: var(--pk-danger-soft);
+}
+
+// Pedido hecho por el bot de WhatsApp (etiqueta y botón «Ver conversación»). Verde de WhatsApp en ambos temas; el texto va en
+// blanco sobre el verde oscuro para que se lea de día y de noche.
+.tipo-badge--whatsapp {
+  background: #1f7a4d;
+  color: #fff;
+  border: 1px solid transparent;
+}
+
+.tipo-badge--boton {
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+
+  &:hover,
+  &:focus-visible {
+    filter: brightness(1.15);
+  }
+}
+
+// ⏰ Solo atrasados (aviso de pedidos atrasados, P-A1 del back, 2026-12-17)
+.mp-solo-atrasados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--pk-warning, #f59e0b);
+  border-radius: 8px;
+  background: var(--pk-warning-soft, rgba(245, 158, 11, 0.10));
+  color: var(--app-text);
+  font-size: 0.85rem;
+
+  &__quitar {
+    padding: 4px 12px;
+    border: 1px solid var(--pk-warning-to, #d97706);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--app-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--pk-warning-soft, rgba(245, 158, 11, 0.10));
+    }
+  }
 }
 
 .motivo-sin-cancelar {

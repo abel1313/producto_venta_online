@@ -51,10 +51,11 @@ export class MisDatosComponent implements OnInit {
     this.formDatosCliente = this.fb.group({
       // Con espacios (QA 2026-10-14): antes el patrón era solo letras pegadas y "María José" o
       // "De la Cruz" salían en rojo con "Campo requerido" aunque estuvieran llenos.
-      nombrePersona: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE)]],
-      segundoNombre: ['', [Validators.pattern(PATRON_NOMBRE)]],
-      apeidoPaterno: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE)]],
-      apeidoMaterno: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE)]],
+      nombrePersona: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE), Validators.maxLength(100)]],
+      // maxLength(100) (QA 2026-12-12): antes dejaba escribir 300 letras y lo frenaba el back al guardar.
+      segundoNombre: ['', [Validators.pattern(PATRON_NOMBRE), Validators.maxLength(100)]],
+      apeidoPaterno: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE), Validators.maxLength(100)]],
+      apeidoMaterno: ['', [Validators.required, Validators.pattern(PATRON_NOMBRE), Validators.maxLength(100)]],
       fechaNacimiento: [null, [Validators.required]],
       sexo: [''],
       correoElectronico: ['', [Validators.required, Validators.email]],
@@ -71,6 +72,8 @@ export class MisDatosComponent implements OnInit {
 
   /** Por dirección: buscando el código postal, el aviso si no se encontró y las colonias sugeridas. */
   cpBuscando: Record<number, boolean> = {};
+  /** Último código que no se encontró, por dirección: al salir del campo no se vuelve a buscar. */
+  cpCodigoQueFallo: Record<number, string> = {};
   cpMensaje: Record<number, string> = {};
   cpColonias: Record<number, string[]> = {};
   private cpBuscado: Record<number, string> = {};
@@ -356,7 +359,11 @@ export class MisDatosComponent implements OnInit {
 
   getCodigoPostal(evento: any, iteracion: number) {
     const codigo = soloDigitos(evento?.target?.value, 5);
-    if (codigo.length === 5) this.buscarCodigoPostal(codigo, iteracion);
+    // QA 2026-12-13 (M3-7): al salir del campo no se repite la búsqueda del código que acaba de
+    // fallar. Antes se volvía a buscar y salían a la vez «Buscando el municipio…» y el aviso.
+    if (codigo.length === 5 && this.cpCodigoQueFallo[iteracion] !== codigo) {
+      this.buscarCodigoPostal(codigo, iteracion);
+    }
   }
 
   /**
@@ -368,6 +375,7 @@ export class MisDatosComponent implements OnInit {
     if (this.cpBuscado[indice] === codigo || this.cpBuscando[indice]) return;
     this.cpBuscado[indice] = codigo;
     this.cpBuscando[indice] = true;
+    this.cpMensaje[indice] = '';   // nunca se ven juntos «Buscando…» y el aviso de la vez anterior
     this.clienteServoce.buscarCodigoPostal(codigo).subscribe((info: ICodigoPostalInfo) => {
       this.cpBuscando[indice] = false;
       const direccion = this.listDirecciones.at(indice) as FormGroup;
@@ -376,8 +384,10 @@ export class MisDatosComponent implements OnInit {
         this.cpMensaje[indice] = info.mensaje;
         this.cpColonias[indice] = [];
         this.cpBuscado[indice] = '';   // se puede volver a intentar con el mismo código
+        this.cpCodigoQueFallo[indice] = codigo;
         return;
       }
+      this.cpCodigoQueFallo[indice] = '';
       this.cpMensaje[indice] = '';
       this.cpColonias[indice] = info.colonias;
       direccion.patchValue({ municipio: info.municipio });

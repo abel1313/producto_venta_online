@@ -14,11 +14,11 @@
   <form class="rc-filtros" (ngSubmit)="consultar(1)">
     <label class="pk-field">
       <span class="pk-label">Desde</span>
-      <input class="pk-input" type="date" name="desde" [(ngModel)]="desde" required>
+      <app-selector-fecha name="desde" [(ngModel)]="desde" required placeholder="Elige la fecha"></app-selector-fecha>
     </label>
     <label class="pk-field">
       <span class="pk-label">Hasta (incluido)</span>
-      <input class="pk-input" type="date" name="hasta" [(ngModel)]="hasta" required>
+      <app-selector-fecha name="hasta" [(ngModel)]="hasta" required placeholder="Elige la fecha"></app-selector-fecha>
     </label>
     <label class="pk-field" *ngIf="modo === 'categoria'">
       <span class="pk-label">Categoría</span>

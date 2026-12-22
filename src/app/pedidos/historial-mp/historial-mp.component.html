@@ -4,7 +4,7 @@
   <div class="hmp-header">
     <div class="hmp-header__title">
       <i class="pi pi-credit-card hmp-header__icon"></i>
-      <h2>Historial Mercado Pago 1</h2>
+      <h2>Historial Mercado Pago</h2>
     </div>
     <a class="hmp-header__back" routerLink="/pedidos/mis-pedidos">
       <i class="pi pi-arrow-left"></i> Mis pedidos
@@ -67,7 +67,7 @@
   </div>
 
   <!-- Sin resultados -->
-  <div class="hmp-empty" *ngIf="!cargando && items.length === 0 && (modo === 'todos' || filtroEstado || filtroPedidoId)">
+  <div class="hmp-empty" *ngIf="!cargando && items.length === 0 && (modo === 'todos' || filtroEstado || filtroPedidoId || rangoMpConsultado)">
     <i class="pi pi-inbox hmp-empty__icon"></i>
     <p>No hay registros para mostrar.</p>
   </div>
@@ -92,7 +92,7 @@
       </div>
 
       <div class="hmp-item__body">
-        <div class="hmp-item__field">
+        <div class="hmp-item__field" *ngIf="item.pedidoId">
           <span class="hmp-item__label">Pedido</span>
           <span class="hmp-item__value">#{{ item.pedidoId }}</span>
         </div>

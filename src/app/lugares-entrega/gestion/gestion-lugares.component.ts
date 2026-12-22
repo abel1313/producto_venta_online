@@ -4,6 +4,8 @@ import Swal from 'sweetalert2';
 import { AuthService } from 'src/app/auth/auth.service';
 import { ILugarEntrega } from '../models/lugar-entrega.model';
 import { LugarEntregaService } from '../service/lugar-entrega.service';
+import { sinSoloEspacios } from 'src/app/validador/validador';
+import { MENSAJE_SIN_CODIGO, sinCodigo } from 'src/app/shared/sin-codigo.validator';
 
 // Componente CRUD para el catálogo de lugares de entrega — solo accesible para admin.
 // Con paginación real (tabla + controles de página) a diferencia del select que usan las
@@ -24,6 +26,9 @@ export class GestionLugaresComponent implements OnInit {
   editandoId: number | null = null;
 
   form!: FormGroup;
+
+  readonly mensajeSinCodigo = MENSAJE_SIN_CODIGO;
+  readonly horasExtraMaximas = 720;
 
   // El CRUD genérico no devuelve total de registros — "hay siguiente página" se infiere:
   // si la página actual llegó completa (length === size), probablemente hay más.
@@ -57,11 +62,15 @@ export class GestionLugaresComponent implements OnInit {
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      nombre: ['', [Validators.required, Validators.maxLength(80)]],
+      // 2026-12-17 (QA de Envíos): se guardaba un nombre con etiqueta de script. El back ya lo
+      // rechaza (LugarEntregaServiceImpl.rechazarNombreNoValido); aquí se avisa antes de mandarlo.
+      nombre: ['', [Validators.required, sinSoloEspacios, sinCodigo, Validators.maxLength(80)]],
       // Ambos solo los usa el módulo de flores eternas — el checkout normal de la tienda no lee
       // ninguno de los dos. Opcionales: vacío = sin costo de envío / sin tiempo extra.
-      costoEnvio: [null],
-      horasExtraAnticipacion: [null],
+      // Un negativo se bloqueaba sin decir nada (el min="0" del input invalidaba el formulario y
+      // el botón no hacía nada); ahora sale el aviso abajo del campo.
+      costoEnvio: [null, [Validators.min(0)]],
+      horasExtraAnticipacion: [null, [Validators.min(0), Validators.max(this.horasExtraMaximas)]],
       // Marca cuál fila es "recoger en el local" (checkout tienda/carrito). Solo una: el back
       // rechaza la segunda y le borra envío, horas extra y día (no aplican al local).
       esRecogerEnTienda: [false]
@@ -125,8 +134,18 @@ export class GestionLugaresComponent implements OnInit {
     this.form.reset();
   }
 
+  /**
+   * Lo que impide guardar. Envío y horas extra solo cuentan en una zona: en la fila del local
+   * esos campos se esconden y se mandan en null, así que un valor viejo no debe trabar el botón.
+   */
+  get hayDatosNoValidos(): boolean {
+    if (this.ctrl?.invalid) return true;
+    if (this.esFilaDelLocal) return false;
+    return !!(this.form.get('costoEnvio')?.invalid || this.form.get('horasExtraAnticipacion')?.invalid);
+  }
+
   guardar(): void {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.hayDatosNoValidos) { this.form.markAllAsTouched(); return; }
     this.guardando = true;
     const nombre = this.form.value.nombre.trim();
 
@@ -158,15 +177,18 @@ export class GestionLugaresComponent implements OnInit {
       },
       error: err => {
         this.guardando = false;
-        const msg = err?.error?.mensaje ?? 'Error al guardar';
-        Swal.fire({ icon: 'error', title: msg });
+        const msg = err?.error?.mensaje ?? err?.error?.message ?? 'No se pudo guardar la zona. Intenta de nuevo.';
+        // titleText: el mensaje puede repetir lo que se escribió y no debe pintarse como HTML.
+        Swal.fire({ icon: 'error', titleText: msg });
       }
     });
   }
 
   eliminar(l: ILugarEntrega): void {
     Swal.fire({
-      title: `¿Eliminar "${l.nombre}"?`,
+      // titleText y no title: title pinta HTML y un nombre con etiqueta de script se metía en el
+      // aviso (QA 2026-12-17, salía «¿Eliminar "Qa zona "?»).
+      titleText: `¿Eliminar "${l.nombre}"?`,
       text:  'Los pedidos que ya lo tengan asignado conservan el nombre, solo deja de estar disponible para nuevos pedidos.',
       icon:  'warning',
       showCancelButton:   true,
@@ -188,4 +210,6 @@ export class GestionLugaresComponent implements OnInit {
   }
 
   get ctrl() { return this.form.get('nombre'); }
+  get ctrlCosto() { return this.form.get('costoEnvio'); }
+  get ctrlHoras() { return this.form.get('horasExtraAnticipacion'); }
 }

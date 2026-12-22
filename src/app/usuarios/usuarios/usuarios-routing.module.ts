@@ -27,7 +27,9 @@ const routes: Routes = [
     path: 'buscar', component: AllUsuariosComponent, canActivate:[PantallaGuard, AuthGuard]
   },
   {
-    path: '', redirectTo: 'agregar', pathMatch: 'full',
+    // QA 2026-12-12 (D6): antes mandaba a 'agregar', que no existe en este módulo, y la pantalla
+    // quedaba en blanco. Sin sesión abre el registro; con sesión, UsuariosGuard lo manda a la tienda.
+    path: '', redirectTo: 'registrar', pathMatch: 'full',
   }
 ];
 

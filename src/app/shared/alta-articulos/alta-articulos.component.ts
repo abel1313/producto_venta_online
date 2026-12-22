@@ -32,6 +32,12 @@ interface FormArticulo {
   talla: string;
   presentacion: string;
   stock: number | null;
+  /**
+   * true mientras el stock lo puso la pantalla (1 artículo = todo lo libre; tantos artículos como
+   * piezas libres = 1 cada uno). Al escribirlo a mano o usar «Mismo stock para todos» pasa a false
+   * y ya no se toca al cambiar la cantidad (pedido del dueño, 2026-12-15).
+   */
+  stockAutomatico: boolean;
   /** Check por campo (QA 2026-10-14): marcado = ese dato es distinto al del modelo. */
   cambia: Record<CampoQueCambia, boolean>;
   color: string;
@@ -49,6 +55,10 @@ interface FormArticulo {
  * Lo abren: Agregar modelo y Actualizar modelo al guardar (primero pregunta "¿Cuántos artículos
  * quieres hacer?"), la tarjeta del modelo en Catálogo → 🔍 Modelos (🧩 Productos) y Agregar artículo
  * después de sumarle stock al modelo; estos dos van directo a los formularios.
+ *
+ * Por qué hay modales: el producto no se vende, se vende el artículo, y este trae datos que el producto
+ * no tiene (talla, presentación y su propio stock) y puede cambiar otros (foto, color, etc.); por eso se
+ * pregunta y se muestra el formulario de cada artículo (decisión del dueño, 2026-10-27).
  *
  * Reglas (A3–A12 + QA 2026-10-14): cada artículo nace igual al modelo y solo cambia lo que se marca
  * en su formulario (foto, descripción, color, marca, contenido neto, categoría); talla, presentación
@@ -84,6 +94,8 @@ export class AltaArticulosComponent implements OnInit {
   cantidad = 1;
   mismoStock: number | null = null;
   formularios: FormArticulo[] = [];
+  /** Aviso bajo "Mismo stock para todos": lo que sobra, o por qué no se pudo aplicar. */
+  avisoMismoStock = '';
   guardando = false;
   error = '';
 
@@ -150,6 +162,33 @@ export class AltaArticulosComponent implements OnInit {
       this.formularios.push(this.nuevoFormulario(n <= AltaArticulosComponent.ABIERTOS_HASTA || this.formularios.length === 0));
     }
     this.formularios.length = n;
+    this.llenarStockPorDefecto();
+  }
+
+  /**
+   * Stock que se llena solo, sin pulsar «Aplicar» (pedido del dueño, 2026-12-15):
+   * - 1 artículo → todo lo libre del producto (1 libre = 1; 10 libres = 10).
+   * - Tantos artículos como piezas libres → 1 a cada uno (es el único reparto posible).
+   * - Cualquier otro caso → vacío, porque el reparto lo decide la persona.
+   * Solo toca los artículos cuyo stock no se escribió a mano: lo que la persona cambió se respeta.
+   */
+  private llenarStockPorDefecto(): void {
+    const n = this.formularios.length;
+    const stockSugerido = this.stockSugeridoPara(n);
+    this.formularios
+      .filter(formulario => formulario.stockAutomatico)
+      .forEach(formulario => formulario.stock = stockSugerido);
+  }
+
+  private stockSugeridoPara(cantidadDeArticulos: number): number | null {
+    if (cantidadDeArticulos === 1) return this.libre > 0 ? this.libre : null;
+    if (cantidadDeArticulos > 1 && cantidadDeArticulos === this.libre) return 1;
+    return null;
+  }
+
+  /** La persona escribió el stock de un artículo: desde ahí manda lo suyo. */
+  stockEscritoAMano(formulario: FormArticulo): void {
+    formulario.stockAutomatico = false;
   }
 
   private static readonly ABIERTOS_HASTA = 3;
@@ -164,7 +203,9 @@ export class AltaArticulosComponent implements OnInit {
       abierto,
       talla: '',
       presentacion: '',
-      stock: this.mismoStock,
+      // El stock por defecto lo pone llenarStockPorDefecto() al terminar de ajustar la cantidad.
+      stock: null,
+      stockAutomatico: true,
       cambia: { foto: false, descripcion: false, color: false, marca: false, contenidoNeto: false, categoria: false },
       color: '',
       marca: '',
@@ -176,10 +217,35 @@ export class AltaArticulosComponent implements OnInit {
     };
   }
 
+  /**
+   * "Mismo stock para todos": pone ese stock en los artículos que la persona pidió. La cantidad
+   * que escribió manda; solo se recorta si no caben (libre ÷ stock, hacia abajo). Lo que sobra
+   * queda libre para hacer más artículos después. Ej. con 1000 libres, 1 artículo de 5 → 1 artículo
+   * (quedan 995). Con 5 libres, 3 artículos de 2 → se recorta a 2 (sobra 1).
+   */
   aplicarMismoStock(): void {
+    this.avisoMismoStock = '';
     const s = Number(this.mismoStock);
-    if (!(s >= 1)) return;
-    this.formularios.forEach(f => f.stock = s);
+    if (!Number.isInteger(s) || s < 1) return;
+    if (s > this.libre) {
+      this.avisoMismoStock = `Solo hay ${this.libre} libres: un artículo de ${s} no cabe.`;
+      return;
+    }
+    // La cantidad que escribió la persona manda (antes se pisaba con libre ÷ s: 1000 libres y stock 5
+    // creaba 200 artículos aunque hubiera pedido 1). Solo se recorta si no cabe en lo libre.
+    const maxQueCaben = Math.floor(this.libre / s);
+    const pedida = Math.floor(Number(this.cantidad) || 1);
+    const recortada = pedida > maxQueCaben;
+    this.cantidad = Math.max(1, Math.min(pedida, maxQueCaben));
+    this.ajustarFormularios();
+    this.formularios.forEach(formulario => {
+      formulario.stock = s;
+      formulario.stockAutomatico = false;
+    });
+    const sobran = this.libre - this.cantidad * s;
+    this.avisoMismoStock = recortada
+      ? `Solo caben ${this.cantidad} ${this.cantidad === 1 ? 'artículo' : 'artículos'} de ${s} con ${this.libre} libres.`
+      : `${this.cantidad} ${this.cantidad === 1 ? 'artículo' : 'artículos'} de ${s}. Quedan ${sobran} libres para hacer más artículos después.`;
   }
 
   // ── Lo que cambia en cada artículo ───────────────────────────────────

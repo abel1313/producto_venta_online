@@ -197,3 +197,11 @@ $t:  all 0.2s ease;
   color: var(--pk-warning-to);
   font-weight: 600;
 }
+
+/* Aviso de un dato mal escrito debajo del campo (2026-12-17). */
+.ez-error {
+  display: block;
+  margin-top: 4px;
+  color: var(--pk-danger);
+  font-size: 12px;
+}

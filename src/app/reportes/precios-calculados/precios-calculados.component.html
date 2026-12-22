@@ -14,11 +14,11 @@
     </label>
     <label class="pk-field">
       <span class="pk-label">Calculado desde</span>
-      <input class="pk-input" type="date" name="desde" [(ngModel)]="filtros.desde">
+      <app-selector-fecha name="desde" [(ngModel)]="filtros.desde" placeholder="Elige la fecha"></app-selector-fecha>
     </label>
     <label class="pk-field">
       <span class="pk-label">Hasta</span>
-      <input class="pk-input" type="date" name="hasta" [(ngModel)]="filtros.hasta">
+      <app-selector-fecha name="hasta" [(ngModel)]="filtros.hasta" placeholder="Elige la fecha"></app-selector-fecha>
     </label>
     <div class="pcx-acciones">
       <button type="submit" class="pk-btn pk-btn--primary" [disabled]="cargando || fechasAlReves">Buscar</button>

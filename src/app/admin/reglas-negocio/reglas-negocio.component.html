@@ -25,7 +25,7 @@
               <ng-container *ngIf="fila.regla.esDeFabrica">Valor de fábrica.</ng-container>
               <ng-container *ngIf="!fila.regla.esDeFabrica">
                 De fábrica: {{ textoDeFabrica(fila.regla) }}.
-                <span *ngIf="fila.regla.actualizado">Lo cambió {{ fila.regla.actualizadoPor || 'alguien' }} el {{ fila.regla.actualizado | date:'d MMM y, h:mm a' }}.</span>
+                <span *ngIf="fila.regla.actualizado">Lo cambió {{ fila.regla.actualizadoPor || 'alguien' }} el {{ fila.regla.actualizado | date:'dd/MM/yyyy HH:mm' }}.</span>
               </ng-container>
             </p>
           </div>

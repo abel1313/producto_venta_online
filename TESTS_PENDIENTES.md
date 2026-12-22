@@ -19,6 +19,7 @@ Debe comprobar:
 - [ ] Con «% de anticipo de flores» en 30: el aviso de ramo urgente y la alerta de urgencia sin cobrar dicen 30 %.
 - [ ] Textos del ticket cambiados: el ticket impreso y el texto de WhatsApp los usan; un texto con `<b>` se imprime tal cual (escapado), no en negritas.
 - [ ] Pantalla: carga los 4 grupos con su valor; «Guardar» se prende solo si cambió; guardar fuera de rango muestra el `mensaje` del back; «Volver al de fábrica» solo sale cuando no es el de fábrica y pide confirmar.
+- [ ] «Lo cambió … el …» muestra la fecha como `22/12/2026 08:50` (números, sin mes en inglés ni AM/PM).
 - [ ] Rol que solo ve la pantalla (sin ✏️ Editar): campos apagados, sin botones, y el aviso «Puedes ver las reglas, pero no cambiarlas».
 - [ ] Comisiones: cambiar el % de una comisión avisa cuántos planes la usan y que los reportes pasados se recalculan; solo cambiar el nombre no lo avisa; agregar una nueva aparece en la lista y en los selects de los planes.
 - [ ] Planes: cambiar pagos, nombre, comisión o IVA de un plan y guardar → se ve el catálogo nuevo; elegir comisión sin IVA → el 400 del back; agregar un plan a una forma sin planes → aparece en esa forma.

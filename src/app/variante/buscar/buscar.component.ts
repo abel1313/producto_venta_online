@@ -79,7 +79,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
   filtroTalla = '';
   filtroColor = '';
   filtroMarca = '';
-  /** Categoría (en mayúsculas). Vacío = todas. Los filtros por defecto configurados (Sistema → Filtros por defecto) aplican a todos (ver arrancarConFiltrosGuardados). */
+  /** Categoría (en mayúsculas). Vacío = todas. Los filtros por defecto configurados (Configuración → Filtros por defecto) aplican a todos (ver arrancarConFiltrosGuardados). */
   filtroCategoria = '';
   filtroPrecioMin: number | null = null;
   filtroPrecioMax: number | null = null;
@@ -261,7 +261,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
    * como antes. Los filtros de admin solo se aplican si todavía tiene permiso de verlos.
    */
   private arrancarConFiltrosGuardados(): void {
-    // Se esperan las preferencias, las opciones disponibles Y los filtros por defecto configurados (Sistema → Filtros por defecto).
+    // Se esperan las preferencias, las opciones disponibles Y los filtros por defecto configurados (Configuración → Filtros por defecto).
     forkJoin([
       this.preferenciaFiltro.obtener('tienda-buscar'),
       this.filtrosDisponibles$ ?? this.varianteService.filtrosDisponibles().pipe(catchError(() => of(null))),

@@ -97,7 +97,7 @@
       <p class="cp-ayuda cp-alerta" *ngIf="viajesDelProducto.length" role="alert">
         🚚 Este producto <strong>ya tiene su flete registrado</strong> en {{ viajesTexto }}.
         <ng-container *ngIf="duplicaFlete"><strong>Si dejas marcado «Poner también el costo total», el flete se contará dos veces</strong> en tus reportes (ya va aparte en el viaje). Desmarca la casilla.</ng-container>
-        <ng-container *ngIf="!duplicaFlete">El flete se lleva aparte, en Catálogo → Fletes. Aquí solo lo usas para calcular el precio; no se guarda en el costo.</ng-container>
+        <ng-container *ngIf="!duplicaFlete">El flete se lleva aparte, en Dinero → Fletes. Aquí solo lo usas para calcular el precio; no se guarda en el costo.</ng-container>
       </p>
       <p class="cp-ayuda cp-alerta" *ngIf="difiereDelViaje" role="alert">
         ⚖️ El viaje «{{ viajeVigente?.nombre }}» dice <strong>{{ fleteVigente | currency:'MXN':'symbol':'1.2-2' }}</strong> de flete por pieza y aquí pusiste <strong>{{ transporte | currency:'MXN':'symbol':'1.2-2' }}</strong>.
@@ -138,7 +138,7 @@
 
       <ng-container *ngIf="precioCampana !== null">
         <h5 class="cp-subtitulo">Precio de campaña <span class="cp-opcional">({{ nombreCampana }})</span></h5>
-        <p class="cp-ayuda">Este producto está en la campaña vigente con precio de campaña de <strong>{{ precioCampana | currency:'MXN':'symbol':'1.2-2' }}</strong> para el cliente recurrente (se cambia en Catálogo → Campañas).</p>
+        <p class="cp-ayuda">Este producto está en la campaña vigente con precio de campaña de <strong>{{ precioCampana | currency:'MXN':'symbol':'1.2-2' }}</strong> para el cliente recurrente (se cambia en Promociones y redes → Campañas).</p>
         <div class="cp-ganancia" *ngIf="enCampana as c" [class.cp-ganancia--mal]="c.ganancia < 0">
           <span *ngIf="c.ganancia >= 0">Con el precio de campaña ganas <strong>{{ c.ganancia | currency:'MXN':'symbol':'1.2-2' }}</strong> por pieza · margen {{ c.margenPct }} %.</span>
           <span *ngIf="c.ganancia < 0">⚠️ Con el precio de campaña <strong>pierdes {{ -c.ganancia | currency:'MXN':'symbol':'1.2-2' }}</strong> por pieza.</span>

@@ -385,15 +385,11 @@
     </div>
   </div>
 
-  <!-- Paginación -->
-  <div *ngIf="totalPaginas > 1" class="vb-pagination">
-    <button class="vb-page-btn" [disabled]="paginaActual <= 1" (click)="anteriorPagina()">
-      ‹ Anterior
-    </button>
-    <span class="vb-page-info">{{ paginaActual }} / {{ totalPaginas }}</span>
-    <button class="vb-page-btn" [disabled]="paginaActual >= totalPaginas" (click)="siguientePagina()">
-      Siguiente ›
-    </button>
+  <!-- Scroll infinito (2026-12-22): al acercarse a esta marca se agregan 12 artículos más. El botón queda por si el
+       navegador no avisa del scroll. -->
+  <div *ngIf="variantes.length > 0 && paginaActual < totalPaginas" #finDeLista class="vb-pagination">
+    <span *ngIf="cargandoMas" class="vb-page-info">Cargando más artículos…</span>
+    <button *ngIf="!cargandoMas" type="button" class="vb-page-btn" (click)="cargarMas()">Ver más artículos</button>
   </div>
 
   </div><!-- /vb-grid-wrap -->

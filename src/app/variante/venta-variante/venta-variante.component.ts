@@ -10,7 +10,7 @@ import Swal from 'sweetalert2';
 import { PedidosService } from 'src/app/pedidos/pedidos.service';
 import { preguntarYEntregar } from 'src/app/pedidos/entrega/entrega';
 import { IDetalleVariante } from '../models/detalle-variante.model';
-import { IParteDeLinea, partesDeLinea, piezasConOtroPrecio } from '../models/partes-de-linea';
+import { IParteDeLinea, partesDeLinea, piezasConOtroPrecio, subTotalDeLinea } from '../models/partes-de-linea';
 import { IPedidoVarianteDTO } from '../models/pedido-variante.model';
 import { CarritoVarianteService } from '../service/carrito-variante.service';
 import { IItemPromoCarrito } from 'src/app/promociones/models/promocion.model';
@@ -22,6 +22,8 @@ import { ILugarEntrega } from 'src/app/lugares-entrega/models/lugar-entrega.mode
 import { hoyIso, hoyMasDiasIso } from '../../shared/fecha.util';
 import { escaparHtml } from 'src/app/shared/escapar-html.util';
 import { PrecioCantidadService } from 'src/app/precio-cantidad/precio-cantidad.service';
+import { CarritosGuardadosService } from '../service/carritos-guardados.service';
+import { ICarritoGuardado, ILineaCarritoGuardado } from '../models/carrito-guardado.model';
 @Component({
   selector: 'app-venta-variante',
   templateUrl: './venta-variante.component.html',
@@ -64,7 +66,8 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     private readonly usuarioService: UsuarioService,
     private readonly lugarEntregaService: LugarEntregaService,
     private readonly pedidosService: PedidosService,
-    private readonly precioCantidad: PrecioCantidadService
+    private readonly precioCantidad: PrecioCantidadService,
+    private readonly carritosGuardadosService: CarritosGuardadosService
   ) {}
 
   lugares: ILugarEntrega[] = [];
@@ -96,7 +99,10 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.authService.userRoles$.subscribe(roles => {
+      const eraAdmin = this.isAdminUser;
       this.isAdminUser = roles.includes('ROLE_ADMIN');
+      if (this.isAdminUser && !eraAdmin) this.cargarCarritosGuardados();
+      if (!this.isAdminUser) this.carritosGuardados = [];
     });
     this.authService.userId$.subscribe(id => {
       const recienEntro = !this.idUsuario && !!id;
@@ -632,6 +638,184 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
 
   irAVentaDirecta(): void {
     this.router.navigate(['/tienda/venta-directa']);
+  }
+
+  // ── Carritos guardados (admin, 2026-12-22) ─────────────────────────
+  // El admin arma un carrito y todavía no sabe para quién es: lo guarda sin cliente, atiende a
+  // otra persona y lo retoma después. Mientras está guardado, el back ya restó sus piezas del
+  // stock, así que no caben en otro carrito. Retomarlo o descartarlo las regresa al stock.
+
+  carritosGuardados: ICarritoGuardado[] = [];
+  cargandoCarritosGuardados = false;
+  /** Id del carrito guardado que se está retomando o descartando (para apagar sus botones). */
+  carritoGuardadoOcupado: number | null = null;
+  guardandoCarrito = false;
+
+  cargarCarritosGuardados(): void {
+    this.cargandoCarritosGuardados = true;
+    this.carritosGuardadosService.listar().subscribe({
+      next: carritos => { this.carritosGuardados = carritos ?? []; this.cargandoCarritosGuardados = false; },
+      error: () => { this.carritosGuardados = []; this.cargandoCarritosGuardados = false; }
+    });
+  }
+
+  guardarCarrito(): void {
+    if (!this.carrito.length || this.guardandoCarrito) return;
+    const piezas = this.carrito.reduce((suma, item) => suma + item.cantidad, 0);
+    const avisoCombos = this.promos.length
+      ? '<p class="small text-muted mb-2">Los combos no se guardan: se quedan en este carrito.</p>' : '';
+    Swal.fire({
+      title: '💾 Guardar carrito',
+      html: `<p class="mb-2">Se apartan <b>${piezas} pieza(s)</b>: nadie más las puede vender hasta que retomes o descartes este carrito.</p>`
+        + avisoCombos
+        + '<input id="cg-nombre" class="swal2-input" maxlength="80" placeholder="Nombre (opcional), ej. señora del vestido rojo">'
+        + '<input id="cg-nota" class="swal2-input" maxlength="255" placeholder="Nota (opcional)">',
+      showCancelButton: true,
+      confirmButtonText: 'Guardar y apartar',
+      cancelButtonText: 'Cancelar',
+      focusConfirm: false,
+      preConfirm: () => ({
+        nombre: (document.getElementById('cg-nombre') as HTMLInputElement)?.value?.trim() || null,
+        nota: (document.getElementById('cg-nota') as HTMLInputElement)?.value?.trim() || null
+      })
+    }).then(respuesta => {
+      if (!respuesta.isConfirmed || !respuesta.value) return;
+      this.enviarCarritoAGuardar(respuesta.value.nombre, respuesta.value.nota);
+    });
+  }
+
+  private enviarCarritoAGuardar(nombre: string | null, nota: string | null): void {
+    this.guardandoCarrito = true;
+    const lineas = this.carrito.map(item => ({
+      varianteId: item.varianteId,
+      cantidad: item.cantidad,
+      detalle: this.detalleSinFoto(item)
+    }));
+    this.carritosGuardadosService.guardar({ nombre, nota, lineas }).subscribe({
+      next: guardado => {
+        this.guardandoCarrito = false;
+        this.carritoService.reemplazarArticulos([]);
+        this.varianteService.invalidarCache();
+        this.cargarCarritosGuardados();
+        Swal.fire({ icon: 'success', title: 'Carrito guardado',
+          text: `«${guardado.nombre}» quedó en Carritos guardados con ${guardado.piezas} pieza(s) apartadas. Ya puedes armar otro carrito.` });
+      },
+      error: err => {
+        this.guardandoCarrito = false;
+        Swal.fire({ icon: 'error', title: 'No se guardó el carrito',
+          text: err?.error?.mensaje ?? 'Intenta de nuevo.' });
+      }
+    });
+  }
+
+  retomarCarrito(guardado: ICarritoGuardado): void {
+    if (this.carritoGuardadoOcupado) return;
+    const hayArticulos = this.carrito.length > 0;
+    Swal.fire({
+      icon: 'question',
+      title: `¿Retomar «${guardado.nombre}»?`,
+      text: hayArticulos
+        ? 'Tu carrito ya tiene artículos: los del carrito guardado se juntan con ellos. Las piezas dejan de estar apartadas.'
+        : 'Sus artículos pasan a tu carrito y dejan de estar apartados.',
+      showCancelButton: true,
+      confirmButtonText: hayArticulos ? 'Juntar y retomar' : 'Retomar',
+      cancelButtonText: 'Cancelar'
+    }).then(respuesta => {
+      if (!respuesta.isConfirmed) return;
+      this.carritoGuardadoOcupado = guardado.id;
+      this.carritosGuardadosService.retomar(guardado.id).subscribe({
+        next: retomado => {
+          this.carritoGuardadoOcupado = null;
+          const lineasRetomadas = (retomado.lineas ?? []).map(linea => this.lineaDeCarritoGuardado(linea));
+          this.carritoService.reemplazarArticulos(this.juntarConElCarrito(lineasRetomadas));
+          this.varianteService.invalidarCache();
+          this.cargarCarritosGuardados();
+        },
+        error: err => {
+          this.carritoGuardadoOcupado = null;
+          this.cargarCarritosGuardados();
+          Swal.fire({ icon: 'error', title: 'No se pudo retomar', text: err?.error?.mensaje ?? 'Intenta de nuevo.' });
+        }
+      });
+    });
+  }
+
+  descartarCarrito(guardado: ICarritoGuardado): void {
+    if (this.carritoGuardadoOcupado) return;
+    Swal.fire({
+      icon: 'warning',
+      title: `¿Descartar «${guardado.nombre}»?`,
+      text: `Sus ${guardado.piezas} pieza(s) regresan al stock y el carrito sale de la lista.`,
+      showCancelButton: true,
+      confirmButtonColor: 'var(--pk-danger)',
+      confirmButtonText: 'Descartar',
+      cancelButtonText: 'Cancelar'
+    }).then(respuesta => {
+      if (!respuesta.isConfirmed) return;
+      this.carritoGuardadoOcupado = guardado.id;
+      this.carritosGuardadosService.descartar(guardado.id).subscribe({
+        next: () => {
+          this.carritoGuardadoOcupado = null;
+          this.varianteService.invalidarCache();
+          this.cargarCarritosGuardados();
+        },
+        error: err => {
+          this.carritoGuardadoOcupado = null;
+          this.cargarCarritosGuardados();
+          Swal.fire({ icon: 'error', title: 'No se pudo descartar', text: err?.error?.mensaje ?? 'Intenta de nuevo.' });
+        }
+      });
+    });
+  }
+
+  /** Lo que se suma del carrito guardado, al precio que tenía cada línea al guardarlo. */
+  totalDeCarritoGuardado(guardado: ICarritoGuardado): number {
+    return (guardado.lineas ?? []).reduce((suma, linea) => suma + (Number(linea.detalle?.subTotal) || 0), 0);
+  }
+
+  /** "Snoopy respira ×2, Termo azul ×1": para reconocer el carrito en la lista. */
+  articulosDeCarritoGuardado(guardado: ICarritoGuardado): string {
+    return (guardado.lineas ?? [])
+      .map(linea => `${linea.detalle?.nombreProducto || this.labelItem(linea.detalle as IDetalleVariante)} ×${linea.cantidad}`)
+      .join(', ');
+  }
+
+  /** La foto en base64 puede pesar megas: no se guarda; la línea conserva la URL de la imagen. */
+  private detalleSinFoto(item: IDetalleVariante): Partial<IDetalleVariante> {
+    const { imagenBase64, ...detalle } = item;
+    return detalle;
+  }
+
+  private lineaDeCarritoGuardado(linea: ILineaCarritoGuardado): IDetalleVariante {
+    const detalle = linea.detalle ?? {};
+    const precio = Number(detalle.precio) || 0;
+    const item: IDetalleVariante = {
+      ...detalle,
+      varianteId: linea.varianteId,
+      cantidad: linea.cantidad,
+      precio,
+      // El stock libre de ahora, ya con las piezas devueltas: el carrito no deja subir más que eso.
+      stock: linea.stockLibre ?? (Number(detalle.stock) || linea.cantidad),
+      subTotal: 0
+    };
+    if (item.piezasConOtroPrecio != null && item.piezasConOtroPrecio > item.cantidad) item.piezasConOtroPrecio = undefined;
+    item.subTotal = subTotalDeLinea(item);
+    return item;
+  }
+
+  /** Si el artículo ya estaba en el carrito, se suman las piezas y se queda el precio de la línea que ya estaba. */
+  private juntarConElCarrito(lineasRetomadas: IDetalleVariante[]): IDetalleVariante[] {
+    const juntas = this.carrito.map(item => ({ ...item }));
+    for (const retomada of lineasRetomadas) {
+      const existente = juntas.find(item => item.varianteId === retomada.varianteId);
+      if (existente) {
+        existente.cantidad += retomada.cantidad;
+        existente.stock = retomada.stock;
+      } else {
+        juntas.push(retomada);
+      }
+    }
+    return juntas;
   }
 
   // ── Visor de imagen ────────────────────────────────────────────────

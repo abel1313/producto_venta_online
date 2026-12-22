@@ -116,8 +116,13 @@ export class NavbarComponent implements OnInit {
       this.countCarritoVariante = v + p;
     });
 
-    window.addEventListener('storage', () => {
-      this.serviceCarrito.validarCarrito();
+    // Solo el carrito: antes cualquier cambio del almacén en otra pestaña limpiaba el carrito, y esa limpieza
+    // escribía en el almacén y avisaba de vuelta, así que dos pestañas abiertas se avisaban sin fin y una se congelaba (2026-12-22).
+    window.addEventListener('storage', (cambioEnOtraPestana: StorageEvent) => {
+      const esDelCarrito = cambioEnOtraPestana.key === 'carritoDetalle' || cambioEnOtraPestana.key === null;
+      if (esDelCarrito) {
+        this.serviceCarrito.validarCarrito();
+      }
     });
 
     // La sección del menú que corresponde a la ruta activa se "recuerda": al

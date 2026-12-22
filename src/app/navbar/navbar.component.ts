@@ -12,34 +12,41 @@ import { SesionService } from '../shared/sesion.service';
 import { NegocioService } from '../negocio/negocio.service';
 import Swal from 'sweetalert2';
 import { IPantallaDelMenu, UsuarioService } from '../shared/usuario.service';
-import { RUTAS_QUE_YA_PINTA_EL_MENU, rutaExisteEnLaApp } from '../shared/rutas-de-la-app';
+import { rutaExisteEnLaApp } from '../shared/rutas-de-la-app';
 
-// Grupo de "Otros menús": menús y pantallas dados de alta en Gestión de menús que el menú fijo
-// no conoce (falla 1.1.3, 2026-12-14). clave = 'extra-<id del menú>'.
-interface GrupoExtraDelMenu {
+// El menú izquierdo sale de la base (2026-12-22, pedido del dueño: que todo el menú sea configurable
+// en Gestión de menús). Grupos, nombres, iconos, orden y quién ve cada pantalla los da el back
+// (mi-menu con sesión, menu-lateral/sin-sesion sin ella); aquí solo se acomodan y se pintan.
+// Un grupo con una sola pantalla visible se pinta como enlace directo (ej. "Mis pedidos" del cliente).
+interface GrupoDelMenu {
+  tipo: 'grupo';
   clave: string;
   nombre: string;
   icono: string | null;
+  lugar: number;
   pantallas: IPantallaDelMenu[];
 }
 
-// Mapeo ruta → grupo del accordion, para que la sección de la ruta activa se
-// recuerde entre navegaciones en vez de cerrarse siempre (ver comentario en
-// ngOnInit). Cada entrada es el routerLink tal cual aparece en el template.
-//
-// Reorganizado 2026-08-25 (ver PROPUESTA_REORGANIZACION_MENU.md) — "lugares-entrega" ya no
-// vive duplicado en 2 grupos (antes Inventario y Flores con 'flores/zonas' aparte); "Clientes"
-// salió de Analítica a un link propio, ya no es parte de ningún accordion.
-const GROUP_ROUTES: { group: string; paths: string[] }[] = [
-  { group: 'catalogo',   paths: ['productos/buscar', 'productos/grupos-precio', 'productos/campanas', 'productos/fletes', 'productos/agregar', 'tienda/venta', 'carga-imagenes', 'tienda/cargar-excel', 'palabras-clave'] },
-  { group: 'envios',     paths: ['lugares-entrega', 'entregas-zona'] },
-  { group: 'pedidos',    paths: ['pedidos/mis-pedidos', 'pedidos/historial-mp'] },
-  { group: 'ventas',     paths: ['tienda/venta-directa', 'abonos', 'gastos/buscar'] },
-  { group: 'reportes',   paths: ['dashboard', 'reportes', 'reportes/corte-caja'] },
-  { group: 'rifas',      paths: ['rifas/agregar', 'rifas/mes', 'rifas/buscar', 'rifas/boletos'] },
-  { group: 'flores',     paths: ['flores/ramos', 'flores/configurar', 'flores/catalogos', 'flores/entregas', 'flores/ramos-admin', 'flores/frases'] },
-  { group: 'marketing',  paths: ['promociones', 'admin/promociones', 'admin/cinta', 'admin/facebook', 'admin/hashtags'] },
-  { group: 'sistema',    paths: ['usuarios/buscar', 'admin/negocio', 'admin/filtros-defecto', 'admin/reglas-negocio', 'admin/chat', 'admin/whatsapp', 'admin/presentacion', 'admin/diagnostico-imagenes', 'admin/reconciliacion-imagenes', 'admin/cache', 'gestion-menu', 'gestion-menu/roles'] },
+interface PantallaSueltaDelMenu {
+  tipo: 'pantalla';
+  lugar: number;
+  pantalla: IPantallaDelMenu;
+}
+
+type ElementoDelMenu = GrupoDelMenu | PantallaSueltaDelMenu;
+
+// Copia del último menú que dio el back, por persona: se pinta mientras llega el nuevo y si el back
+// no contesta, para que el menú no se quede vacío.
+const CLAVE_DEL_MENU_GUARDADO = 'menu.lateral.';
+
+// Menú de emergencia si el back no contesta y no hay copia guardada.
+const MENU_SIN_RESPUESTA_SIN_SESION: IPantallaDelMenu[] = [
+  { nombre: 'Inicio', ruta: 'home', icono: '🏠', orden: 1, grupoId: null, grupo: null, grupoIcono: null, grupoOrden: null },
+  { nombre: 'Login', ruta: 'login', icono: '🔑', orden: 33, grupoId: null, grupo: null, grupoIcono: null, grupoOrden: null },
+];
+const MENU_SIN_RESPUESTA_CON_SESION: IPantallaDelMenu[] = [
+  { nombre: 'Inicio', ruta: 'home', icono: '🏠', orden: 1, grupoId: null, grupo: null, grupoIcono: null, grupoOrden: null },
+  { nombre: 'Tienda', ruta: 'tienda/buscar', icono: '🛍️', orden: 2, grupoId: null, grupo: null, grupoIcono: null, grupoOrden: null },
 ];
 
 @Component({
@@ -52,18 +59,13 @@ export class NavbarComponent implements OnInit {
   isAdminUser = false;
   usuario = '';
 
-  // Pantallas efectivas del usuario (rutas de Submenu, ver PLAN_PERMISOS_PANTALLAS.md) --
-  // vienen en el claim "pantallas" del JWT (AuthController.pantallasEfectivas). Reemplazan a
-  // isAdminUser para decidir qué grupos/ítems del menú se pintan; isAdminUser se conserva solo
-  // para los pocos casos que no son "pantallas" (el botón de abrir/cerrar negocio, ocultar Chat
-  // cuando ya está "Chat en vivo" en Sistema, el carrito del footer).
-  private pantallas: string[] = [];
-
   countCarritoVariante = 0;
 
-  // Menús y pantallas que da el back y que el menú fijo no pinta (falla 1.1.3, 2026-12-14).
-  gruposExtra: GrupoExtraDelMenu[] = [];
-  pantallasExtraSueltas: IPantallaDelMenu[] = [];
+  // Lo que se pinta en el menú, ya acomodado (grupos y pantallas sueltas en un solo orden).
+  elementosDelMenu: ElementoDelMenu[] = [];
+  // Rutas que tienen otra pantalla debajo (ej. "reportes" y "reportes/corte-caja"): esas se marcan
+  // como activas solo si la ruta es exacta, para no prender dos a la vez.
+  private rutasConPantallasDebajo = new Set<string>();
 
   // Sidebar state
   isExpanded = false;
@@ -99,9 +101,8 @@ export class NavbarComponent implements OnInit {
     this.authService.userRoles$.subscribe(roles => {
       this.roles = roles;
       this.isAdminUser = roles.includes('ROLE_ADMIN');
-      this.pantallas = this.auth.getPayload()?.pantallas ?? [];
       if (this.isAdminUser && this.negocioAbierto === null) this.cargarEstadoNegocio();
-      this.cargarMenusExtra();
+      this.cargarMenu();
     });
     this.authService.userName$.subscribe(user => { this.usuario = user; });
 
@@ -143,18 +144,16 @@ export class NavbarComponent implements OnInit {
     });
   }
 
-  // Ruta (sin querystring, sin "/" inicial) → nombre del grupo del accordion al
-  // que pertenece, o null si la ruta no vive dentro de ningún grupo (ej. Tienda,
-  // Promociones, Favoritos, que son links directos fuera del accordion).
+  // Ruta (sin querystring, sin "/" inicial) → clave del grupo del menú donde vive, o null si la
+  // ruta es una pantalla suelta o no está en el menú.
   private computeActiveGroup(url: string): string | null {
-    const clean = (url ?? '').split('?')[0].replace(/^\//, '');
-    const candidatos = GROUP_ROUTES
-      .flatMap(g => g.paths.map(path => ({ group: g.group, path })))
-      .sort((a, b) => b.path.length - a.path.length);
-    const hit = candidatos.find(c => clean === c.path || clean.startsWith(c.path + '/'));
-    if (hit) return hit.group;
-    const grupoExtra = this.gruposExtra.find(g => g.pantallas.some(p => clean === p.ruta || clean.startsWith(p.ruta + '/')));
-    return grupoExtra?.clave ?? null;
+    const rutaLimpia = (url ?? '').split('?')[0].replace(/^\//, '');
+    const candidatos = this.elementosDelMenu
+      .filter((elemento): elemento is GrupoDelMenu => elemento.tipo === 'grupo')
+      .flatMap(grupo => grupo.pantallas.map(pantalla => ({ clave: grupo.clave, ruta: pantalla.ruta })))
+      .sort((a, b) => b.ruta.length - a.ruta.length);
+    const coincidencia = candidatos.find(c => rutaLimpia === c.ruta || rutaLimpia.startsWith(c.ruta + '/'));
+    return coincidencia?.clave ?? null;
   }
 
   hasRole(...allowedRoles: string[]): boolean {
@@ -182,35 +181,9 @@ export class NavbarComponent implements OnInit {
     this.openGroup = this.activeGroup;
   }
 
-  // ── Pantallas (permisos) ──────────────────────────────────────────
-  // ¿El usuario tiene esta ruta puntual (item suelto dentro de un grupo mixto,
-  // ej. "pedidos/historial-mp")?
-  /** El Escáner del celular lo ve quien tiene sesión y puede escanear códigos (administrador, o la acción «escanear-codigo» de alguna pantalla). */
-
-  get puedeEscanerCelular(): boolean {
-    if (this.isAnonymous) return false;
-    return this.authService.isAdminService
-      || ['productos/agregar', 'productos/buscar', 'carga-imagenes'].some(ruta => this.authService.tieneAccion(ruta, 'escanear-codigo'));
-  }
-
-  tienePantalla(ruta: string): boolean {
-    return this.pantallas.includes(ruta);
-  }
-
-  // ¿El usuario tiene AL MENOS UNA de las pantallas del grupo? Controla si el
-  // acordeón completo se pinta. Usa el mismo GROUP_ROUTES que ya recordaba qué
-  // grupo abrir según la ruta activa.
-  grupoVisible(grupoId: string): boolean {
-    const grupo = GROUP_ROUTES.find(g => g.group === grupoId);
-    if (!grupo) return false;
-    return grupo.paths.some(p => this.pantallas.includes(p));
-  }
-
-  // Para el subconjunto admin DENTRO de un grupo mixto (Flores eternas, Marketing) -- no se
-  // puede usar grupoVisible() ahí porque esos grupos también tienen items públicos en el mismo
-  // GROUP_ROUTES; una lista aparte evita que tener el item público "preste" acceso al admin.
-  tieneAlguna(rutas: string[]): boolean {
-    return rutas.some(r => this.pantallas.includes(r));
+  // ── Pantallas del menú ────────────────────────────────────────────
+  activaSoloExacta(ruta: string): boolean {
+    return this.rutasConPantallasDebajo.has(ruta);
   }
 
   // ── Accordion ──────────────────────────────────────────────────────
@@ -324,34 +297,76 @@ export class NavbarComponent implements OnInit {
     });
   }
 
-  // ── Otros menús (falla 1.1.3 de QA, 2026-12-14) ──────────────────────────
-  // Pide al back las pantallas que ve esta persona y se queda con las que el menú fijo no
-  // pinta y que sí existen en la app. Sin sesión no hay nada que pedir.
-  private cargarMenusExtra(): void {
-    if (this.isAnonymous) {
-      this.gruposExtra = [];
-      this.pantallasExtraSueltas = [];
-      return;
-    }
-    this.usuarioService.miMenu().subscribe({
-      next: pantallasQueVe => this.armarMenusExtra(pantallasQueVe),
-      error: () => { this.gruposExtra = []; this.pantallasExtraSueltas = []; }
+  // ── Menú desde la base (2026-12-22) ──────────────────────────────────────
+  // Pinta primero la última copia guardada (si hay) y luego la respuesta del back.
+  private cargarMenu(): void {
+    const claveGuardada = CLAVE_DEL_MENU_GUARDADO + (this.isAnonymous ? 'sin-sesion' : (this.auth.getPayload()?.sub ?? 'con-sesion'));
+    const menuGuardado = this.leerMenuGuardado(claveGuardada);
+    if (menuGuardado) this.armarMenu(menuGuardado);
+    const menuDelBack$ = this.isAnonymous ? this.usuarioService.menuSinSesion() : this.usuarioService.miMenu();
+    menuDelBack$.subscribe({
+      next: pantallasDelMenu => {
+        this.armarMenu(pantallasDelMenu);
+        this.guardarMenu(claveGuardada, pantallasDelMenu);
+      },
+      error: () => {
+        if (!menuGuardado) this.armarMenu(this.isAnonymous ? MENU_SIN_RESPUESTA_SIN_SESION : MENU_SIN_RESPUESTA_CON_SESION);
+      }
     });
   }
 
-  private armarMenusExtra(pantallasQueVe: IPantallaDelMenu[]): void {
-    const pantallasNuevas = pantallasQueVe.filter(pantalla =>
-      !RUTAS_QUE_YA_PINTA_EL_MENU.has(pantalla.ruta) && rutaExisteEnLaApp(this.router.config, pantalla.ruta));
-    const gruposPorMenu = new Map<number, GrupoExtraDelMenu>();
-    for (const pantalla of pantallasNuevas.filter(p => p.grupoId !== null)) {
-      const grupoId = pantalla.grupoId as number;
-      if (!gruposPorMenu.has(grupoId)) {
-        gruposPorMenu.set(grupoId, { clave: 'extra-' + grupoId, nombre: pantalla.grupo ?? 'Otros', icono: pantalla.grupoIcono, pantallas: [] });
-      }
-      gruposPorMenu.get(grupoId)!.pantallas.push(pantalla);
+  private leerMenuGuardado(claveGuardada: string): IPantallaDelMenu[] | null {
+    try {
+      const textoGuardado = localStorage.getItem(claveGuardada);
+      const menuGuardado = textoGuardado ? JSON.parse(textoGuardado) : null;
+      return Array.isArray(menuGuardado) ? menuGuardado : null;
+    } catch {
+      return null;
     }
-    this.gruposExtra = [...gruposPorMenu.values()];
-    this.pantallasExtraSueltas = pantallasNuevas.filter(p => p.grupoId === null);
+  }
+
+  private guardarMenu(claveGuardada: string, pantallasDelMenu: IPantallaDelMenu[]): void {
+    try { localStorage.setItem(claveGuardada, JSON.stringify(pantallasDelMenu)); } catch { /* sin almacenamiento */ }
+  }
+
+  // Junta las pantallas en sus grupos y acomoda grupos y sueltas en un solo orden. Se saltan las
+  // rutas que la app no tiene (una pantalla dada de alta solo en la base no abriría nada).
+  private armarMenu(pantallasDelMenu: IPantallaDelMenu[]): void {
+    const pantallasQueExisten = pantallasDelMenu.filter(pantalla => rutaExisteEnLaApp(this.router.config, pantalla.ruta));
+    const gruposPorId = new Map<number, GrupoDelMenu>();
+    const elementos: ElementoDelMenu[] = [];
+    for (const pantalla of pantallasQueExisten) {
+      if (pantalla.grupoId === null || pantalla.grupoId === undefined) {
+        elementos.push({ tipo: 'pantalla', lugar: pantalla.orden ?? 999, pantalla });
+        continue;
+      }
+      let grupo = gruposPorId.get(pantalla.grupoId);
+      if (!grupo) {
+        grupo = {
+          tipo: 'grupo', clave: 'grupo-' + pantalla.grupoId, nombre: pantalla.grupo ?? 'Otros',
+          icono: pantalla.grupoIcono, lugar: pantalla.grupoOrden ?? 999, pantallas: []
+        };
+        gruposPorId.set(pantalla.grupoId, grupo);
+        elementos.push(grupo);
+      }
+      grupo.pantallas.push(pantalla);
+    }
+    for (const grupo of gruposPorId.values()) {
+      grupo.pantallas.sort((a, b) => (a.orden ?? 999) - (b.orden ?? 999));
+    }
+    this.elementosDelMenu = elementos
+      .map(elemento => this.grupoDeUnaSolaPantallaComoEnlace(elemento))
+      .sort((a, b) => a.lugar - b.lugar);
+    const todasLasRutas = pantallasQueExisten.map(pantalla => pantalla.ruta);
+    this.rutasConPantallasDebajo = new Set(todasLasRutas.filter(ruta => todasLasRutas.some(otra => otra.startsWith(ruta + '/'))));
     this.activeGroup = this.computeActiveGroup(this.router.url);
+    this.openGroup = this.activeGroup;
+  }
+
+  private grupoDeUnaSolaPantallaComoEnlace(elemento: ElementoDelMenu): ElementoDelMenu {
+    if (elemento.tipo === 'grupo' && elemento.pantallas.length === 1) {
+      return { tipo: 'pantalla', lugar: elemento.lugar, pantalla: elemento.pantallas[0] };
+    }
+    return elemento;
   }
 }

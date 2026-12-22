@@ -298,10 +298,10 @@ export class AddComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
         await this.fletesService.actualizar(v.viajeId, viaje).toPromise();
         await Swal.fire({ icon: 'success', title: 'Viaje actualizado', text: `El flete de este producto en «${v.nombre}» ahora es ${fmt(v.fleteNuevo)} por pieza.`, timer: 2500, showConfirmButton: false });
       } catch (e: any) {
-        await Swal.fire({ icon: 'error', title: 'No se pudo actualizar el viaje', text: e?.error?.mensaje || 'El producto y su cálculo sí se guardaron. Puedes cambiarlo en Catálogo → Fletes.' });
+        await Swal.fire({ icon: 'error', title: 'No se pudo actualizar el viaje', text: e?.error?.mensaje || 'El producto y su cálculo sí se guardaron. Puedes cambiarlo en Dinero → Fletes.' });
       }
     } catch {
-      await Swal.fire({ icon: 'error', title: 'No se pudo leer el viaje', text: 'El producto y su cálculo sí se guardaron. Puedes cambiarlo en Catálogo → Fletes.' });
+      await Swal.fire({ icon: 'error', title: 'No se pudo leer el viaje', text: 'El producto y su cálculo sí se guardaron. Puedes cambiarlo en Dinero → Fletes.' });
     }
   }
 

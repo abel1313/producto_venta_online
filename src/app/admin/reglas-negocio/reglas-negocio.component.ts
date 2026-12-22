@@ -26,7 +26,7 @@ interface FormaEnPantalla { forma: IFormaDePago; planes: FilaDePlan[]; nuevo: Pl
 const RUTA = 'admin/reglas-negocio';
 
 /**
- * Sistema → ⚙️ Reglas del negocio (2026-12-22). Todo lo que antes estaba fijo en el código: plazos de pedidos,
+ * Configuración → ⚙️ Reglas del negocio (2026-12-22). Todo lo que antes estaba fijo en el código: plazos de pedidos,
  * revisión de ventas, tareas automáticas, textos del ticket y de los bots, y el catálogo de comisiones, IVA y
  * meses sin intereses. Cada regla se guarda sola (su propio botón), y «Volver al de fábrica» deja el valor de
  * siempre. Sin permiso de escritura se ve todo pero los botones no aparecen.

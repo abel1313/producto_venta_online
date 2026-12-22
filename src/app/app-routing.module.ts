@@ -196,9 +196,9 @@ const routes: Routes = [
   },
   {
     // Igual que el Escáner, pero para el QR del código de cliente de una campaña (cámara o foto): llega al campo «Código del cliente» de Venta directa.
-    // La cuida la misma pantalla 'escaner-celular'.
+    // Desde 2026-12-22 la cuida su propia pantalla 'escaner-qr' (antes la misma 'escaner-celular'), igual que el menú.
     path: 'escaner-qr',
-    data: { modo: 'qr', pantalla: 'escaner-celular' },
+    data: { modo: 'qr', pantalla: 'escaner-qr' },
     loadChildren: () => import('./escaner-celular/escaner-celular.module').then(m => m.EscanerCelularModule),
     canActivate: [AuthGuard, PantallaGuard]
   },

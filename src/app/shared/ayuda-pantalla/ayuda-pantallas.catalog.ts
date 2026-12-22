@@ -125,8 +125,8 @@ export const AYUDAS_PANTALLAS: AyudaPantalla[] = [
   {
     ruta: 'lugares-entrega',
     titulo: 'Zonas de entrega',
-    queEs: 'Catálogo de las zonas y puntos donde se entregan pedidos (Envíos → Zonas de entrega). ' +
-      'Es la lista que sale en "📍 Lugar de entrega" del Carrito y de Ventas → Venta directa.',
+    queEs: 'Catálogo de las zonas y puntos donde se entregan pedidos (Pedidos y entregas → Zonas de entrega). ' +
+      'Es la lista que sale en "📍 Lugar de entrega" del Carrito y de Vender → Venta directa.',
     paraQue: [
       'Dar de alta un punto de encuentro nuevo con su ubicación en el mapa.',
       'Editar ✏️ o eliminar 🗑️ una zona.',

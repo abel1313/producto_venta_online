@@ -23,6 +23,8 @@ export interface IPantallaDelMenu {
   grupo: string | null;
   grupoIcono: string | null;
   grupoOrden: number | null;
+  // Texto que sale al pasar el mouse sobre la pantalla en el menú (2026-12-22). Puede venir null.
+  descripcion?: string | null;
 }
 
 export interface IExcepcionSubmenu {
@@ -136,6 +138,13 @@ export class UsuarioService extends CrudGenericService<IUsuarioDto> {
   miMenu(): Observable<IPantallaDelMenu[]> {
     return this.http
       .get<{ data: IPantallaDelMenu[] }>(`${environment.api_Url}/v1/usuarios/mi-menu`)
+      .pipe(map(res => res.data ?? []));
+  }
+
+  // Menú de quien no ha entrado (2026-12-22): Inicio, Código QR, Login… lo que la base marque así.
+  menuSinSesion(): Observable<IPantallaDelMenu[]> {
+    return this.http
+      .get<{ data: IPantallaDelMenu[] }>(`${environment.api_Url}/v1/menu-lateral/sin-sesion`)
       .pipe(map(res => res.data ?? []));
   }
 

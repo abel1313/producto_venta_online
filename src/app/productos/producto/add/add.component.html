@@ -103,7 +103,7 @@
               «{{ v.nombre }}»: {{ v.productos[0]?.piezas }} pieza(s)<ng-container *ngFor="let p of v.productos"><ng-container *ngIf="p.productoId === idProductoActual"> · costo {{ p.costoUnitario | currency:'MXN':'symbol':'1.2-2' }} · flete {{ p.fletePorPieza | currency:'MXN':'symbol':'1.2-2' }} por pieza</ng-container></ng-container>
             </li>
           </ul>
-          <p class="pf-hint">Solo para ver. El flete se registra y se reparte en Catálogo → Fletes; el «Precio de compra» de este formulario no debe llevar el flete (se contaría dos veces).</p>
+          <p class="pf-hint">Solo para ver. El flete se registra y se reparte en Dinero → Fletes; el «Precio de compra» de este formulario no debe llevar el flete (se contaría dos veces).</p>
         </div>
 
         <!-- ── Fila 3: Precio descuento + Stock ──────────────── -->

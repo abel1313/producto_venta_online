@@ -17,8 +17,8 @@ import { WhatsappService } from 'src/app/whatsapp/service/whatsapp.service';
  *    decide `mostrarIcono`; aquí solo se obedece. El botón Abrir/Cerrar negocio no cuenta.
  *  - Solo para quien tiene la pantalla `admin/whatsapp` (ROLE_ADMIN por ahora; se abre a otros roles desde Gestión de roles,
  *    sin tocar este código). A los demás no se les consulta nada.
- *  - Sonido configurable (con o sin) por persona: ver `AvisoWhatsappPrefsService`; el interruptor está en Sistema → WhatsApp.
- *  - Al tocarlo lleva a Sistema → WhatsApp. Deja de parpadear cuando ya no hay conversaciones marcadas.
+ *  - Sonido configurable (con o sin) por persona: ver `AvisoWhatsappPrefsService`; el interruptor está en Mensajes de clientes → WhatsApp.
+ *  - Al tocarlo lleva a Mensajes de clientes → WhatsApp. Deja de parpadear cuando ya no hay conversaciones marcadas.
  *
  * Consulta cada 15 s, solo con la pestaña visible y con una sola petición en vuelo.
  */

@@ -12,7 +12,7 @@ import { AvisoWhatsappPrefsService } from 'src/app/whatsapp/service/aviso-whatsa
 import { WhatsappService } from 'src/app/whatsapp/service/whatsapp.service';
 
 /**
- * Sistema → WhatsApp (`admin/whatsapp`): la bandeja de los mensajes que los clientes mandan por
+ * Mensajes de clientes → WhatsApp (`admin/whatsapp`): la bandeja de los mensajes que los clientes mandan por
  * WhatsApp (API de Meta). Lista de conversaciones a la izquierda, chat a la derecha.
  *
  * Reglas del back que esta pantalla respeta (README de `hexagonal/whatsapp`):

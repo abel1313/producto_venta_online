@@ -31,7 +31,23 @@ export interface ISubmenu {
   // el front lo trata como true salvo que venga false explícito.
   tieneEscritura?: boolean;
   orden?: number | null;
+  // Quién la ve en el menú (2026-12-22). CON_PERMISO = solo quien la tenga en Gestión de roles.
+  quienLaVe?: QuienVeLaPantalla;
+  // ¿Sale en el menú izquierdo? En false la pantalla sigue existiendo y dando permisos, pero no
+  // se pinta (ej. Ayuda contextual, que no es una pantalla que se abra).
+  enMenu?: boolean;
 }
+
+export type QuienVeLaPantalla = 'TODOS' | 'SIN_SESION' | 'CON_SESION' | 'SOLO_CLIENTES' | 'CON_PERMISO';
+
+// Textos para la lista de "¿Quién la ve en el menú?" de Gestión de menús.
+export const OPCIONES_QUIEN_LA_VE: { valor: QuienVeLaPantalla; texto: string }[] = [
+  { valor: 'CON_PERMISO', texto: 'Solo quien la tenga en Gestión de roles' },
+  { valor: 'CON_SESION', texto: 'Cualquiera que haya entrado con su cuenta' },
+  { valor: 'SOLO_CLIENTES', texto: 'Solo clientes (con cuenta y sin ser administrador)' },
+  { valor: 'TODOS', texto: 'Todos, aunque no hayan entrado' },
+  { valor: 'SIN_SESION', texto: 'Solo quien no ha entrado (ej. Login)' },
+];
 
 export interface ISubmenuRequest {
   menu?: { id: number } | null;
@@ -41,6 +57,9 @@ export interface ISubmenuRequest {
   descripcion?: string | null;
   descripcionEscritura?: string | null;
   orden?: number | null;
+  tieneEscritura?: boolean;
+  quienLaVe?: QuienVeLaPantalla;
+  enMenu?: boolean;
 }
 
 // Fase 3 de permisos (2026-08-27, piloto en Modelos): accion puntual dentro de una pantalla

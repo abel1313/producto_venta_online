@@ -109,6 +109,21 @@
             <textarea class="pk-input" formControlName="descripcionEscritura" rows="2" maxlength="255"
                       placeholder="Descripción del botón (opcional)…"></textarea>
           </div>
+          <!-- Quién la ve en el menú y si sale en él (2026-12-22): el menú izquierdo se arma con
+               esto. "Solo quien la tenga en Gestión de roles" es lo de siempre; las demás opciones
+               son para pantallas públicas (Inicio, Tienda, Login…). -->
+          <div class="pk-form__field pk-form__field--full">
+            <label class="pk-meta" for="quienLaVe">¿Quién la ve en el menú?</label>
+            <select class="pk-input" id="quienLaVe" formControlName="quienLaVe">
+              <option *ngFor="let opcion of opcionesQuienLaVe" [value]="opcion.valor">{{ opcion.texto }}</option>
+            </select>
+          </div>
+          <div class="pk-form__field pk-form__field--full">
+            <label class="pk-meta">
+              <input type="checkbox" formControlName="enMenu" />
+              Sale en el menú (si no, la pantalla y sus permisos siguen igual, solo no se pinta)
+            </label>
+          </div>
           <div class="pk-form__actions">
             <button class="pk-btn pk-btn--save" type="submit" [disabled]="guardandoSubmenu">
               {{ editandoSubmenuId ? '💾 Actualizar' : '➕ Agregar pantalla' }}
@@ -144,7 +159,9 @@
                 </td>
                 <td>
                   <small class="pk-meta">/{{ s.ruta }}</small>
-                  <small class="pk-error" *ngIf="!rutaExiste(s.ruta)" title="La app no tiene ninguna pantalla en esta ruta: no sale en el menú y no abriría nada">⚠️ no existe en la app</small>
+                  <small class="pk-meta" *ngIf="s.enMenu === false" title="No se pinta en el menú izquierdo; la pantalla y sus permisos siguen igual">🙈 fuera del menú</small>
+                  <small class="pk-meta" *ngIf="s.quienLaVe && s.quienLaVe !== 'CON_PERMISO'" [title]="textoQuienLaVe(s.quienLaVe)">👀 {{ textoQuienLaVe(s.quienLaVe) }}</small>
+                  <small class="pk-error" *ngIf="s.enMenu !== false && !rutaExiste(s.ruta)" title="La app no tiene ninguna pantalla en esta ruta: no sale en el menú y no abriría nada">⚠️ no existe en la app</small>
                 </td>
                 <td class="pk-table__actions">
                   <button class="pk-btn pk-btn--edit" (click)="iniciarEdicionSubmenu(s)" title="Editar">✏️</button>

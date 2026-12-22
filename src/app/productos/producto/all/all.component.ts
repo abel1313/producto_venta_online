@@ -81,7 +81,7 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
 
   /** Categorías (MAYÚSCULAS) para el selector; vacío = no se muestra. */
   categorias: string[] = [];
-  /** Categoría elegida. Vacío = todas. Los filtros por defecto salen de Sistema → Filtros por defecto. */
+  /** Categoría elegida. Vacío = todas. Los filtros por defecto salen de Configuración → Filtros por defecto. */
   filtroCategoria = '';
 
   constructor(
@@ -482,7 +482,7 @@ export class AllComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy
     } else {
       // Sin memoria (recién recargado u otra sesión): el personal arranca con sus filtros
       // guardados; para cualquier otro `obtener` responde null al instante.
-      // Se esperan las preferencias, las categorías Y los filtros por defecto configurados (Sistema → Filtros por defecto).
+      // Se esperan las preferencias, las categorías Y los filtros por defecto configurados (Configuración → Filtros por defecto).
       forkJoin([
         this.preferenciaFiltro.obtener('productos-buscar'),
         this.categorias$(),

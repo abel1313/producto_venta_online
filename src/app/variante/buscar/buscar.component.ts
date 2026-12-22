@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, Observable, of, Subject } from 'rxjs';
 import { catchError, debounceTime, map, shareReplay, takeUntil } from 'rxjs/operators';
@@ -7,7 +7,7 @@ import { iniciarEscanerConAutofoco } from '../../shared/barcode-scanner.util';
 import { AuthService } from 'src/app/auth/auth.service';
 import Swal from 'sweetalert2';
 import { IDetalleVariante } from '../models/detalle-variante.model';
-import { IFiltrosDisponibles, IVarianteResumen } from '../models/variante.model';
+import { IFiltrosDisponibles, IVarianteResumen, IVarianteResumenPaginable } from '../models/variante.model';
 import { CarritoVarianteService } from '../service/carrito-variante.service';
 import { IPreciosArticulo, VarianteService } from '../service/variante.service';
 import { CompartirService } from 'src/app/shared/compartir.service';
@@ -46,6 +46,30 @@ export class BuscarComponent implements OnInit, OnDestroy {
   }
   paginaActual    = 1;
   totalPaginas    = 0;
+
+  /**
+   * Artículos que se piden en cada vuelta del scroll infinito (pedido del dueño, 2026-12-22: «que el scroll por default en pc sea
+   * de 12 para que se vea completa»). La cuadrícula pone 1, 2 o 3 columnas según el ancho, y 12 se reparte parejo en las tres:
+   * con 10 quedaba una tarjeta sola en la última fila.
+   */
+  static readonly ARTICULOS_POR_CARGA = 12;
+  /** Al refrescar lo que ya se ve se pide todo de una vez; el back no da más de 200 por página (16 × 12 = 192). */
+  private static readonly CARGAS_QUE_SE_REFRESCAN = 16;
+  /** Hay una carga de «más artículos» en camino: el scroll no pide la misma página dos veces. */
+  cargandoMas = false;
+  private observadorDelFinal?: IntersectionObserver;
+  private marcaDelFinal?: HTMLElement;
+
+  /** Marca al final de la lista: cuando le faltan 600 px para entrar a la pantalla se agregan más artículos. */
+  @ViewChild('finDeLista') set finDeLista(marca: ElementRef<HTMLElement> | undefined) {
+    this.observadorDelFinal?.disconnect();
+    this.marcaDelFinal = marca?.nativeElement;
+    if (!this.marcaDelFinal || typeof IntersectionObserver === 'undefined') return;
+    this.observadorDelFinal = new IntersectionObserver(entradas => {
+      if (entradas.some(entrada => entrada.isIntersecting)) this.zona.run(() => this.cargarMas());
+    }, { rootMargin: '0px 0px 600px 0px' });
+    this.observadorDelFinal.observe(this.marcaDelFinal);
+  }
   terminoBusqueda = '';
   // R-06 (QA 2026-12-12): empezaba en false y, mientras llegaba la primera página, se veía
   // «No se encontraron productos». Empieza en true: cada camino de carga lo apaga al responder.
@@ -142,7 +166,8 @@ export class BuscarComponent implements OnInit, OnDestroy {
     private readonly favoritoService: FavoritoService,
     private readonly preferenciaFiltro: PreferenciaFiltroService,
     private readonly aceptaMsiService: AceptaMsiService,
-    private readonly negocioService: NegocioService
+    private readonly negocioService: NegocioService,
+    private readonly zona: NgZone
   ) {}
 
   /** Artículos cuya imagen no cargó: no se ofrece "Compartir imagen" (no hay nada que compartir). */
@@ -223,10 +248,10 @@ export class BuscarComponent implements OnInit, OnDestroy {
   private refrescarResultadosRestaurados(): void {
     const pagina = this.paginaActual || 1;
     if (this.hayFiltrosAdminActivos || this.hayFiltrosPublicosActivos) {
-      this.aplicarFiltros(pagina);
+      this.aplicarFiltros(pagina, true);
     } else {
       this.varianteService.invalidarCache();   // sin esto, buscarPagina ve «ya lo tengo en memoria» y no consulta
-      this.buscarPagina(this.terminoBusqueda.trim(), pagina);
+      this.buscarPagina(this.terminoBusqueda.trim(), pagina, true);
     }
   }
 
@@ -291,6 +316,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.observadorDelFinal?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -309,30 +335,27 @@ export class BuscarComponent implements OnInit, OnDestroy {
     this.busquedaSubject.next(termino);
   }
 
-  private buscarPagina(termino: string, pagina: number): void {
+  private buscarPagina(termino: string, pagina: number, refrescar = false): void {
     // Antes del return de la caché: así una búsqueda con filtros que llegue tarde ya no pisa la lista.
     const id = ++this.reqId;
     if (
       this.varianteService.initialized &&
       this.varianteService.terminoCache === termino &&
       this.varianteService.paginaCache  === pagina
-    ) { this.buscando = false; return; }
+    ) { this.buscando = false; this.cargandoMas = false; return; }
 
-    this.buscando = true;
-    const params = { termino, pagina, size: 10 };
+    const { paginaParaBack, tamanio } = this.empezarCarga(pagina, refrescar);
+    const params = { termino, pagina: paginaParaBack, size: tamanio };
 
     this.varianteService.buscar(params).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         if (this.reqId !== id) return;
-        this.sinResultados = false;
-        this.variantes    = res.t ?? [];
-        this.totalPaginas = res.totalPaginas;
-        this.paginaActual = pagina;
-        this.varianteService.setCache(res.t ?? [], pagina, res.totalPaginas, termino);
-        this.buscando = false;
+        this.recibirArticulos(res, pagina, refrescar);
+        this.varianteService.setCache(this.variantes, this.paginaActual, this.totalPaginas, termino);
       },
       error: (err) => {
         if (this.reqId !== id) return;
+        if (this.terminarCargaDeMasConError(pagina, refrescar)) return;
         this.buscando = false;
         if (err.status === 404) {
           this.variantes    = [];
@@ -584,12 +607,12 @@ export class BuscarComponent implements OnInit, OnDestroy {
    * - un cliente (solo talla/color/marca/precio) → buscar-filtrado (catálogo público);
    * - sin filtros → la lista normal.
    */
-  private aplicarFiltros(pagina: number): void {
+  private aplicarFiltros(pagina: number, refrescar = false): void {
     if (this.avisoRangoPrecio) return;
     if (this.hayFiltrosAdminActivos || (this.puedeVerAlgunFiltro && this.hayFiltrosPublicosActivos)) {
-      this.aplicarFiltrosAdmin(pagina);
+      this.aplicarFiltrosAdmin(pagina, refrescar);
     } else if (this.hayFiltrosPublicosActivos) {
-      this.aplicarFiltrosPublicos(pagina);
+      this.aplicarFiltrosPublicos(pagina, refrescar);
     } else {
       // Sin filtros: la caché de la lista puede tener el resultado filtrado de antes con el mismo
       // término y página, y buscarPagina la reusaría tal cual.
@@ -598,7 +621,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
       // Regla del dueño (2026-11-10): «Todas» NO se recuerda entre recargas; al recargar abre con los filtros por defecto configurados.
       this.preferenciaFiltro.borrar('tienda-buscar');
       // terminoParaBackend y no el termino crudo: un termino de 1-2 letras no sale a buscar.
-      this.buscarPagina(this.terminoParaBackend, pagina);
+      this.buscarPagina(this.terminoParaBackend, pagina, refrescar);
     }
   }
 
@@ -624,8 +647,8 @@ export class BuscarComponent implements OnInit, OnDestroy {
     };
   }
 
-  private aplicarFiltrosAdmin(pagina: number): void {
-    this.buscando = true;
+  private aplicarFiltrosAdmin(pagina: number, refrescar = false): void {
+    const { paginaParaBack, tamanio } = this.empezarCarga(pagina, refrescar);
     this.varianteService.invalidarCache();
     // Solo cuenta la última respuesta: si una búsqueda vieja llega después, se ignora.
     const id = ++this.reqId;
@@ -643,21 +666,19 @@ export class BuscarComponent implements OnInit, OnDestroy {
       categoria: this.categoriaParaBackend,
       precioMin: this.filtroPrecioMin ?? undefined,
       precioMax: this.filtroPrecioMax ?? undefined
-    }, pagina, 10).pipe(takeUntil(this.destroy$)).subscribe({
+    }, paginaParaBack, tamanio).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         if (this.reqId !== id) return;
-        this.sinResultados = (res.t ?? []).length === 0;
-        this.variantes    = res.t ?? [];
-        this.totalPaginas = res.totalPaginas;
-        this.paginaActual = pagina;
-        this.buscando = false;
-        this.varianteService.setCache(res.t ?? [], pagina, res.totalPaginas, this.terminoBusqueda);
+        this.recibirArticulos(res, pagina, refrescar);
+        this.varianteService.setCache(this.variantes, this.paginaActual, this.totalPaginas, this.terminoBusqueda);
+        if (pagina > 1 && !refrescar) return;   // «cargar más» no cambia los filtros: no se vuelven a guardar en cada vuelta del scroll
         const filtros = this.filtrosActuales;
         this.varianteService.setFiltrosCache(filtros);
         this.preferenciaFiltro.guardar('tienda-buscar', filtros);
       },
       error: (err) => {
         if (this.reqId !== id) return;
+        if (this.terminarCargaDeMasConError(pagina, refrescar)) return;
         this.buscando = false;
         if (err.status === 404) { this.variantes = []; this.totalPaginas = 0; this.sinResultados = true; }
         else Swal.fire({ icon: 'error', title: 'Error al filtrar', text: err?.error?.mensaje ?? 'No se pudo aplicar el filtro.' });
@@ -707,8 +728,8 @@ export class BuscarComponent implements OnInit, OnDestroy {
     this.aplicarFiltros(1);
   }
 
-  private aplicarFiltrosPublicos(pagina: number): void {
-    this.buscando = true;
+  private aplicarFiltrosPublicos(pagina: number, refrescar = false): void {
+    const { paginaParaBack, tamanio } = this.empezarCarga(pagina, refrescar);
     this.varianteService.invalidarCache();
     const id = ++this.reqId;
     this.varianteService.buscarFiltrado({
@@ -719,49 +740,100 @@ export class BuscarComponent implements OnInit, OnDestroy {
       color: this.filtroColor || undefined,
       marca: this.filtroMarca || undefined,
       categoria: this.categoriaParaBackend,
-    }, pagina, 10).pipe(takeUntil(this.destroy$)).subscribe({
+    }, paginaParaBack, tamanio).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         if (this.reqId !== id) return;
-        this.sinResultados = (res.t ?? []).length === 0;
-        this.variantes    = res.t ?? [];
-        this.totalPaginas = res.totalPaginas;
-        this.paginaActual = pagina;
-        this.buscando = false;
-        this.varianteService.setCache(res.t ?? [], pagina, res.totalPaginas, this.terminoBusqueda);
+        this.recibirArticulos(res, pagina, refrescar);
+        this.varianteService.setCache(this.variantes, this.paginaActual, this.totalPaginas, this.terminoBusqueda);
+        if (pagina > 1 && !refrescar) return;   // «cargar más» no cambia los filtros: no se vuelven a guardar en cada vuelta del scroll
         const filtros = this.filtrosActuales;
         this.varianteService.setFiltrosCache(filtros);
         this.preferenciaFiltro.guardar('tienda-buscar', filtros);
       },
       error: (err) => {
         if (this.reqId !== id) return;
+        if (this.terminarCargaDeMasConError(pagina, refrescar)) return;
         this.buscando = false;
         Swal.fire({ icon: 'error', title: 'Error al filtrar', text: err?.error?.mensaje ?? 'No se pudo aplicar el filtro.' });
       }
     });
   }
 
-  private cargarResumen(pagina: number): void {
-    this.buscando = true;
-    this.varianteService.getPorProductoPaginadoResumen(this.productoId, pagina, 10)
+  private cargarResumen(pagina: number, refrescar = false): void {
+    const id = ++this.reqId;
+    const { paginaParaBack, tamanio } = this.empezarCarga(pagina, refrescar);
+    this.varianteService.getPorProductoPaginadoResumen(this.productoId, paginaParaBack, tamanio)
       .pipe(takeUntil(this.destroy$)).subscribe({
         next: res => {
-          this.variantes    = res.t ?? [];
-          this.totalPaginas = res.totalPaginas;
-          this.paginaActual = pagina;
-          this.buscando = false;
+          if (this.reqId !== id) return;
+          this.recibirArticulos(res, pagina, refrescar);
         },
-        error: () => { this.buscando = false; }
+        error: () => {
+          if (this.reqId !== id) return;
+          if (this.terminarCargaDeMasConError(pagina, refrescar)) return;
+          this.buscando = false;
+        }
       });
   }
 
-  // ── Paginación ─────────────────────────────────────────────────────
+  // ── Scroll infinito (2026-12-22; antes había botones «Anterior / Siguiente») ──────────
 
-  anteriorPagina(): void {
-    if (this.paginaActual <= 1) return;
-    const p = this.paginaActual - 1;
-    this.seleccionados.clear();
-    if (this.productoId > 0) this.cargarResumen(p);
-    else this.aplicarFiltros(p);
+  /** Al acercarse al final de la lista: pide la siguiente página y la agrega abajo, sin quitar las que ya se ven. */
+  cargarMas(): void {
+    if (this.buscando || this.cargandoMas || this.paginaActual >= this.totalPaginas) return;
+    const siguiente = this.paginaActual + 1;
+    if (this.productoId > 0) this.cargarResumen(siguiente);
+    else this.aplicarFiltros(siguiente);
+  }
+
+  /**
+   * Prende el aviso que toca y dice qué pedir. La página 1 es una búsqueda nueva; una página siguiente es «cargar más». Al refrescar
+   * lo que ya se ve (volver a la pantalla, foto nueva) se piden de una vez todas las cargas hechas desde la 1, para no perder el lugar.
+   */
+  private empezarCarga(pagina: number, refrescar: boolean): { paginaParaBack: number; tamanio: number } {
+    if (pagina > 1 && !refrescar) this.cargandoMas = true;
+    else this.buscando = true;
+    if (!refrescar) return { paginaParaBack: pagina, tamanio: BuscarComponent.ARTICULOS_POR_CARGA };
+    const cargasARefrescar = Math.min(pagina, BuscarComponent.CARGAS_QUE_SE_REFRESCAN);
+    return { paginaParaBack: 1, tamanio: cargasARefrescar * BuscarComponent.ARTICULOS_POR_CARGA };
+  }
+
+  /** Pone en pantalla lo que llegó: una búsqueda nueva o un refresco reemplazan la lista; «cargar más» la alarga. */
+  private recibirArticulos(respuesta: IVarianteResumenPaginable, pagina: number, refrescar: boolean): void {
+    const articulosQueLlegaron = respuesta.t ?? [];
+    const esCargaDeMas = pagina > 1 && !refrescar;
+    if (esCargaDeMas) {
+      // Si alguien dio de alta un artículo entre una carga y otra, el corrimiento repetiría uno que ya está en pantalla.
+      const idsEnPantalla = new Set(this.variantes.map(articulo => articulo.id));
+      this.variantes = [...this.variantes, ...articulosQueLlegaron.filter(articulo => !idsEnPantalla.has(articulo.id))];
+    } else {
+      this.variantes = articulosQueLlegaron;
+    }
+    this.paginaActual = refrescar ? Math.min(pagina, BuscarComponent.CARGAS_QUE_SE_REFRESCAN) : pagina;
+    // El refresco pidió una página más grande: su totalPaginas no sirve, se saca del total de artículos.
+    this.totalPaginas = refrescar
+      ? Math.ceil((respuesta.totalRegistros ?? 0) / BuscarComponent.ARTICULOS_POR_CARGA)
+      : respuesta.totalPaginas;
+    this.sinResultados = this.variantes.length === 0;
+    this.buscando = false;
+    this.cargandoMas = false;
+    this.seguirSiElFinalSigueALaVista();
+  }
+
+  /** Si «cargar más» falla, la lista se queda como estaba y deja de pedir; regresa true para no tocar nada más. */
+  private terminarCargaDeMasConError(pagina: number, refrescar: boolean): boolean {
+    if (pagina <= 1 || refrescar) return false;
+    this.cargandoMas = false;
+    this.totalPaginas = this.paginaActual;
+    return true;
+  }
+
+  /** En una pantalla alta 12 tarjetas pueden no llegar al final: si la marca sigue a la vista, se pide otra carga. */
+  private seguirSiElFinalSigueALaVista(): void {
+    setTimeout(() => {
+      const marca = this.marcaDelFinal;
+      if (marca && marca.isConnected && marca.getBoundingClientRect().top < window.innerHeight + 600) this.cargarMas();
+    });
   }
 
   /** Artículo al que se le está agregando una foto (cuadro «Agregar foto»); `null` = cerrado. */
@@ -780,16 +852,8 @@ export class BuscarComponent implements OnInit, OnDestroy {
 
   private recargarPagina(): void {
     const p = this.paginaActual || 1;
-    if (this.productoId > 0) this.cargarResumen(p);
-    else this.aplicarFiltros(p);
-  }
-
-  siguientePagina(): void {
-    if (this.paginaActual >= this.totalPaginas) return;
-    const p = this.paginaActual + 1;
-    this.seleccionados.clear();
-    if (this.productoId > 0) this.cargarResumen(p);
-    else this.aplicarFiltros(p);
+    if (this.productoId > 0) this.cargarResumen(p, true);
+    else this.aplicarFiltros(p, true);
   }
 
   // ── Carrito variante ───────────────────────────────────────────────

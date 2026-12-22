@@ -90,11 +90,18 @@ export class CarritoService {
   }
 
 
-validarCarrito() {
-  const guardado = localStorage.getItem('carritoDetalle');
-  if (!guardado || guardado === '[]') {
-    this.limpiarCarrito();
+  /**
+   * Otra pestaña vació el carrito: se vacía aquí también, pero solo si aquí todavía tenía algo.
+   * Si ya estaba vacío no se escribe nada en el almacén: cada escritura avisa a las demás pestañas,
+   * y escribir siempre hacía que dos pestañas se avisaran sin fin (una se quedaba congelada, 2026-12-22).
+   */
+  validarCarrito() {
+    const guardado = localStorage.getItem('carritoDetalle');
+    const vacioEnElAlmacen = !guardado || guardado === '[]';
+    const aquiTodaviaTieneArticulos = this.carritoDetalle.getValue().length > 0;
+    if (vacioEnElAlmacen && aquiTodaviaTieneArticulos) {
+      this.limpiarCarrito();
+    }
   }
-}
 
 }

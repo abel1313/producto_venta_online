@@ -8,6 +8,17 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-22 — Dos pestañas abiertas: una se quedaba congelada
+Dónde vive: el escucha de `storage` en `NavbarComponent.ngOnInit` (navbar) y `validarCarrito` de `CarritoService` (services/carrito).
+Causa: cualquier cambio del almacén en otra pestaña llamaba `validarCarrito`; con el carrito vacío, `limpiarCarrito` escribía `'[]'` y luego lo borraba, y esas dos escrituras avisaban a la otra pestaña, que hacía lo mismo: un ida y vuelta sin fin.
+
+Debe comprobar:
+- [ ] Dos pestañas de la tienda con el carrito vacío → las dos se mueven normal; no hay escrituras repetidas de `carritoDetalle` en el almacén (contar eventos `storage` en la otra pestaña: 0 en reposo).
+- [ ] Un cambio de otra clave (ej. `escaner.pestana`, el token) en la pestaña A → la pestaña B no llama `validarCarrito`.
+- [ ] Pestaña B con 2 artículos en el carrito y la pestaña A vacía el carrito (o termina la compra) → B queda con el carrito vacío y el contador en 0.
+- [ ] Pestaña B ya vacía y A vacía el carrito → B no escribe nada en el almacén.
+- [ ] `localStorage.clear()` en A (evento con `key` null) → B revisa el carrito igual que con `carritoDetalle`.
+
 ### 2026-12-21 — Botón 🔴/🟢 del menú lateral pregunta antes de abrir o cerrar el negocio
 Dónde vive: `toggleNegocioRapido`, `confirmarCambioDeNegocio` y `cambiarEstadoNegocio` de `NavbarComponent`. Antes abría o cerraba la tienda con un solo clic.
 

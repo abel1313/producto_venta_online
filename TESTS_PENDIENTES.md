@@ -8,6 +8,20 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-22 — Carritos guardados (admin): guardar sin cliente, retomar y descartar
+Dónde vive: `guardarCarrito`, `enviarCarritoAGuardar`, `retomarCarrito`, `descartarCarrito`, `lineaDeCarritoGuardado`, `juntarConElCarrito` y la tarjeta «💾 Carritos guardados» de `VentaVarianteComponent` (`/tienda/carrito`); `CarritosGuardadosService`; `reemplazarArticulos` de `CarritoVarianteService`.
+
+Debe comprobar:
+- [ ] Admin con artículos en el carrito → sale «💾 Guardar carrito»; sin artículos (o solo combos) está apagado; un cliente no lo ve ni ve la tarjeta.
+- [ ] Guardar con nombre y nota → el carrito queda vacío, aparece en la tarjeta con nombre, fecha, piezas, total y artículos, y el stock del artículo baja en la tienda.
+- [ ] Guardar sin nombre → sale «Carrito sin nombre». Con combos en el carrito → avisa que no se guardan y se quedan en el carrito.
+- [ ] Artículo con stock 1 guardado → en tienda/buscar ya no se puede agregar a otro carrito; si ya estaba en otra pestaña, «Guardar» o «Cobrar» dan el error de stock del back.
+- [ ] El back responde 400 al guardar → alerta con su mensaje y el carrito no se vacía.
+- [ ] Retomar con el carrito vacío → carga las líneas con precio, «Usar» y piezas con descuento como estaban, y el stock libre de ahora; el carrito sale de la tarjeta.
+- [ ] Retomar con artículos en el carrito → pregunta «Juntar y retomar»; un artículo que ya estaba suma las piezas y conserva su precio; los demás se agregan.
+- [ ] Descartar → confirma; el carrito sale de la tarjeta y el stock sube en la tienda.
+- [ ] Retomar o descartar uno que otra pestaña ya cerró → alerta con el 409 y la lista se recarga.
+
 ### 2026-12-22 — «Pasar a Pagado» y «Dar abono» en un contado sin cobrar
 Dónde vive: `puedePasarAPagado`, `pasarAPagado`, `puedeDarAbonoAContado`, `darAbonoAContado`, `notaPago` y el `@Output cobrarContado` de `DetallePedidoComponent`; `cobrarDesdeDetalle` y `pedidoACobrarDesdeDetalle` de `MisPedidosComponent`. Antes el botón «Pasar a Pagado» de un contado no hacía nada (el formulario de abono solo se pinta a crédito).
 

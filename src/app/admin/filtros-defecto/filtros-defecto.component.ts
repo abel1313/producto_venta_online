@@ -22,7 +22,7 @@ interface FilaFiltro {
 }
 
 /**
- * Sistema → Filtros por defecto (solo administrador). Por cada filtro de Tienda → Buscar y Productos → Buscar se elige su valor y en cuál
+ * Configuración → Filtros por defecto (solo administrador). Por cada filtro de Tienda → Buscar y Productos → Buscar se elige su valor y en cuál
  * de las dos pantallas viene puesto al abrir (casilla «Tienda», «Productos» o las dos). Antes «JUGUETES» estaba fijo en el código.
  * Lo guarda `PUT /v1/negocio/filtros-por-defecto`, que REEMPLAZA todo: por eso no se deja guardar hasta haber cargado lo que ya había.
  */

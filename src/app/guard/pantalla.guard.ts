@@ -43,7 +43,7 @@ export class PantallaGuard implements CanActivate {
 
     const pantallas: string[] = payload.pantallas || [];
     // Una ruta puede decir con `data: { pantalla: '...' }` qué pantalla del catálogo la cuida, cuando
-    // su camino no es igual a la ruta del submenú (ej. 'escaner-qr' la cuida 'escaner-celular').
+    // su camino no es igual a la ruta del submenú (ej. una ruta con modo que la cuida otra pantalla).
     const pantallaDeLaRuta: string | undefined = route.data?.['pantalla'];
     const segmento = pantallaDeLaRuta ?? route.pathFromRoot
       .map(r => r.routeConfig?.path)

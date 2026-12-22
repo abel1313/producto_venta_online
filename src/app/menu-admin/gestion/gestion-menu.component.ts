@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import Swal from 'sweetalert2';
-import { IMenu, ISubmenu } from '../models/menu.model';
+import { IMenu, ISubmenu, OPCIONES_QUIEN_LA_VE, QuienVeLaPantalla } from '../models/menu.model';
 import { MenuAdminService } from '../service/menu.service';
 import { Router } from '@angular/router';
 import { rutaExisteEnLaApp } from 'src/app/shared/rutas-de-la-app';
@@ -32,6 +32,9 @@ export class GestionMenuComponent implements OnInit {
   cargandoSubmenus = false;
   guardandoSubmenu = false;
   editandoSubmenuId: number | null = null;
+  // Se guarda para no perder tieneEscritura al actualizar: el back guarda la fila completa.
+  private submenuEnEdicion: ISubmenu | null = null;
+  readonly opcionesQuienLaVe = OPCIONES_QUIEN_LA_VE;
   submenuForm!: FormGroup;
 
   constructor(
@@ -61,7 +64,10 @@ export class GestionMenuComponent implements OnInit {
       descripcion: ['', [Validators.maxLength(255)]],
       // Texto del botón ℹ️ propio de "Editar" (2026-09-04) -- ver comentario en el HTML.
       descripcionEscritura: ['', [Validators.maxLength(255)]],
-      orden: [null]
+      orden: [null],
+      // Quién la ve y si sale en el menú (2026-12-22): el menú izquierdo se pinta con esto.
+      quienLaVe: ['CON_PERMISO'],
+      enMenu: [true]
     });
     this.cargarMenus();
   }
@@ -176,19 +182,23 @@ export class GestionMenuComponent implements OnInit {
 
   iniciarEdicionSubmenu(s: ISubmenu): void {
     this.editandoSubmenuId = s.id;
+    this.submenuEnEdicion = s;
     this.submenuForm.patchValue({
       nombre: s.nombre,
       ruta: s.ruta,
       icono: s.icono ?? '',
       descripcion: s.descripcion ?? '',
       descripcionEscritura: s.descripcionEscritura ?? '',
-      orden: s.orden ?? null
+      orden: s.orden ?? null,
+      quienLaVe: s.quienLaVe ?? 'CON_PERMISO',
+      enMenu: s.enMenu !== false
     });
   }
 
   cancelarEdicionSubmenu(): void {
     this.editandoSubmenuId = null;
-    this.submenuForm.reset();
+    this.submenuEnEdicion = null;
+    this.submenuForm.reset({ quienLaVe: 'CON_PERMISO', enMenu: true });
   }
 
   guardarSubmenu(): void {
@@ -201,7 +211,10 @@ export class GestionMenuComponent implements OnInit {
       icono: this.submenuForm.value.icono?.trim() || null,
       descripcion: this.submenuForm.value.descripcion?.trim() || null,
       descripcionEscritura: this.submenuForm.value.descripcionEscritura?.trim() || null,
-      orden: this.submenuForm.value.orden
+      orden: this.submenuForm.value.orden,
+      tieneEscritura: this.submenuEnEdicion?.tieneEscritura !== false,
+      quienLaVe: this.submenuForm.value.quienLaVe ?? 'CON_PERMISO',
+      enMenu: this.submenuForm.value.enMenu !== false
     };
     const op$ = this.editandoSubmenuId !== null
       ? this.svc.updateSubmenu(this.editandoSubmenuId, body)
@@ -212,7 +225,7 @@ export class GestionMenuComponent implements OnInit {
         this.cancelarEdicionSubmenu();
         if (this.viendoSinGrupo) this.seleccionarSinGrupo();
         else if (this.menuSeleccionado) this.cargarSubmenusDeMenu(this.menuSeleccionado.id);
-        if (this.rutaExiste(body.ruta)) {
+        if (!body.enMenu || this.rutaExiste(body.ruta)) {
           Swal.fire({ icon: 'success', title: 'Guardado', timer: 1200, showConfirmButton: false });
         } else {
           Swal.fire({
@@ -227,6 +240,10 @@ export class GestionMenuComponent implements OnInit {
         Swal.fire({ icon: 'error', title: err?.error?.mensaje ?? 'Error al guardar' });
       }
     });
+  }
+
+  textoQuienLaVe(quienLaVe: QuienVeLaPantalla): string {
+    return OPCIONES_QUIEN_LA_VE.find(opcion => opcion.valor === quienLaVe)?.texto ?? quienLaVe;
   }
 
   // Muestra la explicación (ℹ️) de la pantalla, la misma que ve el admin en Gestión de roles.

@@ -8,6 +8,22 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-22 — El menú izquierdo sale de la base (y se edita en Menús y submenús)
+Dónde vive: `navbar.component.ts` (`cargarMenu`, `armarMenu`, `grupoDeUnaSolaPantallaComoEnlace`, `computeActiveGroup`, `activaSoloExacta`), `navbar.component.html`, `UsuarioService.menuSinSesion`, `menu-admin/gestion` («¿Quién la ve en el menú?» y «Sale en el menú»), ruta `escaner-qr` con `data.pantalla: 'escaner-qr'`.
+
+Debe comprobar:
+- [ ] Sin sesión: el menú pide `GET /v1/menu-lateral/sin-sesion` y pinta Inicio, Código QR y Login, en ese orden; no pide `mi-menu`.
+- [ ] Cliente (ROLE_USER): pinta Inicio, Tienda (enlace directo, no grupo), Mis pedidos (enlace directo: su grupo solo tiene esa), Promociones activas (directo), Flores eternas (grupo con Ramos y Arma tu ramo), Favoritos, Chat y Código QR; nada de Login.
+- [ ] Administrador: los 12 grupos en el orden de la base (Tienda, Vender, Pedidos y entregas, Dinero, Reportes, Catálogo, Promociones y redes, Mensajes de clientes, Rifas, Flores eternas, Configuración, Sistema) con Inicio antes y Favoritos, Código QR después; sin Chat ni Login; el botón 🟢/🔴 del negocio queda debajo de Inicio.
+- [ ] Una pantalla cuya ruta no existe en la app no se pinta; una con `enMenu` false no se pinta.
+- [ ] Al abrir `/reportes/corte-caja` se abre el grupo Reportes y solo «Corte de caja» queda marcado (no también «Reportes de ventas»); en `/gestion-menu/roles` solo «Gestión de roles».
+- [ ] Con el back caído y una copia guardada en `localStorage` (`menu.lateral.<usuario>`), se pinta la copia; sin copia, Inicio y Tienda (con sesión) o Inicio y Login (sin sesión).
+- [ ] Salir de la cuenta → el menú cambia al de sin sesión sin recargar; entrar con otra cuenta → se pinta el de esa cuenta, no la copia de la anterior.
+- [ ] Gestión de menús: editar una pantalla, poner «Solo clientes» y quitar «Sale en el menú» → el PUT manda `quienLaVe` "SOLO_CLIENTES", `enMenu` false y el `tieneEscritura` que ya tenía (antes se volvía true al editar); la tabla muestra «🙈 fuera del menú» y «👀 Solo clientes…» y ya no dice «⚠️ no existe en la app» para esa.
+- [ ] Pantalla nueva sin tocar esos campos → se guarda con `CON_PERMISO` y `enMenu` true.
+- [ ] `/escaner-qr` con un perfil que tiene `escaner-celular` pero no `escaner-qr` → el guard no deja entrar; con `escaner-qr` sí.
+- [ ] Textos movidos: «Dinero → Fletes» en Agregar producto y la calculadora; «Pedidos y entregas → …» y «Vender → Venta directa» en Zonas de entrega y su ayuda.
+
 ### 2026-12-22 — Tienda: scroll infinito de 12 en 12 (sin botones Anterior / Siguiente)
 Dónde vive: `variante/buscar/buscar.component` — `cargarMas`, `empezarCarga`, `recibirArticulos`, `terminarCargaDeMasConError`, `seguirSiElFinalSigueALaVista`, el `@ViewChild('finDeLista')` y `ARTICULOS_POR_CARGA = 12`.
 

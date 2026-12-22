@@ -144,7 +144,7 @@ export const OPCIONES_MODO: IOpcionFiltro<ModoEntregaFiltro>[] = [
   { valor: 'RECOGE_EN_TIENDA', texto: '🏪 Recoge en tienda', accion: 'filtro-lugar',
     ayuda: 'Eligieron la fila del local (🏬 Recoger en tienda) o no eligieron lugar.' },
   { valor: 'ENVIO',            texto: '🚚 Envío',            accion: 'filtro-lugar',
-    ayuda: 'Eligieron una zona de Envíos → Zonas de entrega (Tejupilco, Zacazonapan…).' }
+    ayuda: 'Eligieron una zona de Pedidos y entregas → Zonas de entrega (Tejupilco, Zacazonapan…).' }
 ];
 
 export const OPCIONES_UNIDOS: IOpcionFiltro<UnidosFiltro>[] = [

@@ -8,6 +8,16 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-22 — Corregir el precio de un pedido ya cobrado (botón «$» en el detalle)
+Dónde vive: `puedeCorregirPrecioCobrado`, `corregirPrecioCobrado` y `leerLaCorreccionDePrecio` de `DetallePedidoComponent` (pedidos/detalle-pedido); `corregirPrecioCobrado` de `PedidosService`; tipos en `models/devolucion.model.ts`. Back: `POST /v1/devoluciones/pedido/{id}/corregir-precio`.
+
+Debe comprobar:
+- [ ] Admin con la acción `devolver-articulos`, contado pagado y entregado → cada línea sin promoción muestra el «$» de corregir; una línea de promoción no lo muestra; un pedido sin cobrar, cancelado o un ramo no lo muestra.
+- [ ] Ventana: dice el precio cobrado y las piezas; opciones «No se le cobró», «Se la regresé» y, si el pedido tiene datos del cliente, «Le queda a favor de …»; en un Apartado / Ir pagando liquidado no aparece «No se le cobró».
+- [ ] Sin precio, 0, igual al de ahora o mayor → mensaje en la ventana y no se llama al back; sin elegir opción → «Elige qué pasó con la diferencia.»; nota con «<b>» o de más de 200 letras → mensaje.
+- [ ] Bolsa de $35 → $30 con «No se le cobró» → aviso «Precio corregido» con el mensaje del back; el detalle muestra $30 y total $270; la tarjeta de Mis pedidos muestra $270 sin recargar.
+- [ ] Un 400 del back → se muestra su `mensaje` tal cual y el detalle no cambia.
+
 ### 2026-12-22 — Dos pestañas abiertas: una se quedaba congelada
 Dónde vive: el escucha de `storage` en `NavbarComponent.ngOnInit` (navbar) y `validarCarrito` de `CarritoService` (services/carrito).
 Causa: cualquier cambio del almacén en otra pestaña llamaba `validarCarrito`; con el carrito vacío, `limpiarCarrito` escribía `'[]'` y luego lo borraba, y esas dos escrituras avisaban a la otra pestaña, que hacía lo mismo: un ida y vuelta sin fin.

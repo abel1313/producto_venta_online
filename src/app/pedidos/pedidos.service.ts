@@ -15,7 +15,7 @@ import {
   CambiarArticuloRequest,
   CambiarTipoPedidoRequest
 } from './models/editar-pedido.model';
-import { DevolucionResponse, DevolverArticulosRequest } from './models/devolucion.model';
+import { CorreccionDePrecioResponse, CorregirPrecioRequest, DevolucionResponse, DevolverArticulosRequest } from './models/devolucion.model';
 
 @Injectable({
   providedIn: 'root'
@@ -193,5 +193,10 @@ export class PedidosService extends CrudGenericService<IPedidos> {
     /** R-G2: devuelve piezas de un pedido ya cobrado. Las buenas regresan al stock y las dañadas quedan como pérdida. */
     devolverArticulos(pedidoId: number, peticion: DevolverArticulosRequest): Observable<ResponseGeneric<DevolucionResponse>> {
       return this.http.post<ResponseGeneric<DevolucionResponse>>(`${this.url}/v1/devoluciones/pedido/${pedidoId}`, peticion);
+    }
+
+    /** Baja el precio de una línea de un pedido ya cobrado y dice qué pasó con la diferencia (2026-12-22). */
+    corregirPrecioCobrado(pedidoId: number, peticion: CorregirPrecioRequest): Observable<ResponseGeneric<CorreccionDePrecioResponse>> {
+      return this.http.post<ResponseGeneric<CorreccionDePrecioResponse>>(`${this.url}/v1/devoluciones/pedido/${pedidoId}/corregir-precio`, peticion);
     }
 }

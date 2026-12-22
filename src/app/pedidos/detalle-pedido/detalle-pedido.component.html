@@ -613,6 +613,15 @@
               title="Cambiar solo el precio de este artículo en este pedido">
               $
             </button>
+            <!-- Corregir el precio de una línea que ya se cobró (administrador, pedido cobrado; solo se baja). 2026-12-22 -->
+            <button class="cantidad-btn cantidad-btn--cambiar" type="button"
+              *ngIf="puedeCorregirPrecioCobrado && !item.promocionId"
+              [attr.aria-label]="'Corregir precio de ' + nombreVisible(item.productoNombre)"
+              (click)="corregirPrecioCobrado(item)"
+              [disabled]="corrigiendoPrecio"
+              title="Corregir el precio (ya se cobró): solo se puede bajar">
+              $
+            </button>
             <!-- Pasar este artículo (o parte de sus piezas) a OTRO cliente, en un pedido nuevo (administrador; Apartado o Ir pagando sin liquidar). -->
             <button class="cantidad-btn cantidad-btn--cambiar" type="button"
               *ngIf="puedeCambiarPrecio && !item.promocionId"

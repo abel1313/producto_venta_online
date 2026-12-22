@@ -27,3 +27,26 @@ export interface DevolucionResponse {
   destinoDinero: DestinoDelDinero | null;
   mensaje: string;
 }
+
+/** Qué pasó con la diferencia al corregir el precio de un pedido ya cobrado. NO_SE_COBRO solo en contado (2026-12-22). */
+export type DestinoDeLaDiferencia = DestinoDelDinero | 'NO_SE_COBRO';
+
+/** Cuerpo de POST /v1/devoluciones/pedido/{pedidoId}/corregir-precio: solo baja el precio de una línea. */
+export interface CorregirPrecioRequest {
+  detalleId: number;
+  precioUnitario: number;
+  destinoDinero: DestinoDeLaDiferencia;
+  nota: string | null;
+}
+
+/** Cómo quedó el pedido. `destinoDinero` es null si no sobró dinero. */
+export interface CorreccionDePrecioResponse {
+  pedidoId: number;
+  precioAntes: number;
+  precioNuevo: number;
+  totalAntes: number;
+  totalNuevo: number;
+  diferencia: number;
+  destinoDinero: DestinoDeLaDiferencia | null;
+  mensaje: string;
+}

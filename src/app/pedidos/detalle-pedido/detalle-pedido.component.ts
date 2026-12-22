@@ -65,6 +65,8 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
   @Output() pagoAnulado = new EventEmitter<void>();
   /** Pide a la lista abrir el modal de entrega (dónde, lugar, fecha, mapa) de ese pedido: el mismo del botón «Dirección» de la card. */
   @Output() editarEntrega = new EventEmitter<number>();
+  /** Contado sin cobrar: la lista abre su «💵 Cobrar» (el mismo de la card) con el pedido leído de nuevo. */
+  @Output() cobrarContado = new EventEmitter<number>();
   /** Abrir el detalle ya en «🔁 Cambiar forma de cobro» con ese tipo elegido (Mis pedidos → Liquidar Apartado → «Cámbialo a Ir pagando»). */
   @Input() abrirCambioDeTipo: TipoPedido | null = null;
 
@@ -480,6 +482,30 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
 
   get pagoOk(): boolean { return this.pagadoDetalle; }
 
+  /**
+   * «Pasar a Pagado» (2026-12-22): a crédito abre el formulario de abono de aquí; de contado no hay
+   * formulario aquí (el de abono solo se pinta a crédito y el botón no hacía nada), así que la
+   * lista abre su «💵 Cobrar», el mismo de la card. Cada uno con el permiso de su botón en la card.
+   */
+  get puedePasarAPagado(): boolean {
+    return this.esCredito ? this.puedeAbonar : this.authService.tieneAccion('pedidos/mis-pedidos', 'cobrar');
+  }
+
+  pasarAPagado(): void {
+    if (this.esCredito) { this.abrirFormAbono(); return; }
+    this.cobrarContado.emit(this.pedido.pedido.id);
+  }
+
+  /** Contado sin cobrar donde el cliente deja solo una parte: se abre «🔁 Cambiar forma de cobro» ya en Ir pagando. */
+  get puedeDarAbonoAContado(): boolean {
+    return !this.esCredito && !this.pagoOk && this.puedeCambiarTipo && this.puedeAbrirFormTipo;
+  }
+
+  darAbonoAContado(): void {
+    this.abrirFormTipo();
+    this.seleccionarTipo('FIADO');
+  }
+
   /** Qué hacer para mover el pago a la otra opción (o por qué no se puede). */
   get notaPago(): string {
     if (this.pagadoDetalle) {
@@ -491,7 +517,10 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
         : 'Se cobró de contado: para regresarlo a «Falta pagar» usa «🔁 Cambiar forma de cobro» (Apartado o Ir pagando).';
     }
     if (this.esCredito) return this.esApartado ? 'Un Apartado se paga completo de una vez.' : '';
-    return this.esPedidoEnLinea ? 'Lo pidió el cliente desde su cuenta: cóbralo desde la tarjeta en Mis pedidos.' : '';
+    if (!this.esPedidoEnLinea) return '';
+    return this.puedeDarAbonoAContado
+      ? 'Cóbralo completo con «Pasar a Pagado». Si el cliente deja solo una parte, usa «Dar abono»: el pedido pasa a Ir pagando.'
+      : 'Cóbralo completo con «Pasar a Pagado».';
   }
 
   get notaEntrega(): string {

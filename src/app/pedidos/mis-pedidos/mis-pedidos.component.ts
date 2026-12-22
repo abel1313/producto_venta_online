@@ -548,6 +548,29 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
 
   @ViewChild(DetallePedidoComponent) detalleAbierto?: DetallePedidoComponent;
 
+  /**
+   * «Pasar a Pagado» en el detalle de un contado (2026-12-22): se cierra el detalle, se vuelve a leer
+   * la card (en el detalle pudo cambiar un precio) y se abre el mismo «💵 Cobrar» de la card.
+   */
+  cobrarDesdeDetalle(pedidoId: number): void {
+    this.mostrarDetalle = false;
+    this.pedidoACobrarDesdeDetalle = pedidoId;
+    this.buscarProd = String(pedidoId);
+    this.alRecargar = lista => {
+      this.pedidoACobrarDesdeDetalle = null;
+      const card = lista.find(p => p.pedido.id === pedidoId);
+      if (!card) {
+        Swal.fire({ icon: 'warning', title: `No se encontró el pedido #${pedidoId}`, text: 'Búscalo en la lista y usa «Cobrar» en su tarjeta.' });
+        return;
+      }
+      if (!this.pedidoYaCobrado(card)) this.cobrarAdmin(card);
+    };
+    this.buscarPedidoAdmin();
+  }
+
+  /** Mientras se busca el pedido que se va a cobrar desde el detalle, los filtros puestos no lo esconden. */
+  private pedidoACobrarDesdeDetalle: number | null = null;
+
   abrirOtroPedido(pedidoId: number): void {
     this.mostrarDetalle = false;
     this.pedidoIdDesdeUrl = pedidoId;
@@ -1492,7 +1515,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     this.pantallaDeAtrasados.mostrandoSoloAtrasados = this.soloAtrasados;
     // Abrir un pedido por su número (link desde Abonos o desde otro pedido del grupo) no debe
     // depender de los filtros puestos: con "Pagados" marcado, un Por cobrar no saldría nunca.
-    const base = this.pedidoIdDesdeUrl ? filtrosPedidosVacios() : this.filtros;
+    const base = (this.pedidoIdDesdeUrl || this.pedidoACobrarDesdeDetalle) ? filtrosPedidosVacios() : this.filtros;
     // Al abrir (sin filtros ni búsqueda) no salen los que ya están pagados y entregados: ya no hay
     // nada que hacer con ellos. Con cualquier filtro o búsqueda sale lo que se pidió (QA 2026-10-13).
     this.vistaSinTerminados = !texto && !this.pedidoIdDesdeUrl && this.filtrosActivos === 0;

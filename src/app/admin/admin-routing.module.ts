@@ -3,6 +3,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { CacheComponent } from './cache/cache.component';
 import { ConfigNegocioComponent } from './config-negocio/config-negocio.component';
 import { FiltrosDefectoComponent } from './filtros-defecto/filtros-defecto.component';
+import { ReglasNegocioComponent } from './reglas-negocio/reglas-negocio.component';
 import { PresentacionImagenesComponent } from './presentacion-imagenes/presentacion-imagenes.component';
 import { DiagnosticoImagenesComponent } from './diagnostico-imagenes/diagnostico-imagenes.component';
 import { ReconciliacionImagenesComponent } from './reconciliacion-imagenes/reconciliacion-imagenes.component';
@@ -23,6 +24,7 @@ const routes: Routes = [
   { path: 'cache',                   component: CacheComponent, ...EXACTA },
   { path: 'negocio',                 component: ConfigNegocioComponent, ...EXACTA },
   { path: 'filtros-defecto',         component: FiltrosDefectoComponent, ...EXACTA },
+  { path: 'reglas-negocio',          component: ReglasNegocioComponent, ...EXACTA },
   { path: 'presentacion',            component: PresentacionImagenesComponent, ...EXACTA },
   { path: 'diagnostico-imagenes',    component: DiagnosticoImagenesComponent, ...EXACTA },
   { path: 'reconciliacion-imagenes', component: ReconciliacionImagenesComponent, ...EXACTA },

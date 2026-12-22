@@ -8,6 +8,7 @@ import { Routes } from '@angular/router';
 export const RUTAS_QUE_YA_PINTA_EL_MENU: ReadonlySet<string> = new Set([
   'abonos', 'admin/cache', 'admin/chat', 'admin/cinta', 'admin/diagnostico-imagenes', 'admin/facebook',
   'admin/filtros-defecto', 'admin/hashtags', 'admin/negocio', 'admin/presentacion', 'admin/promociones',
+  'admin/reglas-negocio',
   'admin/reconciliacion-imagenes', 'admin/whatsapp', 'carga-imagenes', 'chat', 'clientes/agregar-compra',
   'clientes/buscar', 'clientes/cambiar-password', 'clientes/mi-perfil', 'clientes/mis-datos', 'dashboard',
   'entregas-zona', 'escaner-celular', 'escaner-qr', 'favoritos', 'flores/catalogos', 'flores/configurar',

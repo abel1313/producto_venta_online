@@ -75,6 +75,18 @@ export function fijarDatosNegocioTicket(d: ITicketNegocio | null): void {
   negocioTicket = d;
 }
 
+/**
+ * Textos del pie del ticket, configurables en «⚙️ Reglas del negocio» (2026-12-22). Los fija AppComponent
+ * con `GET /v1/reglas-negocio/publicas`; mientras no llegan, valen los de siempre.
+ */
+let textoGraciasTicket = '¡Gracias por tu compra!';
+let textoGarantiaTicket = 'Garantía de 90 días desde que lo recibes';
+
+export function fijarTextosDelTicket(gracias: string, garantia: string): void {
+  textoGraciasTicket = gracias;
+  textoGarantiaTicket = garantia;
+}
+
 const esc = (t: unknown): string => escaparHtml(t);
 
 function encabezadoNegocio(): string {
@@ -285,8 +297,8 @@ export function generarHtmlTicket(d: ITicketData): string {
     <div class="linea"></div>
     ${filaSaldoAFavor}${filaPago}
     <div class="linea"></div>
-    <div class="centro">¡Gracias por tu compra!</div>
-    <div class="centro" style="font-size:9px">Garantía de 90 días desde que lo recibes</div>
+    <div class="centro">${esc(textoGraciasTicket)}</div>
+    <div class="centro" style="font-size:9px">${esc(textoGarantiaTicket)}</div>
     ${seccionQr}
   `;
 }
@@ -325,7 +337,7 @@ export function generarTextoWhatsapp(d: ITicketData): string {
     lineas.push(`Entregó: ${fmt(d.montoDado)}`);
     lineas.push(`Cambio: ${fmt(d.cambio)}`);
   }
-  lineas.push('¡Gracias por tu compra! 🙏');
+  lineas.push(`${textoGraciasTicket} 🙏`);
 
   return lineas.join('\n');
 }

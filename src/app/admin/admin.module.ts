@@ -14,6 +14,7 @@ import { GestionCintaComponent } from './cinta/gestion-cinta.component';
 import { PublicarFacebookComponent } from './redes-sociales/publicar-facebook.component';
 import { GestionHashtagsComponent } from './hashtags/gestion-hashtags.component';
 import { FiltrosDefectoComponent } from './filtros-defecto/filtros-defecto.component';
+import { ReglasNegocioComponent } from './reglas-negocio/reglas-negocio.component';
 import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
@@ -21,6 +22,7 @@ import { SharedModule } from '../shared/shared.module';
     CacheComponent,
     ConfigNegocioComponent,
     FiltrosDefectoComponent,
+    ReglasNegocioComponent,
     PresentacionImagenesComponent,
     DiagnosticoImagenesComponent,
     ReconciliacionImagenesComponent,

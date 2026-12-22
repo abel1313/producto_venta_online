@@ -6,6 +6,8 @@ import { ILugarEntrega } from '../models/lugar-entrega.model';
 import { LugarEntregaService } from '../service/lugar-entrega.service';
 import { sinSoloEspacios } from 'src/app/validador/validador';
 import { MENSAJE_SIN_CODIGO, sinCodigo } from 'src/app/shared/sin-codigo.validator';
+import { ReglasNegocioService } from 'src/app/services/reglas-negocio/reglas-negocio.service';
+import { map } from 'rxjs/operators';
 
 // Componente CRUD para el catálogo de lugares de entrega — solo accesible para admin.
 // Con paginación real (tabla + controles de página) a diferencia del select que usan las
@@ -39,8 +41,12 @@ export class GestionLugaresComponent implements OnInit {
   constructor(
     private readonly svc: LugarEntregaService,
     private readonly fb:  FormBuilder,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
+    private readonly reglasNegocio: ReglasNegocioService
   ) {}
+
+  /** «Días para recoger» de ⚙️ Reglas del negocio, para el texto de ayuda (antes decía 3 fijo). */
+  readonly diasParaRecoger$ = this.reglasNegocio.publicas$.pipe(map(reglas => reglas.diasParaRecoger));
 
   // Permisos finos (Fase 3, 2026-09-05, mismo patrón que palabras-clave): "Editar" cubre el
   // formulario de alta/edición completo (nombre, envío, horas extra, recoger en tienda, día de

@@ -16,6 +16,8 @@ export interface IConfigurarRifa {
   // Es la rifa que sirve el link público (/ruleta/{id}). Publicada hay una sola:
   // publicar otra despublica esta.
   publica?: boolean;
+  // Nombre que el dueño le pone para distinguirla en la lista. Puede venir null.
+  descripcion?: string | null;
 }
 
 // Request para crear/actualizar la sesión de la rifa

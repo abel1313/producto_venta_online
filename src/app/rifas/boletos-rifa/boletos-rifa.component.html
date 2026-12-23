@@ -33,6 +33,13 @@
         <b>prueba</b>: se activa como real cuando sea la fecha.
       </p>
 
+      <div class="pk-field">
+        <label class="pk-label">Nombre de la rifa (opcional)</label>
+        <input class="pk-input" type="text" maxlength="80" [(ngModel)]="configNombre"
+               placeholder="Ej. Rifa de Navidad" />
+        <span class="pk-hint">Para distinguirla en la lista de rifas.</span>
+      </div>
+
       <div class="br-presets">
         <button type="button" class="br-preset" (click)="aplicarPreset('semana')">Próximos 7 días</button>
         <button type="button" class="br-preset" (click)="aplicarPreset('quincena')">Próximos 15 días</button>
@@ -108,10 +115,16 @@
 
       <div class="pk-card">
         <div class="pk-card__header">
-          <div class="br-h">📅 Periodo de la rifa</div>
+          <div class="br-h">📅 Nombre y periodo de la rifa</div>
           <span class="br-chip br-chip--pendiente" *ngIf="hayCambiosSinGuardar">Sin guardar</span>
         </div>
         <div class="pk-card__body">
+          <div class="pk-field">
+            <label class="pk-label">Nombre de la rifa (opcional)</label>
+            <input class="pk-input" type="text" maxlength="80" [(ngModel)]="configNombre"
+                   placeholder="Ej. Rifa de Navidad" />
+          </div>
+
           <div class="br-presets">
             <button type="button" class="br-preset" (click)="aplicarPreset('semana')">Próximos 7 días</button>
             <button type="button" class="br-preset" (click)="aplicarPreset('quincena')">Próximos 15 días</button>

@@ -54,6 +54,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   rifas: IConfigurarRifa[] = [];
   rifaSeleccionada: IConfigurarRifa | null = null;
   cargandoRifas = false;
+  configNombre = '';
   configFechaInicio = '';
   configFechaFin = '';
   configHoraCierre = HORA_CIERRE_POR_DEFECTO;
@@ -240,6 +241,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   /** Vuelca la rifa guardada al formulario -- es la referencia contra la que se
    *  compara para saber si hay cambios sin guardar. */
   private cargarFormularioDesdeRifa(rifa: IConfigurarRifa): void {
+    this.configNombre = rifa.descripcion ?? '';
     this.configFechaInicio = rifa.fechaInicioBoletos ?? '';
     this.configFechaFin = rifa.fechaFinBoletos ?? '';
     this.configHoraCierre = this.horaDe(rifa.fechaHoraLimite) || HORA_CIERRE_POR_DEFECTO;
@@ -272,6 +274,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     this.cancelarPremioNuevo();
     this.premioEditandoId = null;
     this.paso = 'configurar';
+    this.configNombre = '';
     this.configHoraCierre = HORA_CIERRE_POR_DEFECTO;
     this.aplicarPreset('semana');
   }
@@ -293,7 +296,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
       next: creada => {
         this.rifaService.actualizarConfiguracion(creada.id!, {
           fechaInicioBoletos: this.configFechaInicio,
-          fechaFinBoletos: this.configFechaFin
+          fechaFinBoletos: this.configFechaFin,
+          descripcion: this.configNombre.trim()
         }).subscribe({
           next: rifa => {
             this.creandoRifa = false;
@@ -317,7 +321,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     this.rifaService.actualizarConfiguracion(this.rifaSeleccionada.id, {
       fechaHoraLimite: this.fechaHoraLimiteArmada(),
       fechaInicioBoletos: this.configFechaInicio,
-      fechaFinBoletos: this.configFechaFin
+      fechaFinBoletos: this.configFechaFin,
+      descripcion: this.configNombre.trim()
     }).subscribe({
       next: res => {
         this.guardandoRango = false;
@@ -373,7 +378,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   get hayCambiosSinGuardar(): boolean {
     const r = this.rifaSeleccionada;
     if (!r) return false;
-    return this.configFechaInicio !== (r.fechaInicioBoletos ?? '')
+    return this.configNombre.trim() !== (r.descripcion ?? '')
+        || this.configFechaInicio !== (r.fechaInicioBoletos ?? '')
         || this.configFechaFin !== (r.fechaFinBoletos ?? '')
         || this.configHoraCierre !== (this.horaDe(r.fechaHoraLimite) || HORA_CIERRE_POR_DEFECTO);
   }
@@ -1125,7 +1131,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     this.rifaService.actualizarConfiguracion(this.rifaSeleccionada.id, {
       fechaHoraLimite: this.fechaHoraLimiteArmada(),
       fechaInicioBoletos: this.configFechaInicio,
-      fechaFinBoletos: this.configFechaFin
+      fechaFinBoletos: this.configFechaFin,
+      descripcion: this.configNombre.trim()
     }).subscribe({
       next: res => {
         this.guardandoRango = false;
@@ -1351,10 +1358,13 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     return [c.nombre, c.apellidoPaterno].filter(p => !!p).join(' ');
   }
 
+  /** El nombre va primero: es lo que el dueño usa para distinguirlas. Sin nombre queda
+   *  "Rifa #id" como antes. */
   etiquetaRifa(r: IConfigurarRifa): string {
+    const nombre = r.descripcion?.trim() ? `${r.descripcion.trim()} · #${r.id}` : `Rifa #${r.id}`;
     const rango = r.fechaInicioBoletos ? ` · ${r.fechaInicioBoletos} a ${r.fechaFinBoletos}` : '';
     const estado = r.activa ? '' : ' · cerrada';
-    return `Rifa #${r.id}${rango}${estado}`;
+    return `${nombre}${rango}${estado}`;
   }
 
   // ════════════════════════════════════════════════════════════════════════════════

@@ -1041,6 +1041,16 @@
   &__motivo { flex: 2 1 9rem; }
   &__modo   { flex: 1 1 11rem; }
 
+  &__cantidad {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    font-size: .85rem;
+    color: var(--card-text-muted);
+  }
+  &__cantidad-input { width: 4.2rem; text-align: center; }
+
   &__quitar {
     flex: 0 0 auto;
     width: 1.9rem;

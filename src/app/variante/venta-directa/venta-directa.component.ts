@@ -237,6 +237,20 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
 
   get esCredito(): boolean { return this.tipoPedido === 'APARTADO' || this.tipoPedido === 'FIADO'; }
 
+  /**
+   * Regla del dueño (doc 162 del back, sección 6; hecho 2026-12-23): el botón dice lo que pasa con el dinero.
+   * Contado → Cobrar · Apartado (sin dinero) → Apartar · Ir pagando con adelanto → Abonar ·
+   * Ir pagando que se paga completo → Cobrar · Ir pagando sin dinero → Registrar Ir pagando.
+   */
+  get textoDelBotonCobrar(): string {
+    if (this.tipoPedido === 'APARTADO') return '📦 Apartar';
+    if (this.tipoPedido === 'FIADO') {
+      if (this.montoInicial <= 0) return '💳 Registrar Ir pagando';
+      return this.montoInicial >= this.totalVenta ? '💰 Cobrar' : '💳 Abonar';
+    }
+    return '💰 Cobrar';
+  }
+
   constructor(
     private readonly varianteService: VarianteService,
     private readonly clienteService:  ClienteService,

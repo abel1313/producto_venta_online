@@ -9,6 +9,22 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-23 — Hotfix: al Liquidar o Dar abono desde la card sí pregunta «¿Ya se lo llevó?» aunque la card ya no salga
+
+Dónde: `MisPedidosComponent.alCobrarCredito()` y `preguntarEntregaSegunDetalle()`.
+Antes: la pregunta solo salía si la card del pedido seguía en la lista recargada. Con un filtro
+puesto (p. ej. Pago: «Falta pagar») el pedido liquidado ya no salía y no se preguntaba nada.
+
+Debe comprobar:
+- Apartado sin filtros → Liquidar → aviso del cobro → «¿Ya se lo llevó?».
+- Apartado con filtro Pago «Falta pagar» → Liquidar → también sale «¿Ya se lo llevó?» (lee el detalle).
+- «📦 Todavía no» → el pedido queda Pagado / Falta entregar, con 📦 Entregar.
+- «✅ Sí, ya se lo llevó» → queda entregado.
+- Ir pagando con abono que no termina de pagar → no pregunta.
+- Ir pagando con abono que deja saldo 0 (con y sin filtro) → pregunta.
+- Ir pagando ya entregado con saldo → sigue «Entregado» y «Falta pagar»; al terminar de pagar no pregunta.
+- Usuario sin la acción «entregar» → no pregunta.
+
 ## 2026-12-23 — Rifas por boletos: los campos de cada renglón van de 2 en 2
 
 Dónde: `boletos-rifa.component.scss` (`.bg-part` del alta y `.bp-fila--nueva` de «Agregar boleto»).

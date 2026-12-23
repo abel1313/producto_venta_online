@@ -1182,9 +1182,31 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     // card recién leída: así cuenta igual un pedido suelto que un grupo.
     this.alRecargar = lista => {
       const card = lista.find(p => p.pedido.id === id);
-      if (card && this.debePreguntarEntrega(card)) this.preguntarEntregaDe(card);
+      if (card) {
+        if (this.debePreguntarEntrega(card)) this.preguntarEntregaDe(card);
+        return;
+      }
+      // Con un filtro puesto (p. ej. «Falta pagar») o al cambiar de lugar en la lista, la card ya
+      // no sale después de cobrar; sin esto no se preguntaba «¿Ya se lo llevó?» (hotfix 2026-12-23).
+      if (id != null) this.preguntarEntregaSegunDetalle(id);
     };
     this.buscarPedidoAdmin(false);
+  }
+
+  /** La card ya no está en la lista: se decide con el detalle del pedido, recién leído. */
+  private preguntarEntregaSegunDetalle(pedidoId: number): void {
+    if (!this.puedeEntregarAccion()) return;
+    this.pedidoService.getDetallePedido(pedidoId).subscribe({
+      next: respuesta => {
+        const detalle = respuesta?.data;
+        if (!detalle || detalle.entregado !== false) return;
+        const quedoPagado = (detalle.saldoPendiente ?? 0) <= 0.005;
+        const cancelado = (detalle.estadoPedido ?? '').toUpperCase() === 'CANCELADO';
+        if (!quedoPagado || cancelado) return;
+        preguntarYEntregar(() => this.pedidoService.entregar(pedidoId), () => this.buscarPedidoAdmin(false));
+      },
+      error: () => {}
+    });
   }
 
   /** "¿Dejó solo una parte?" en Liquidar: el detalle tiene 🔁 Cambiar forma de cobro. */

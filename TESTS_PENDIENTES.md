@@ -9,6 +9,19 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-23 — Hotfix: con 1 pieza libre, «Mismo stock para todos» viene en 1 y aplicado
+
+Dónde: `AltaArticulosComponent.ngOnInit()` → `aplicarMismoStockSiSoloHayUno()`, y el aviso de `aplicarMismoStock()`.
+Antes: el artículo ya traía stock 1, pero el campo «Mismo stock para todos» salía vacío (placeholder «Ej: 2»).
+
+Debe comprobar:
+- Producto con stock 1 (libre 1) → «¿Cuántos artículos?» 1, «Mismo stock para todos» 1, aviso «1 artículo de 1. Ya está repartido todo el stock.», artículo 1 con stock 1, «Repartido: 1 · Te quedan 0», Guardar habilitado.
+- Producto con stock 5 y 4 ya en artículos (libre 1) → igual que arriba.
+- Producto con libre 2 → «Mismo stock para todos» vacío, sin aviso; 1 artículo con stock 2 (como antes).
+- Libre 0 → no se aplica nada (sale el aviso de que no queda stock libre).
+- Libre 10, mismo stock 5, 2 artículos → aviso «2 artículos de 5. Ya está repartido todo el stock.»
+- Libre 10, mismo stock 5, 1 artículo → aviso «1 artículo de 5. Quedan 5 libres para hacer más artículos después.» (como antes).
+
 ## 2026-12-23 — Hotfix: al Liquidar o Dar abono desde la card sí pregunta «¿Ya se lo llevó?» aunque la card ya no salga
 
 Dónde: `MisPedidosComponent.alCobrarCredito()` y `preguntarEntregaSegunDetalle()`.

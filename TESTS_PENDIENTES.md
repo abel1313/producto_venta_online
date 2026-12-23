@@ -8,6 +8,19 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-23 — Rifas por boletos: se les puede poner nombre
+Dónde vive: `BoletosRifaComponent` (`configNombre`, `crearRifa`, `guardarRangoBoletos`, `guardarYContinuar`, `hayCambiosSinGuardar`, `etiquetaRifa`), `IConfigurarRifa.descripcion`, `RifaService.actualizarConfiguracion`, tarjeta de `buscar-rifa`.
+
+Debe comprobar:
+- [ ] Nueva rifa con nombre "Rifa de Navidad" → al crearla, el selector de arriba dice «Rifa de Navidad · #N · fecha a fecha».
+- [ ] Nueva rifa sin nombre → el selector dice «Rifa #N · …» como antes.
+- [ ] El campo no deja escribir más de 80 letras.
+- [ ] Rifa abierta: cambiar el nombre → sale «Sin guardar» y el botón «Guardar cambios»; al guardar, el selector muestra el nombre nuevo y vuelve a «Guardado».
+- [ ] Borrar el nombre y guardar → vuelve a «Rifa #N».
+- [ ] Cambiar solo el nombre y darle al paso 2 (Boletos) → lo guarda antes de pasar.
+- [ ] Al recargar la página la rifa sigue con su nombre.
+- [ ] Buscar rifas: la tarjeta muestra «Nombre · #N» si tiene nombre y «Rifa #N» si no.
+
 ### 2026-12-23 — Venta directa: el botón Cobrar dice lo que pasa con el dinero
 Dónde vive: `VentaDirectaComponent.textoDelBotonCobrar` (`venta-directa.component.ts`), usado en el botón de arriba (`venta-directa.component.html`).
 

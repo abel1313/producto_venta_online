@@ -90,6 +90,8 @@ export class RifaService {
     mesReferencia?: string | null;
     fechaInicioBoletos?: string | null;
     fechaFinBoletos?: string | null;
+    /** Nombre de la rifa. Vacío lo borra; sin mandarlo no se toca. */
+    descripcion?: string;
   }): Observable<IConfigurarRifa> {
     return this.http.put<{ code: number; data: IConfigurarRifa }>(
       `${this.url}/v1/configurarRifa/${id}`, patch

@@ -33,7 +33,7 @@ Debe comprobar:
 - En pantalla ancha, cada renglón queda en dos líneas: «URL de la publicación» | «¿Qué hizo?» arriba, «Única/Se repite» | «Boletos [n]» abajo, con ✕ (o ✔ ✕) a la derecha de Boletos.
 - Ningún campo queda solo en una línea aparte.
 - Con varios renglones en el alta, una línea punteada separa cada renglón.
-- En celular (≤ 480 px): URL y ¿Qué hizo? completas, una debajo de otra; Única/Se repite y Boletos juntas en la misma línea.
+- En celular (≤ 640 px): URL y ¿Qué hizo? completas, una debajo de otra; Única/Se repite y Boletos juntas en la misma línea.
 
 ## 2026-12-23 — Rifas por boletos: cuántos boletos también al dar de alta al participante
 

@@ -1377,7 +1377,7 @@
 
 // Celular angosto: la URL y ¿Qué hizo? van completas, una debajo de otra;
 // Única/Se repite y Boletos siguen juntos en el mismo renglón.
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .bg-part,
   .bp-fila--nueva {
     .bg-part__url, .bp-fila__url-input    { grid-column: 1 / -1; grid-row: 1; }

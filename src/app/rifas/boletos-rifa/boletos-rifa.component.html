@@ -33,6 +33,13 @@
         <b>prueba</b>: se activa como real cuando sea la fecha.
       </p>
 
+      <div class="pk-field">
+        <label class="pk-label">Nombre de la rifa (opcional)</label>
+        <input class="pk-input" type="text" maxlength="80" [(ngModel)]="configNombre"
+               placeholder="Ej. Rifa de Navidad" />
+        <span class="pk-hint">Para distinguirla en la lista de rifas.</span>
+      </div>
+
       <div class="br-presets">
         <button type="button" class="br-preset" (click)="aplicarPreset('semana')">Próximos 7 días</button>
         <button type="button" class="br-preset" (click)="aplicarPreset('quincena')">Próximos 15 días</button>
@@ -108,10 +115,16 @@
 
       <div class="pk-card">
         <div class="pk-card__header">
-          <div class="br-h">📅 Periodo de la rifa</div>
+          <div class="br-h">📅 Nombre y periodo de la rifa</div>
           <span class="br-chip br-chip--pendiente" *ngIf="hayCambiosSinGuardar">Sin guardar</span>
         </div>
         <div class="pk-card__body">
+          <div class="pk-field">
+            <label class="pk-label">Nombre de la rifa (opcional)</label>
+            <input class="pk-input" type="text" maxlength="80" [(ngModel)]="configNombre"
+                   placeholder="Ej. Rifa de Navidad" />
+          </div>
+
           <div class="br-presets">
             <button type="button" class="br-preset" (click)="aplicarPreset('semana')">Próximos 7 días</button>
             <button type="button" class="br-preset" (click)="aplicarPreset('quincena')">Próximos 15 días</button>
@@ -386,6 +399,12 @@
                 <option value="UNICA">Única</option>
                 <option value="REPETIDA_PERMITIDA">Se repite</option>
               </select>
+              <label class="bp-fila__cantidad" title="Cuántos boletos iguales se agregan">
+                <span>Boletos</span>
+                <input class="bg-input bp-fila__cantidad-input" type="number" min="1" max="50" step="1"
+                       aria-label="Cuántos boletos" [(ngModel)]="nuevaFila.cantidad"
+                       (keyup.enter)="guardarNuevaFila(g)" />
+              </label>
               <span class="bp-fila__acciones">
                 <button type="button" class="bp-icono bp-icono--ok" title="Guardar boleto"
                         [disabled]="guardandoFila" (click)="guardarNuevaFila(g)">{{ guardandoFila ? '…' : '✔' }}</button>
@@ -428,7 +447,7 @@
 
             <div class="bg-form__fila">
               <label class="bg-label">
-                Boletos — un renglón por cada cosa que hizo
+                Boletos — un renglón por cada cosa que hizo, con cuántos boletos deja
                 <span class="bg-contador" *ngIf="boletosDelFormulario">{{ boletosDelFormulario }} boleto(s)</span>
               </label>
 
@@ -443,6 +462,11 @@
                   <option value="UNICA">Única</option>
                   <option value="REPETIDA_PERMITIDA">Se repite</option>
                 </select>
+                <label class="bg-part__cantidad" title="Cuántos boletos iguales deja este renglón">
+                  <span>Boletos</span>
+                  <input class="bg-input bg-part__cantidad-input" type="number" min="1" max="50" step="1"
+                         aria-label="Cuántos boletos" [(ngModel)]="p.cantidad" />
+                </label>
                 <button type="button" class="bg-part__quitar"
                         (click)="quitarRenglonParticipacion(i)" title="Quitar este renglón">✕</button>
               </div>

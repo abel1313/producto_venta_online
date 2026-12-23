@@ -33,6 +33,8 @@ Chart.register(ArcElement, PieController, ChartDataLabels);
 type PasoPlataformas = 'configurar' | 'boletos' | 'ruleta' | 'ganador';
 
 const HORA_CIERRE_POR_DEFECTO = '20:00';
+/** Tope de boletos iguales de una vez en la fila "agregar boleto" (el back valida lo mismo). */
+const MAXIMO_BOLETOS_DE_UNA_VEZ = 50;
 
 /** Tamaño de página del buscador de premios: se piden de 10 en 10 conforme se hace scroll. */
 const TAM_PAGINA_BUSQUEDA = 10;
@@ -54,6 +56,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   rifas: IConfigurarRifa[] = [];
   rifaSeleccionada: IConfigurarRifa | null = null;
   cargandoRifas = false;
+  configNombre = '';
   configFechaInicio = '';
   configFechaFin = '';
   configHoraCierre = HORA_CIERRE_POR_DEFECTO;
@@ -240,6 +243,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   /** Vuelca la rifa guardada al formulario -- es la referencia contra la que se
    *  compara para saber si hay cambios sin guardar. */
   private cargarFormularioDesdeRifa(rifa: IConfigurarRifa): void {
+    this.configNombre = rifa.descripcion ?? '';
     this.configFechaInicio = rifa.fechaInicioBoletos ?? '';
     this.configFechaFin = rifa.fechaFinBoletos ?? '';
     this.configHoraCierre = this.horaDe(rifa.fechaHoraLimite) || HORA_CIERRE_POR_DEFECTO;
@@ -272,6 +276,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     this.cancelarPremioNuevo();
     this.premioEditandoId = null;
     this.paso = 'configurar';
+    this.configNombre = '';
     this.configHoraCierre = HORA_CIERRE_POR_DEFECTO;
     this.aplicarPreset('semana');
   }
@@ -293,7 +298,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
       next: creada => {
         this.rifaService.actualizarConfiguracion(creada.id!, {
           fechaInicioBoletos: this.configFechaInicio,
-          fechaFinBoletos: this.configFechaFin
+          fechaFinBoletos: this.configFechaFin,
+          descripcion: this.configNombre.trim()
         }).subscribe({
           next: rifa => {
             this.creandoRifa = false;
@@ -317,7 +323,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     this.rifaService.actualizarConfiguracion(this.rifaSeleccionada.id, {
       fechaHoraLimite: this.fechaHoraLimiteArmada(),
       fechaInicioBoletos: this.configFechaInicio,
-      fechaFinBoletos: this.configFechaFin
+      fechaFinBoletos: this.configFechaFin,
+      descripcion: this.configNombre.trim()
     }).subscribe({
       next: res => {
         this.guardandoRango = false;
@@ -373,7 +380,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   get hayCambiosSinGuardar(): boolean {
     const r = this.rifaSeleccionada;
     if (!r) return false;
-    return this.configFechaInicio !== (r.fechaInicioBoletos ?? '')
+    return this.configNombre.trim() !== (r.descripcion ?? '')
+        || this.configFechaInicio !== (r.fechaInicioBoletos ?? '')
         || this.configFechaFin !== (r.fechaFinBoletos ?? '')
         || this.configHoraCierre !== (this.horaDe(r.fechaHoraLimite) || HORA_CIERRE_POR_DEFECTO);
   }
@@ -1125,7 +1133,8 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     this.rifaService.actualizarConfiguracion(this.rifaSeleccionada.id, {
       fechaHoraLimite: this.fechaHoraLimiteArmada(),
       fechaInicioBoletos: this.configFechaInicio,
-      fechaFinBoletos: this.configFechaFin
+      fechaFinBoletos: this.configFechaFin,
+      descripcion: this.configNombre.trim()
     }).subscribe({
       next: res => {
         this.guardandoRango = false;
@@ -1351,10 +1360,13 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     return [c.nombre, c.apellidoPaterno].filter(p => !!p).join(' ');
   }
 
+  /** El nombre va primero: es lo que el dueño usa para distinguirlas. Sin nombre queda
+   *  "Rifa #id" como antes. */
   etiquetaRifa(r: IConfigurarRifa): string {
+    const nombre = r.descripcion?.trim() ? `${r.descripcion.trim()} · #${r.id}` : `Rifa #${r.id}`;
     const rango = r.fechaInicioBoletos ? ` · ${r.fechaInicioBoletos} a ${r.fechaFinBoletos}` : '';
     const estado = r.activa ? '' : ' · cerrada';
-    return `Rifa #${r.id}${rango}${estado}`;
+    return `${nombre}${rango}${estado}`;
   }
 
   // ════════════════════════════════════════════════════════════════════════════════
@@ -1452,7 +1464,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   grupoPlataforma: PlataformaBoleto | '' = '';
   grupoUrlPerfil     = '';
   /** Cada renglón es un boleto. Arranca con uno para que no haya que apretar "+" primero. */
-  grupoParticipaciones: INuevaParticipacion[] = [{ urlParticipacion: '', motivo: '', modo: 'UNICA' }];
+  grupoParticipaciones: INuevaParticipacion[] = [{ urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 }];
   guardandoGrupo     = false;
 
   abrirFormGrupo(): void {
@@ -1461,7 +1473,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     this.cancelarEdicionFila();
     this.grupoPlataforma      = '';
     this.grupoUrlPerfil       = '';
-    this.grupoParticipaciones = [{ urlParticipacion: '', motivo: '', modo: 'UNICA' }];
+    this.grupoParticipaciones = [{ urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 }];
     this.mostrarFormGrupo     = true;
   }
 
@@ -1474,13 +1486,13 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     // publicación (compartió y además comentó). Si es otra publicación, se reemplaza.
     const anterior = this.grupoParticipaciones[this.grupoParticipaciones.length - 1];
     const url = (anterior?.urlParticipacion ?? '').trim();
-    this.grupoParticipaciones.push({ urlParticipacion: url, motivo: '', modo: url ? 'REPETIDA_PERMITIDA' : 'UNICA' });
+    this.grupoParticipaciones.push({ urlParticipacion: url, motivo: '', modo: url ? 'REPETIDA_PERMITIDA' : 'UNICA', cantidad: 1 });
   }
 
   quitarRenglonParticipacion(i: number): void {
     this.grupoParticipaciones.splice(i, 1);
     if (this.grupoParticipaciones.length === 0) {
-      this.grupoParticipaciones.push({ urlParticipacion: '', motivo: '', modo: 'UNICA' });
+      this.grupoParticipaciones.push({ urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 });
     }
   }
 
@@ -1494,9 +1506,16 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     fila.modo = yaEstaArriba ? 'REPETIDA_PERMITIDA' : 'UNICA';
   }
 
-  /** Cuántos boletos va a sumar este alta: uno por URL llena. */
+  /** Cuántos boletos va a sumar este alta: los de cada renglón con URL (un número inválido cuenta 1). */
   get boletosDelFormulario(): number {
-    return this.grupoParticipaciones.filter(p => (p.urlParticipacion ?? '').trim()).length;
+    return this.grupoParticipaciones
+      .filter(p => (p.urlParticipacion ?? '').trim())
+      .reduce((total, p) => total + (this.esCantidadValida(p.cantidad) ? Number(p.cantidad) : 1), 0);
+  }
+
+  private esCantidadValida(cantidad: number | null | undefined): boolean {
+    const numero = Number(cantidad ?? 1);
+    return Number.isInteger(numero) && numero >= 1 && numero <= MAXIMO_BOLETOS_DE_UNA_VEZ;
   }
 
   guardarGrupo(): void {
@@ -1517,6 +1536,14 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
       this.avisar('Falta qué hizo', `Escribe qué hizo en el boleto ${sinQueHizo + 1} (compartió, comentó…).`);
       return;
     }
+    const conCantidadMala = this.grupoParticipaciones.findIndex(p =>
+      (p.urlParticipacion ?? '').trim() && !this.esCantidadValida(p.cantidad));
+    if (conCantidadMala >= 0) {
+      this.avisar('Revisa cuántos boletos',
+        `En el renglón ${conCantidadMala + 1} pon un número de 1 a ${MAXIMO_BOLETOS_DE_UNA_VEZ}.`);
+      return;
+    }
+    const boletosQueSeSuman = this.boletosDelFormulario;
 
     this.guardandoGrupo = true;
     this.rifaService.cargarBoletosAgrupados(rifaId, {
@@ -1528,13 +1555,14 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
         .map(p => ({
           urlParticipacion: p.urlParticipacion.trim(),
           motivo:           (p.motivo ?? '').trim() || null,
-          modo:             p.modo ?? 'UNICA'
+          modo:             p.modo ?? 'UNICA',
+          cantidad:         Number(p.cantidad ?? 1)
         }))
     }).subscribe({
       next: () => {
         this.guardandoGrupo   = false;
         this.mostrarFormGrupo = false;
-        this.avisarOk('Boletos cargados', `Se sumaron ${this.boletosDelFormulario} boleto(s).`);
+        this.avisarOk('Boletos cargados', `Se sumaron ${boletosQueSeSuman} boleto(s).`);
         this.cargarGrupos();
       },
       error: err => {
@@ -1572,14 +1600,14 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
 
   /** `claveGrupo` de la red donde está abierta la fila nueva; null = ninguna. */
   agregandoEnGrupo: string | null = null;
-  nuevaFila: INuevaParticipacion = { urlParticipacion: '', motivo: '', modo: 'UNICA' };
+  nuevaFila: INuevaParticipacion = { urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 };
   guardandoFila = false;
 
   abrirNuevaFila(g: IGrupoBoletosPerfil): void {
     this.cancelarEdicionFila();
     this.mostrarFormGrupo = false;
     this.agregandoEnGrupo = this.claveGrupo(g);
-    this.nuevaFila = { urlParticipacion: '', motivo: '', modo: 'UNICA' };
+    this.nuevaFila = { urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 };
   }
 
   cancelarNuevaFila(): void {
@@ -1598,7 +1626,12 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     const motivo = (this.nuevaFila.motivo ?? '').trim();
     if (!url)    { this.avisar('Falta la publicación', 'Pega la URL de la publicación.'); return; }
     if (!motivo) { this.avisar('Falta qué hizo', 'Escribe qué hizo (compartió, comentó…).'); return; }
-    this.enviarNuevaFila(g, { urlParticipacion: url, motivo, modo: this.nuevaFila.modo ?? 'UNICA' });
+    const cantidad = Number(this.nuevaFila.cantidad ?? 1);
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > MAXIMO_BOLETOS_DE_UNA_VEZ) {
+      this.avisar('Revisa cuántos boletos', `Pon un número de 1 a ${MAXIMO_BOLETOS_DE_UNA_VEZ}.`);
+      return;
+    }
+    this.enviarNuevaFila(g, { urlParticipacion: url, motivo, modo: this.nuevaFila.modo ?? 'UNICA', cantidad });
   }
 
   private enviarNuevaFila(g: IGrupoBoletosPerfil, data: INuevaParticipacion): void {
@@ -1611,7 +1644,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
         this.guardandoFila = false;
         // La fila sigue abierta con la misma URL: lo siguiente suele ser otra acción en la
         // misma publicación. "Qué hizo" se limpia para no duplicar sin querer.
-        this.nuevaFila = { urlParticipacion: data.urlParticipacion, motivo: '', modo: 'REPETIDA_PERMITIDA' };
+        this.nuevaFila = { urlParticipacion: data.urlParticipacion, motivo: '', modo: 'REPETIDA_PERMITIDA', cantidad: 1 };
         this.cargarGrupos();
       },
       error: err => {

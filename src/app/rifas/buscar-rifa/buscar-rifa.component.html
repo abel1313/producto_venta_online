@@ -40,7 +40,7 @@
     <div class="br-card" *ngFor="let r of rifas">
 
       <div class="br-card__header">
-        <span class="br-card__id">Rifa #{{ r.id }}</span>
+        <span class="br-card__id">{{ r.descripcion ? r.descripcion + ' · #' + r.id : 'Rifa #' + r.id }}</span>
         <div class="br-card__badges">
           <span class="br-card__badge" *ngIf="r.tipo === 'DIARIA'">☀️ Diaria</span>
           <span class="br-card__badge" *ngIf="r.tipo === 'MENSUAL'">📅 Mensual{{ r.mesReferencia ? ' · ' + r.mesReferencia : '' }}</span>

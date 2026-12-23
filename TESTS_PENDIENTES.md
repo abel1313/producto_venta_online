@@ -25,6 +25,53 @@ Debe comprobar:
 - Ir pagando ya entregado con saldo → sigue «Entregado» y «Falta pagar»; al terminar de pagar no pregunta.
 - Usuario sin la acción «entregar» → no pregunta.
 
+## 2026-12-23 — Rifas por boletos: los campos de cada renglón van de 2 en 2
+
+Dónde: `boletos-rifa.component.scss` (`.bg-part` del alta y `.bp-fila--nueva` de «Agregar boleto»).
+
+Debe comprobar:
+- En pantalla ancha, cada renglón queda en dos líneas: «URL de la publicación» | «¿Qué hizo?» arriba, «Única/Se repite» | «Boletos [n]» abajo, con ✕ (o ✔ ✕) a la derecha de Boletos.
+- Ningún campo queda solo en una línea aparte.
+- Con varios renglones en el alta, una línea punteada separa cada renglón.
+- En celular (≤ 640 px): URL y ¿Qué hizo? completas, una debajo de otra; Única/Se repite y Boletos juntas en la misma línea.
+
+## 2026-12-23 — Rifas por boletos: cuántos boletos también al dar de alta al participante
+
+Dónde vive: `BoletosRifaComponent` (`grupoParticipaciones[].cantidad`, `boletosDelFormulario`, `guardarGrupo`) y el formulario «Red social» de `boletos-rifa.component.html`.
+
+Debe comprobar:
+- Cada renglón del alta trae el campo «Boletos» con 1.
+- Un renglón con Boletos = 3 → el botón dice «Guardar 3 boleto(s)» y al guardar el participante queda con 3 🎟️.
+- Dos renglones (2 y 1) → «Guardar 3 boleto(s)».
+- Boletos = 0 o 51 → aviso «Revisa cuántos boletos — En el renglón N pon un número de 1 a 50.» y no se manda nada.
+- «＋ Otro boleto» arranca el renglón nuevo con Boletos = 1.
+- El aviso «Boletos cargados» dice el total sumado (ej. «Se sumaron 3 boleto(s).»).
+
+### 2026-12-23 — Rifas por boletos: agregar varios boletos iguales de una vez
+Dónde vive: `BoletosRifaComponent` (`nuevaFila.cantidad`, `guardarNuevaFila`, `enviarNuevaFila`, `MAXIMO_BOLETOS_DE_UNA_VEZ`), campo «Boletos» en la fila nueva de cada red, `INuevaParticipacion.cantidad`.
+
+Debe comprobar:
+- [ ] Red con 7 boletos: abrir «＋ Agregar boleto», poner URL, qué hizo y Boletos = 4, ✔ → el contador pasa a 11 y salen 4 filas nuevas iguales.
+- [ ] Sin tocar el campo (queda 1) → suma 1, como antes.
+- [ ] Boletos = 0, 51 o vacío → aviso «Revisa cuántos boletos» y no se manda nada.
+- [ ] Después de guardar, la fila sigue abierta con la misma URL, «Se repite» y Boletos vuelve a 1.
+- [ ] Única con una URL que ya existía en otra persona → sale el aviso de siempre; si se acepta cargarla igual, se cargan las 4.
+- [ ] Enter en el campo Boletos guarda igual que el ✔.
+- [ ] En celular la fila se acomoda sin salirse de la pantalla.
+
+### 2026-12-23 — Rifas por boletos: se les puede poner nombre
+Dónde vive: `BoletosRifaComponent` (`configNombre`, `crearRifa`, `guardarRangoBoletos`, `guardarYContinuar`, `hayCambiosSinGuardar`, `etiquetaRifa`), `IConfigurarRifa.descripcion`, `RifaService.actualizarConfiguracion`, tarjeta de `buscar-rifa`.
+
+Debe comprobar:
+- [ ] Nueva rifa con nombre "Rifa de Navidad" → al crearla, el selector de arriba dice «Rifa de Navidad · #N · fecha a fecha».
+- [ ] Nueva rifa sin nombre → el selector dice «Rifa #N · …» como antes.
+- [ ] El campo no deja escribir más de 80 letras.
+- [ ] Rifa abierta: cambiar el nombre → sale «Sin guardar» y el botón «Guardar cambios»; al guardar, el selector muestra el nombre nuevo y vuelve a «Guardado».
+- [ ] Borrar el nombre y guardar → vuelve a «Rifa #N».
+- [ ] Cambiar solo el nombre y darle al paso 2 (Boletos) → lo guarda antes de pasar.
+- [ ] Al recargar la página la rifa sigue con su nombre.
+- [ ] Buscar rifas: la tarjeta muestra «Nombre · #N» si tiene nombre y «Rifa #N» si no.
+
 ### 2026-12-23 — Venta directa: el botón Cobrar dice lo que pasa con el dinero
 Dónde vive: `VentaDirectaComponent.textoDelBotonCobrar` (`venta-directa.component.ts`), usado en el botón de arriba (`venta-directa.component.html`).
 

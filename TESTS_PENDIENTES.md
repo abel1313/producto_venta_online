@@ -8,6 +8,17 @@ Formato de cada entrada:
 
 ```
 
+
+## 2026-12-23 — Rifas por boletos: los campos de cada renglón van de 2 en 2
+
+Dónde: `boletos-rifa.component.scss` (`.bg-part` del alta y `.bp-fila--nueva` de «Agregar boleto»).
+
+Debe comprobar:
+- En pantalla ancha, cada renglón queda en dos líneas: «URL de la publicación» | «¿Qué hizo?» arriba, «Única/Se repite» | «Boletos [n]» abajo, con ✕ (o ✔ ✕) a la derecha de Boletos.
+- Ningún campo queda solo en una línea aparte.
+- Con varios renglones en el alta, una línea punteada separa cada renglón.
+- En celular (≤ 480 px): URL y ¿Qué hizo? completas, una debajo de otra; Única/Se repite y Boletos juntas en la misma línea.
+
 ## 2026-12-23 — Rifas por boletos: cuántos boletos también al dar de alta al participante
 
 Dónde vive: `BoletosRifaComponent` (`grupoParticipaciones[].cantidad`, `boletosDelFormulario`, `guardarGrupo`) y el formulario «Red social» de `boletos-rifa.component.html`.

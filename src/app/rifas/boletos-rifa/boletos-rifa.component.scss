@@ -1030,19 +1030,25 @@
   &--activa { border-color: var(--app-accent); background: var(--app-accent-soft); }
 }
 
-// Un renglón por participación: url + qué hizo + cómo se valida
+// Un renglón por participación, de 2 en 2:
+//   URL de la publicación | ¿Qué hizo?
+//   Única / Se repite     | Boletos [n]        ✕
 .bg-part {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: .4rem;
   align-items: center;
+  padding-bottom: .45rem;
+  border-bottom: 1px dashed var(--card-border);
 
-  &__url    { flex: 3 1 14rem; }
-  &__motivo { flex: 2 1 9rem; }
-  &__modo   { flex: 1 1 11rem; }
+  &__url    { grid-column: 1; grid-row: 1; min-width: 0; }
+  &__motivo { grid-column: 2; grid-row: 1; min-width: 0; }
+  &__modo   { grid-column: 1; grid-row: 2; width: 100%; min-width: 0; }
 
   &__cantidad {
-    flex: 0 0 auto;
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
     display: flex;
     align-items: center;
     gap: .3rem;
@@ -1051,8 +1057,11 @@
   }
   &__cantidad-input { width: 4.2rem; text-align: center; }
 
+  // Comparte la celda de Boletos, pegado a la derecha
   &__quitar {
-    flex: 0 0 auto;
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
     width: 1.9rem;
     height: 1.9rem;
     border: 1px solid var(--card-border);
@@ -1257,10 +1266,20 @@
   border-radius: 7px;
   background: var(--form-section-bg);
 
+  // Boleto nuevo, de 2 en 2: URL | ¿Qué hizo?  /  Única o se repite | Boletos [n]  ✔ ✕
   &--nueva {
     margin-bottom: .45rem;
     border: 1.5px dashed var(--app-accent);
     background: transparent;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .4rem;
+
+    .bp-fila__url-input  { grid-column: 1; grid-row: 1; }
+    .bp-fila__que-input  { grid-column: 2; grid-row: 1; }
+    .bp-fila__modo-input { grid-column: 1; grid-row: 2; width: 100%; min-width: 0; }
+    .bp-fila__cantidad   { grid-column: 2; grid-row: 2; justify-self: start; }
+    .bp-fila__acciones   { grid-column: 2; grid-row: 2; justify-self: end; margin-left: 0; }
   }
 
   &__url {
@@ -1355,3 +1374,16 @@
 /* Artículo que aparece en la búsqueda del administrador pero no se puede rifar (deshabilitado, sin stock o sin foto): se ve apagado y dice por qué. */
 .br-resultado--bloqueado { opacity: .6; cursor: not-allowed; }
 .br-resultado__motivo { color: var(--pk-danger); font-weight: 600; }
+
+// Celular angosto: la URL y ¿Qué hizo? van completas, una debajo de otra;
+// Única/Se repite y Boletos siguen juntos en el mismo renglón.
+@media (max-width: 480px) {
+  .bg-part,
+  .bp-fila--nueva {
+    .bg-part__url, .bp-fila__url-input    { grid-column: 1 / -1; grid-row: 1; }
+    .bg-part__motivo, .bp-fila__que-input { grid-column: 1 / -1; grid-row: 2; }
+    .bg-part__modo, .bp-fila__modo-input  { grid-row: 3; }
+    .bg-part__cantidad, .bg-part__quitar,
+    .bp-fila__cantidad, .bp-fila__acciones { grid-row: 3; }
+  }
+}

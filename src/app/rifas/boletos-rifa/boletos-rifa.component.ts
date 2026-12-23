@@ -33,6 +33,8 @@ Chart.register(ArcElement, PieController, ChartDataLabels);
 type PasoPlataformas = 'configurar' | 'boletos' | 'ruleta' | 'ganador';
 
 const HORA_CIERRE_POR_DEFECTO = '20:00';
+/** Tope de boletos iguales de una vez en la fila "agregar boleto" (el back valida lo mismo). */
+const MAXIMO_BOLETOS_DE_UNA_VEZ = 50;
 
 /** Tamaño de página del buscador de premios: se piden de 10 en 10 conforme se hace scroll. */
 const TAM_PAGINA_BUSQUEDA = 10;
@@ -1582,14 +1584,14 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
 
   /** `claveGrupo` de la red donde está abierta la fila nueva; null = ninguna. */
   agregandoEnGrupo: string | null = null;
-  nuevaFila: INuevaParticipacion = { urlParticipacion: '', motivo: '', modo: 'UNICA' };
+  nuevaFila: INuevaParticipacion = { urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 };
   guardandoFila = false;
 
   abrirNuevaFila(g: IGrupoBoletosPerfil): void {
     this.cancelarEdicionFila();
     this.mostrarFormGrupo = false;
     this.agregandoEnGrupo = this.claveGrupo(g);
-    this.nuevaFila = { urlParticipacion: '', motivo: '', modo: 'UNICA' };
+    this.nuevaFila = { urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 };
   }
 
   cancelarNuevaFila(): void {
@@ -1608,7 +1610,12 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     const motivo = (this.nuevaFila.motivo ?? '').trim();
     if (!url)    { this.avisar('Falta la publicación', 'Pega la URL de la publicación.'); return; }
     if (!motivo) { this.avisar('Falta qué hizo', 'Escribe qué hizo (compartió, comentó…).'); return; }
-    this.enviarNuevaFila(g, { urlParticipacion: url, motivo, modo: this.nuevaFila.modo ?? 'UNICA' });
+    const cantidad = Number(this.nuevaFila.cantidad ?? 1);
+    if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > MAXIMO_BOLETOS_DE_UNA_VEZ) {
+      this.avisar('Revisa cuántos boletos', `Pon un número de 1 a ${MAXIMO_BOLETOS_DE_UNA_VEZ}.`);
+      return;
+    }
+    this.enviarNuevaFila(g, { urlParticipacion: url, motivo, modo: this.nuevaFila.modo ?? 'UNICA', cantidad });
   }
 
   private enviarNuevaFila(g: IGrupoBoletosPerfil, data: INuevaParticipacion): void {
@@ -1621,7 +1628,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
         this.guardandoFila = false;
         // La fila sigue abierta con la misma URL: lo siguiente suele ser otra acción en la
         // misma publicación. "Qué hizo" se limpia para no duplicar sin querer.
-        this.nuevaFila = { urlParticipacion: data.urlParticipacion, motivo: '', modo: 'REPETIDA_PERMITIDA' };
+        this.nuevaFila = { urlParticipacion: data.urlParticipacion, motivo: '', modo: 'REPETIDA_PERMITIDA', cantidad: 1 };
         this.cargarGrupos();
       },
       error: err => {

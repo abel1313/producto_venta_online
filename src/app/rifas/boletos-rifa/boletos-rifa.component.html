@@ -399,6 +399,12 @@
                 <option value="UNICA">Única</option>
                 <option value="REPETIDA_PERMITIDA">Se repite</option>
               </select>
+              <label class="bp-fila__cantidad" title="Cuántos boletos iguales se agregan">
+                <span>Boletos</span>
+                <input class="bg-input bp-fila__cantidad-input" type="number" min="1" max="50" step="1"
+                       aria-label="Cuántos boletos" [(ngModel)]="nuevaFila.cantidad"
+                       (keyup.enter)="guardarNuevaFila(g)" />
+              </label>
               <span class="bp-fila__acciones">
                 <button type="button" class="bp-icono bp-icono--ok" title="Guardar boleto"
                         [disabled]="guardandoFila" (click)="guardarNuevaFila(g)">{{ guardandoFila ? '…' : '✔' }}</button>

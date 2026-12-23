@@ -8,6 +8,18 @@ Formato de cada entrada:
 
 ```
 
+## 2026-12-23 — Rifas por boletos: cuántos boletos también al dar de alta al participante
+
+Dónde vive: `BoletosRifaComponent` (`grupoParticipaciones[].cantidad`, `boletosDelFormulario`, `guardarGrupo`) y el formulario «Red social» de `boletos-rifa.component.html`.
+
+Debe comprobar:
+- Cada renglón del alta trae el campo «Boletos» con 1.
+- Un renglón con Boletos = 3 → el botón dice «Guardar 3 boleto(s)» y al guardar el participante queda con 3 🎟️.
+- Dos renglones (2 y 1) → «Guardar 3 boleto(s)».
+- Boletos = 0 o 51 → aviso «Revisa cuántos boletos — En el renglón N pon un número de 1 a 50.» y no se manda nada.
+- «＋ Otro boleto» arranca el renglón nuevo con Boletos = 1.
+- El aviso «Boletos cargados» dice el total sumado (ej. «Se sumaron 3 boleto(s).»).
+
 ### 2026-12-23 — Rifas por boletos: agregar varios boletos iguales de una vez
 Dónde vive: `BoletosRifaComponent` (`nuevaFila.cantidad`, `guardarNuevaFila`, `enviarNuevaFila`, `MAXIMO_BOLETOS_DE_UNA_VEZ`), campo «Boletos» en la fila nueva de cada red, `INuevaParticipacion.cantidad`.
 

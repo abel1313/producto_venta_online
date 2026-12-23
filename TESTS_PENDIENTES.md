@@ -8,6 +8,19 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-23 — Venta directa: el botón Cobrar dice lo que pasa con el dinero
+Dónde vive: `VentaDirectaComponent.textoDelBotonCobrar` (`venta-directa.component.ts`), usado en el botón de arriba (`venta-directa.component.html`).
+
+Debe comprobar:
+- [ ] Contado (cualquier forma de pago) → el botón dice «💰 Cobrar».
+- [ ] Apartado (sin dinero) → «📦 Apartar».
+- [ ] Ir pagando con pago inicial 0 → «💳 Registrar Ir pagando».
+- [ ] Ir pagando con pago inicial menor al total (ej. $100 de $500) → «💳 Abonar».
+- [ ] Ir pagando con pago inicial igual o mayor al total → «💰 Cobrar».
+- [ ] Apartado y luego escribir un enganche > 0 → pasa solo a Ir pagando y el botón cambia a «💳 Abonar».
+- [ ] Cambiar de Ir pagando a Contado → vuelve a «💰 Cobrar» (el pago inicial se pone en 0).
+- [ ] Al limpiar la venta → «💰 Cobrar».
+
 ### 2026-12-22 — El menú izquierdo sale de la base (y se edita en Menús y submenús)
 Dónde vive: `navbar.component.ts` (`cargarMenu`, `armarMenu`, `grupoDeUnaSolaPantallaComoEnlace`, `computeActiveGroup`, `activaSoloExacta`), `navbar.component.html`, `UsuarioService.menuSinSesion`, `menu-admin/gestion` («¿Quién la ve en el menú?» y «Sale en el menú»), ruta `escaner-qr` con `data.pantalla: 'escaner-qr'`.
 

@@ -48,8 +48,8 @@ export class AppComponent implements OnInit, AfterViewInit {
               private readonly datosLegalesService: DatosLegalesService,
               private readonly reglasNegocio: ReglasNegocioService,
   ) {
-    // Textos del pie del ticket («⚙️ Reglas del negocio»); si el back no responde quedan los de siempre.
-    this.reglasNegocio.publicas$.subscribe(reglas => fijarTextosDelTicket(reglas.textoGraciasTicket, reglas.textoGarantiaTicket));
+    // Texto de gracias del pie del ticket («⚙️ Reglas del negocio»); si el back no responde queda el de siempre.
+    this.reglasNegocio.publicas$.subscribe(reglas => fijarTextosDelTicket(reglas.textoGraciasTicket));
     this.themeService.init(); // aplica la clase al body antes de pintar la vista
     this.temaService.init(); // trae la personalización guardada y la aplica
 

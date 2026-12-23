@@ -80,8 +80,14 @@ function filaDeCorreo(el: HTMLElement): string {
       const etiqueta = it.querySelector('.qr-label')?.textContent?.trim() ?? '';
       return `<td align="center" style="padding:6px 8px;">${img ? `<img src="${esc(img.getAttribute('src') ?? '')}" width="80" height="80" alt="QR ${esc(etiqueta)}" style="display:block;border:1px solid ${LINEA};border-radius:6px;">` : ''}`
         + `<div style="font-size:11px;color:${GRIS};margin-top:4px;">${esc(etiqueta)}</div></td>`;
-    }).join('');
-    return `<tr><td align="center"><table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr>${celdas}</tr></table></td></tr>`;
+    });
+    // De 2 en 2, como en el ticket impreso (dueño, 2026-12-23); si sobra uno, va centrado en su propia fila.
+    const filasQr: string[] = [];
+    for (let i = 0; i < celdas.length; i += 2) {
+      const par = celdas.slice(i, i + 2);
+      filasQr.push(par.length === 2 ? `<tr>${par.join('')}</tr>` : `<tr>${par[0].replace('<td align="center"', '<td colspan="2" align="center"')}</tr>`);
+    }
+    return `<tr><td align="center"><table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">${filasQr.join('')}</table></td></tr>`;
   }
   if (c.contains('centro')) {
     const chico = (el.getAttribute('style') ?? '').includes('font-size:9px');

@@ -400,7 +400,7 @@ export const AYUDAS_PANTALLAS: AyudaPantalla[] = [
     paraQue: [
       'Cambiar cuántos días tiene el cliente para recoger, o cuándo se cancela solo un pedido pendiente.',
       'Ajustar la comisión de la terminal o agregar un plan de meses sin intereses.',
-      'Cambiar el texto de gracias o de garantía del ticket, o cómo se presenta el bot.',
+      'Cambiar el texto de gracias del ticket, o cómo se presenta el bot.',
     ],
     diferencia: [{
       pantalla: 'Negocio & Contactos',

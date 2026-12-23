@@ -9,6 +9,22 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-23 — Ticket sin la línea de garantía y con los QR de 2 en 2
+
+Qué se hizo: el pie del ticket ya no imprime «Garantía de 90 días desde que lo recibes» (el cliente acepta la garantía con
+el aviso de privacidad y los términos), y los QR de «Síguenos» van en filas de 2 (antes 3 arriba y 1 abajo). Pedido del
+dueño. Aplica a los 4 tickets (venta, abono, liquidado, cancelación) porque todos salen de la misma plantilla, y al correo.
+Dónde: `shared/ticket.util.ts` (`generarHtmlTicket`, `fijarTextosDelTicket`, CSS `.qr-row` en `imprimirTicket`),
+`shared/ticket-correo.util.ts` (`filaDeCorreo`, caso `qr-row`), `AppComponent`.
+
+Debe comprobar:
+- Ticket de venta, abono, liquidado y cancelación → después de «¡Gracias por tu compra!» no sale ninguna línea de garantía.
+- Con la regla TEXTO_GARANTIA_TICKET cambiada en «Reglas del negocio» → el ticket sigue sin línea de garantía.
+- Con 4 QR configurados → 2 filas de 2, centradas, cada uno con su etiqueta debajo.
+- Con 3 o 5 QR → filas de 2 y el último solo, centrado. Con 2 → una fila. Con 1 → centrado. Con 0 → no sale «Síguenos».
+- Correo del ticket con 4 QR → tabla de 2 filas × 2; con 3 → el tercero centrado en su fila (colspan 2).
+- El texto de WhatsApp no cambia (nunca llevó garantía ni QR).
+
 ## 2026-12-23 — Hotfix: al Liquidar o Dar abono desde la card sí pregunta «¿Ya se lo llevó?» aunque la card ya no salga
 
 Dónde: `MisPedidosComponent.alCobrarCredito()` y `preguntarEntregaSegunDetalle()`.

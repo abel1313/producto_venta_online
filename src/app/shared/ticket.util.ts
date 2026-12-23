@@ -76,15 +76,15 @@ export function fijarDatosNegocioTicket(d: ITicketNegocio | null): void {
 }
 
 /**
- * Textos del pie del ticket, configurables en «⚙️ Reglas del negocio» (2026-12-22). Los fija AppComponent
- * con `GET /v1/reglas-negocio/publicas`; mientras no llegan, valen los de siempre.
+ * Texto del pie del ticket, configurable en «⚙️ Reglas del negocio» (2026-12-22). Lo fija AppComponent
+ * con `GET /v1/reglas-negocio/publicas`; mientras no llega, vale el de siempre.
+ * El ticket ya no imprime la garantía (dueño, 2026-12-23): el cliente la acepta con el aviso de privacidad y los
+ * términos, así que la regla TEXTO_GARANTIA_TICKET ya no sale en ningún ticket.
  */
 let textoGraciasTicket = '¡Gracias por tu compra!';
-let textoGarantiaTicket = 'Garantía de 90 días desde que lo recibes';
 
-export function fijarTextosDelTicket(gracias: string, garantia: string): void {
+export function fijarTextosDelTicket(gracias: string): void {
   textoGraciasTicket = gracias;
-  textoGarantiaTicket = garantia;
 }
 
 const esc = (t: unknown): string => escaparHtml(t);
@@ -298,7 +298,6 @@ export function generarHtmlTicket(d: ITicketData): string {
     ${filaSaldoAFavor}${filaPago}
     <div class="linea"></div>
     <div class="centro">${esc(textoGraciasTicket)}</div>
-    <div class="centro" style="font-size:9px">${esc(textoGarantiaTicket)}</div>
     ${seccionQr}
   `;
 }
@@ -374,7 +373,9 @@ export function imprimirTicket(htmlTicket: string): void {
           .total    { font-weight: bold; font-size: 12px; }
           .centro   { text-align: center; }
           .bold     { font-weight: bold; }
-          .qr-row   { display: flex; justify-content: center; gap: 10px; padding: 5px 0; flex-wrap: wrap; }
+          /* Los QR van de 2 en 2 (dueño, 2026-12-23): con 4 salen dos filas de 2; si son impares, el último va centrado. */
+          .qr-row   { display: grid; grid-template-columns: repeat(2, auto); justify-content: center; column-gap: 24px; row-gap: 6px; padding: 5px 0; }
+          .qr-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
           .qr-item  { display: flex; flex-direction: column; align-items: center; }
           .qr-label { font-size: 9px; text-align: center; margin-top: 2px; }
         </style>

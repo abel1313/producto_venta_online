@@ -1275,6 +1275,16 @@
   &__url-input  { flex: 3 1 12rem; min-width: 0; }
   &__que-input  { flex: 2 1 9rem; min-width: 0; }
   &__modo-input { flex: 0 0 auto; }
+  // Cuántos boletos iguales se agregan de una vez (1 a 50)
+  &__cantidad {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: .3rem;
+    font-size: .75rem;
+    color: var(--card-text-muted);
+  }
+  &__cantidad-input { width: 4.2rem; text-align: center; }
 
   &__acciones { display: flex; gap: .15rem; margin-left: auto; }
 }

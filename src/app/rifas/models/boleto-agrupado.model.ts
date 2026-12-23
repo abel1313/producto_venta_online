@@ -84,6 +84,8 @@ export interface INuevaParticipacion {
   urlParticipacion: string;
   motivo?:          string | null;
   modo?:            ModoDeCarga;
+  /** Solo al agregar en una red que ya existe: cuántos boletos iguales se crean (1 a 50). */
+  cantidad?:        number;
 }
 
 /** `POST /v1/rifas/{rifaId}/boletos-agrupados` */

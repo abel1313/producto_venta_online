@@ -8,6 +8,18 @@ Formato de cada entrada:
 
 ```
 
+### 2026-12-23 — Rifas por boletos: agregar varios boletos iguales de una vez
+Dónde vive: `BoletosRifaComponent` (`nuevaFila.cantidad`, `guardarNuevaFila`, `enviarNuevaFila`, `MAXIMO_BOLETOS_DE_UNA_VEZ`), campo «Boletos» en la fila nueva de cada red, `INuevaParticipacion.cantidad`.
+
+Debe comprobar:
+- [ ] Red con 7 boletos: abrir «＋ Agregar boleto», poner URL, qué hizo y Boletos = 4, ✔ → el contador pasa a 11 y salen 4 filas nuevas iguales.
+- [ ] Sin tocar el campo (queda 1) → suma 1, como antes.
+- [ ] Boletos = 0, 51 o vacío → aviso «Revisa cuántos boletos» y no se manda nada.
+- [ ] Después de guardar, la fila sigue abierta con la misma URL, «Se repite» y Boletos vuelve a 1.
+- [ ] Única con una URL que ya existía en otra persona → sale el aviso de siempre; si se acepta cargarla igual, se cargan las 4.
+- [ ] Enter en el campo Boletos guarda igual que el ✔.
+- [ ] En celular la fila se acomoda sin salirse de la pantalla.
+
 ### 2026-12-23 — Rifas por boletos: se les puede poner nombre
 Dónde vive: `BoletosRifaComponent` (`configNombre`, `crearRifa`, `guardarRangoBoletos`, `guardarYContinuar`, `hayCambiosSinGuardar`, `etiquetaRifa`), `IConfigurarRifa.descripcion`, `RifaService.actualizarConfiguracion`, tarjeta de `buscar-rifa`.
 

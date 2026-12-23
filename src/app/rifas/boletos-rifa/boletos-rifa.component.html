@@ -447,7 +447,7 @@
 
             <div class="bg-form__fila">
               <label class="bg-label">
-                Boletos — un renglón por cada cosa que hizo
+                Boletos — un renglón por cada cosa que hizo, con cuántos boletos deja
                 <span class="bg-contador" *ngIf="boletosDelFormulario">{{ boletosDelFormulario }} boleto(s)</span>
               </label>
 
@@ -462,6 +462,11 @@
                   <option value="UNICA">Única</option>
                   <option value="REPETIDA_PERMITIDA">Se repite</option>
                 </select>
+                <label class="bg-part__cantidad" title="Cuántos boletos iguales deja este renglón">
+                  <span>Boletos</span>
+                  <input class="bg-input bg-part__cantidad-input" type="number" min="1" max="50" step="1"
+                         aria-label="Cuántos boletos" [(ngModel)]="p.cantidad" />
+                </label>
                 <button type="button" class="bg-part__quitar"
                         (click)="quitarRenglonParticipacion(i)" title="Quitar este renglón">✕</button>
               </div>

@@ -1464,7 +1464,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
   grupoPlataforma: PlataformaBoleto | '' = '';
   grupoUrlPerfil     = '';
   /** Cada renglón es un boleto. Arranca con uno para que no haya que apretar "+" primero. */
-  grupoParticipaciones: INuevaParticipacion[] = [{ urlParticipacion: '', motivo: '', modo: 'UNICA' }];
+  grupoParticipaciones: INuevaParticipacion[] = [{ urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 }];
   guardandoGrupo     = false;
 
   abrirFormGrupo(): void {
@@ -1473,7 +1473,7 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     this.cancelarEdicionFila();
     this.grupoPlataforma      = '';
     this.grupoUrlPerfil       = '';
-    this.grupoParticipaciones = [{ urlParticipacion: '', motivo: '', modo: 'UNICA' }];
+    this.grupoParticipaciones = [{ urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 }];
     this.mostrarFormGrupo     = true;
   }
 
@@ -1486,13 +1486,13 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     // publicación (compartió y además comentó). Si es otra publicación, se reemplaza.
     const anterior = this.grupoParticipaciones[this.grupoParticipaciones.length - 1];
     const url = (anterior?.urlParticipacion ?? '').trim();
-    this.grupoParticipaciones.push({ urlParticipacion: url, motivo: '', modo: url ? 'REPETIDA_PERMITIDA' : 'UNICA' });
+    this.grupoParticipaciones.push({ urlParticipacion: url, motivo: '', modo: url ? 'REPETIDA_PERMITIDA' : 'UNICA', cantidad: 1 });
   }
 
   quitarRenglonParticipacion(i: number): void {
     this.grupoParticipaciones.splice(i, 1);
     if (this.grupoParticipaciones.length === 0) {
-      this.grupoParticipaciones.push({ urlParticipacion: '', motivo: '', modo: 'UNICA' });
+      this.grupoParticipaciones.push({ urlParticipacion: '', motivo: '', modo: 'UNICA', cantidad: 1 });
     }
   }
 
@@ -1506,9 +1506,16 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
     fila.modo = yaEstaArriba ? 'REPETIDA_PERMITIDA' : 'UNICA';
   }
 
-  /** Cuántos boletos va a sumar este alta: uno por URL llena. */
+  /** Cuántos boletos va a sumar este alta: los de cada renglón con URL (un número inválido cuenta 1). */
   get boletosDelFormulario(): number {
-    return this.grupoParticipaciones.filter(p => (p.urlParticipacion ?? '').trim()).length;
+    return this.grupoParticipaciones
+      .filter(p => (p.urlParticipacion ?? '').trim())
+      .reduce((total, p) => total + (this.esCantidadValida(p.cantidad) ? Number(p.cantidad) : 1), 0);
+  }
+
+  private esCantidadValida(cantidad: number | null | undefined): boolean {
+    const numero = Number(cantidad ?? 1);
+    return Number.isInteger(numero) && numero >= 1 && numero <= MAXIMO_BOLETOS_DE_UNA_VEZ;
   }
 
   guardarGrupo(): void {
@@ -1529,6 +1536,14 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
       this.avisar('Falta qué hizo', `Escribe qué hizo en el boleto ${sinQueHizo + 1} (compartió, comentó…).`);
       return;
     }
+    const conCantidadMala = this.grupoParticipaciones.findIndex(p =>
+      (p.urlParticipacion ?? '').trim() && !this.esCantidadValida(p.cantidad));
+    if (conCantidadMala >= 0) {
+      this.avisar('Revisa cuántos boletos',
+        `En el renglón ${conCantidadMala + 1} pon un número de 1 a ${MAXIMO_BOLETOS_DE_UNA_VEZ}.`);
+      return;
+    }
+    const boletosQueSeSuman = this.boletosDelFormulario;
 
     this.guardandoGrupo = true;
     this.rifaService.cargarBoletosAgrupados(rifaId, {
@@ -1540,13 +1555,14 @@ export class BoletosRifaComponent implements OnInit, OnDestroy {
         .map(p => ({
           urlParticipacion: p.urlParticipacion.trim(),
           motivo:           (p.motivo ?? '').trim() || null,
-          modo:             p.modo ?? 'UNICA'
+          modo:             p.modo ?? 'UNICA',
+          cantidad:         Number(p.cantidad ?? 1)
         }))
     }).subscribe({
       next: () => {
         this.guardandoGrupo   = false;
         this.mostrarFormGrupo = false;
-        this.avisarOk('Boletos cargados', `Se sumaron ${this.boletosDelFormulario} boleto(s).`);
+        this.avisarOk('Boletos cargados', `Se sumaron ${boletosQueSeSuman} boleto(s).`);
         this.cargarGrupos();
       },
       error: err => {

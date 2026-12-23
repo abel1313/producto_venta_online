@@ -106,7 +106,7 @@
         <button class="vd-btn-cobrar" type="button"
                 [disabled]="!puedeCobrar"
                 (click)="cobrar()">
-          💰 Cobrar
+          {{ textoDelBotonCobrar }}
         </button>
       </div>
       <small class="vd-modal__error" *ngIf="nombreReceptorInvalido">

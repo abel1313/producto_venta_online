@@ -71,7 +71,7 @@ export class AgregarComponent implements OnInit, OnDestroy {
   tallasNum: TallaNumeral[] = Array.from({ length: 50 }, (_, i) => ({
     num: i + 1,
     checked: false,
-    stock: 0
+    stock: 1
   }));
 
   // ── Modal tallas por letras ────────────────────────────────────────
@@ -137,7 +137,48 @@ export class AgregarComponent implements OnInit, OnDestroy {
     this.productos = [];
     this.quitarPrecargados();
     this.precargarDelModelo(p);
-    this.cargarStockDisponible();
+    this.cargarStockDisponible(sd => this.precargarStockLibre(sd));
+  }
+
+  /**
+   * El stock nace con lo libre del producto (QA 2026-12-24, pedido del dueño: «Arréglalo»). Antes
+   * nacía vacío y, como el color y la marca ya venían del producto, el botón de guardar se
+   * prendía y el artículo se iba con stock 0 sin aviso. Es la misma propuesta que el modal de
+   * «Agregar varios artículos»: un artículo se lleva todo lo libre. Solo llena si el campo sigue
+   * vacío o con lo que se precargó antes: no pisa lo que se escribió a mano. Con tallas no se
+   * llena, porque arriba con stock cuenta como un artículo más; ahí cada talla nace con 1.
+   */
+  private precargarStockLibre(sd: IStockDisponible): void {
+    const controlStock = this.form.get('stock');
+    if (!controlStock || !this.stockSigueComoSePrecargo) return;
+    const libre = Math.max(sd.disponible, 0);
+    if (this.variantesExtras.length > 0 || libre === 0) {
+      controlStock.setValue(null);
+      this.stockPrecargado = null;
+      return;
+    }
+    controlStock.setValue(libre);
+    this.stockPrecargado = libre;
+  }
+
+  /** Lo que se puso solo en el stock; `null` si no se puso nada o ya se cambió a mano. */
+  private stockPrecargado: number | null = null;
+
+  /** El stock está vacío o con lo que se precargó: se puede volver a llenar o vaciar solo. */
+  private get stockSigueComoSePrecargo(): boolean {
+    const valorDelStock = this.form.get('stock')?.value;
+    return valorDelStock == null || valorDelStock === '' || valorDelStock === this.stockPrecargado;
+  }
+
+  /** Al agregar o quitar tallas: con tallas se vacía el stock de arriba; sin ellas vuelve lo libre. */
+  private acomodarStockDeArribaConTallas(): void {
+    if (!this.stockSigueComoSePrecargo) return;
+    if (this.variantesExtras.length > 0) {
+      this.form.get('stock')?.setValue(null);
+      this.stockPrecargado = null;
+    } else if (this.stockDisponible) {
+      this.precargarStockLibre(this.stockDisponible);
+    }
   }
 
   /**
@@ -175,6 +216,10 @@ export class AgregarComponent implements OnInit, OnDestroy {
   private precargados: Record<string, string> = {};
 
   private quitarPrecargados(): void {
+    if (this.stockPrecargado != null && this.form.get('stock')?.value === this.stockPrecargado) {
+      this.form.get('stock')?.setValue(null);
+    }
+    this.stockPrecargado = null;
     for (const [campo, valor] of Object.entries(this.precargados)) {
       const control = this.form.get(campo);
       if (control && control.value === valor) control.setValue('');
@@ -331,7 +376,7 @@ export class AgregarComponent implements OnInit, OnDestroy {
 
   alCerrarAltaArticulos(guardo: boolean): void {
     this.modeloParaArticulos = null;
-    if (guardo) this.cargarStockDisponible();
+    if (guardo) this.cargarStockDisponible(sd => this.precargarStockLibre(sd));
   }
 
   limpiarProducto(): void {
@@ -437,6 +482,7 @@ export class AgregarComponent implements OnInit, OnDestroy {
       ...this.variantesExtras.filter(e => e.source === 'letra')
     ];
     this.modalNumVisible = false;
+    this.acomodarStockDeArribaConTallas();
   }
 
   onStockNumChange(t: TallaNumeral, e: Event): void {
@@ -458,7 +504,7 @@ export class AgregarComponent implements OnInit, OnDestroy {
       id: this.letraNextId++,
       talla: t,
       checked: false,
-      stock: 0
+      stock: 1
     }));
   }
 
@@ -472,7 +518,7 @@ export class AgregarComponent implements OnInit, OnDestroy {
         id: this.letraNextId++,
         talla: item.talla,
         checked: false,
-        stock: 0
+        stock: 1
       });
     } else {
       // Al desmarcar: eliminar el último chip sin marcar duplicado de esta talla
@@ -500,6 +546,7 @@ export class AgregarComponent implements OnInit, OnDestroy {
       ...nuevas
     ];
     this.modalLetraVisible = false;
+    this.acomodarStockDeArribaConTallas();
   }
 
   onStockLetraChange(t: TallaLetra, e: Event): void {
@@ -568,6 +615,7 @@ export class AgregarComponent implements OnInit, OnDestroy {
       if (idx !== -1) this.tallasLetras.splice(idx, 1);
     }
     this.variantesExtras.splice(i, 1);
+    this.acomodarStockDeArribaConTallas();
   }
 
   // ── Imágenes ──────────────────────────────────────────────────────
@@ -784,6 +832,33 @@ export class AgregarComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // Con stock 0 se guardaba sin aviso (QA 2026-12-24). Se puede, para darlo de alta y surtirlo
+    // después, pero que sea a propósito.
+    const articulosSinStock = this.articulosSinStock(incluirBase);
+    if (articulosSinStock > 0) {
+      Swal.fire({
+        icon: 'question',
+        title: articulosSinStock === 1 ? '¿Guardar con stock 0?' : `¿Guardar ${articulosSinStock} artículos con stock 0?`,
+        text: 'No saldrían a la venta hasta que les pongas stock.',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, guardar así',
+        cancelButtonText: 'Ponerle stock'
+      }).then(respuesta => { if (respuesta.isConfirmed) this.enviarArticulos(incluirBase); });
+      return;
+    }
+
+    this.enviarArticulos(incluirBase);
+  }
+
+  /** Cuántos de los artículos que se van a guardar llevan stock 0 o vacío. */
+  private articulosSinStock(incluirBase: boolean): number {
+    const sinStock = (stock: any) => (Number(stock) || 0) === 0;
+    return (incluirBase && sinStock(this.form.value?.stock) ? 1 : 0)
+        + this.variantesExtras.filter(extra => sinStock(extra.form.value?.stock)).length;
+  }
+
+  private enviarArticulos(incluirBase: boolean): void {
+    if (!this.productoSeleccionado) return;
     this.guardando = true;
 
     const productoId = this.productoSeleccionado.idProducto;
@@ -856,12 +931,13 @@ export class AgregarComponent implements OnInit, OnDestroy {
 
   private resetForm(): void {
     this.form.reset();
+    this.stockPrecargado       = null;
     this.productoSeleccionado  = null;
     this.terminoProducto       = '';
     this.imagenesCargadas      = [];
     this.variantesExtras       = [];
     this.palabraClaveSeleccionada = null; // Nuevo — limpia la selección de palabra clave
-    this.tallasNum.forEach(t => { t.checked = false; t.stock = 0; });
+    this.tallasNum.forEach(t => { t.checked = false; t.stock = 1; });
     this.tallasLetras = [];
     if (this.canvasRef) {
       const ctx = this.canvasRef.nativeElement.getContext('2d')!;

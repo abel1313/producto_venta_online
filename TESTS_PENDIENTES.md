@@ -9,6 +9,27 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-24 — Agregar artículo: el stock nace con lo libre y las tallas con 1
+
+Qué se hizo: al elegir un producto en Agregar artículo, el campo Stock se llena con lo libre del producto (antes nacía
+vacío y, como el color y la marca ya venían del producto, se podía guardar con stock 0 sin aviso). Cada talla por letra o
+numérica nace con 1. Con tallas, el stock de arriba se vacía solo (si nadie lo cambió) para no contar un artículo de más.
+Guardar con algún artículo en stock 0 ahora pregunta «¿Guardar con stock 0?». Pedido del dueño («Arréglalo», QA).
+Dónde: `variante/agregar/agregar.component.ts` (`precargarStockLibre`, `stockSigueComoSePrecargo`,
+`acomodarStockDeArribaConTallas`, `quitarPrecargados`, `articulosSinStock`, `guardar` → `enviarArticulos`, `resetForm`).
+
+Debe comprobar:
+- Producto con stock 11 y 8 repartidos (libre 3) → Stock = 3 al elegirlo.
+- Producto con libre 0 → Stock queda vacío; al guardar sale «¿Guardar con stock 0?»; «Ponerle stock» no manda nada.
+- Escribir 2 a mano y luego cambiar de producto → el 2 se queda (no se pisa).
+- Dejar el 3 precargado y cambiar a otro producto con libre 5 → Stock = 5.
+- Marcar tallas S y M → cada una con stock 1, Stock de arriba vacío, botón «Guardar 2 artículos» (no 3).
+- Quitar las dos tallas → Stock de arriba vuelve a 3.
+- Escribir 1 arriba a mano y luego agregar tallas → el 1 se queda y cuenta como artículo.
+- Talla con stock 0 a mano → al guardar pregunta con el número de artículos en 0; «Sí, guardar así» los manda.
+- Guardar con éxito → la pantalla se limpia y el Stock queda vacío; tallas numéricas vuelven a 1.
+- Guardar en el modal «Agregar varios artículos» → al cerrar, el Stock precargado se pone con el nuevo libre.
+
 ## 2026-12-23 — Ticket sin la línea de garantía y con los QR de 2 en 2
 
 Qué se hizo: el pie del ticket ya no imprime «Garantía de 90 días desde que lo recibes» (el cliente acepta la garantía con

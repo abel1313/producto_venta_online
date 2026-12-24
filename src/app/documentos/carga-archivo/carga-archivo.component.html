@@ -77,11 +77,14 @@
 
         <button class="ca-btn ca-btn--upload"
                 type="button"
-                [disabled]="!archivoValido || subiendo"
+                [disabled]="!archivoValido || subiendo || archivoYaProcesado"
                 (click)="subir()">
-          🚀 Subir y procesar
+          {{ archivoYaProcesado ? '✅ Ya procesado' : '🚀 Subir y procesar' }}
         </button>
       </div>
+      <small *ngIf="archivoYaProcesado" class="ca-drop__hint d-block text-end mt-1">
+        Este archivo ya se procesó. Para subir otro, elígelo o pulsa «Limpiar».
+      </small>
 
       <!-- ── Resultado ──────────────────────────────────────────── -->
       <div *ngIf="resultado" class="ca-resultado">

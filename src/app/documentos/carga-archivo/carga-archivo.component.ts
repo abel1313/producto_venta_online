@@ -15,6 +15,12 @@ export class CargaArchivoComponent {
   formatoInvalido = false;
   resultado:      ICargaExcelResponse | null = null;
   dragOver        = false;
+  /**
+   * El archivo elegido ya se procesó: no se deja volver a mandar (QA 2026-12-24, pedido del dueño).
+   * Un segundo clic volvía a sumar el stock de los productos que ya existían. Se limpia al elegir
+   * otro archivo o con «Limpiar».
+   */
+  archivoYaProcesado = false;
 
   private readonly FORMATOS = ['xls', 'xlsx'];
 
@@ -67,19 +73,21 @@ export class CargaArchivoComponent {
     this.formatoInvalido = !this.FORMATOS.includes(ext);
     this.archivo  = file;
     this.resultado = null;
+    this.archivoYaProcesado = false;
   }
 
   limpiar(): void {
     this.archivo        = null;
     this.resultado      = null;
     this.formatoInvalido = false;
+    this.archivoYaProcesado = false;
     if (this.fileInputRef) this.fileInputRef.nativeElement.value = '';
   }
 
   // ── Subir ─────────────────────────────────────────────────────────
 
   subir(): void {
-    if (!this.archivoValido || this.subiendo) return;
+    if (!this.archivoValido || this.subiendo || this.archivoYaProcesado) return;
     this.subiendo  = true;
     this.resultado = null;
 
@@ -87,10 +95,12 @@ export class CargaArchivoComponent {
       next: res => {
         this.resultado = res;
         this.subiendo  = false;
+        this.archivoYaProcesado = true;
       },
       error: (err) => {
         this.subiendo = false;
-        Swal.fire({ icon: 'error', title: 'Error al procesar el archivo', text: (err?.error?.mensaje ?? err?.error?.message) ?? 'No se pudo procesar el archivo.', timer: 2200, showConfirmButton: false });
+        // Se queda abierto hasta que lo cierren: antes se cerraba solo a los 2 s y no se alcanzaba a leer.
+        Swal.fire({ icon: 'error', title: 'Error al procesar el archivo', text: (err?.error?.mensaje ?? err?.error?.message) ?? 'No se pudo procesar el archivo.', confirmButtonText: 'Entendido' });
       }
     });
   }

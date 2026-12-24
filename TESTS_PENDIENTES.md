@@ -9,6 +9,21 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-24 — Cargar Excel: el mismo archivo se procesa una sola vez
+
+Qué se hizo: después de procesar un Excel, el botón cambia a «✅ Ya procesado» y queda bloqueado hasta elegir otro archivo
+o pulsar «Limpiar». Antes seguía activo y un segundo clic volvía a sumar el stock de los productos que ya existían. El
+aviso «Error al procesar el archivo» ya no se cierra solo a los 2 s: se queda hasta pulsar «Entendido». Pedido del dueño en QA.
+Dónde: `documentos/carga-archivo/carga-archivo.component.ts` (`archivoYaProcesado`, `subir`, `setArchivo`, `limpiar`) y su HTML.
+
+Debe comprobar:
+- Procesar un Excel → el botón dice «✅ Ya procesado», está deshabilitado y aparece la nota «Este archivo ya se procesó…».
+- Llamar `subir()` con `archivoYaProcesado = true` → no llama al servicio.
+- Elegir otro archivo (clic o arrastrar) → el botón vuelve a «🚀 Subir y procesar» y se habilita.
+- «Limpiar» → vuelve al estado inicial.
+- Error del back (ej. texto renombrado a .xlsx) → el aviso muestra el `mensaje` y se queda hasta pulsar «Entendido»;
+  el botón sigue activo (no se marcó como procesado).
+
 ## 2026-12-24 — Carga rápida: solo entran fotos
 
 Qué se hizo: al elegir archivos en Carga rápida de imágenes se leen sus primeros bytes y solo entran a la bandeja los JPG,

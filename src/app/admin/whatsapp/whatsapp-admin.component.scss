@@ -31,6 +31,7 @@
 .wa-lista__sub { margin: 2px 0 0; font-size: .8rem; color: var(--app-text-muted); }
 
 .wa-items { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.wa-lista__mas { flex-shrink: 0; padding: 10px 16px; text-align: center; }
 
 .wa-item {
   display: flex; gap: 10px; width: 100%;

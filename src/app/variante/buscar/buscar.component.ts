@@ -559,6 +559,11 @@ export class BuscarComponent implements OnInit, OnDestroy {
   private get paramCodigoGenerado(): boolean | undefined {
     return this.mostrarCodigoGenerado === this.mostrarCodigoReal ? undefined : this.mostrarCodigoGenerado;
   }
+  // Las dos casillas de código marcadas = traer generados (BRD-) y reales. Sin esto el back,
+  // al no recibir codigoGenerado, escondía los generados (QA 2026-12-24).
+  private get paramTodosLosCodigos(): boolean | undefined {
+    return this.mostrarCodigoGenerado && this.mostrarCodigoReal ? true : undefined;
+  }
 
   toggleFiltroAdmin(campo: 'mostrarConStock' | 'mostrarSinStock' | 'mostrarConImagenes'
       | 'mostrarSinImagenes' | 'mostrarHabilitados' | 'mostrarNoHabilitados'
@@ -658,6 +663,7 @@ export class BuscarComponent implements OnInit, OnDestroy {
       conImagenes: this.paramConImagenes,
       habilitado: this.paramHabilitado,
       codigoGenerado: this.paramCodigoGenerado,
+      todosLosCodigos: this.paramTodosLosCodigos,
       fechaDesde: this.fechaDesde || undefined,
       fechaHasta: this.fechaHasta || undefined,
       talla: this.filtroTalla || undefined,

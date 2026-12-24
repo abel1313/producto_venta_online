@@ -53,11 +53,11 @@
     <!-- Resumen (modo lectura) -->
     <div class="ce-detalle" *ngIf="editandoId !== c.id">
       <span class="ce-badge" *ngIf="c.diasNormal">
-        Normal: {{ c.diasNormal }} día(s) · {{ c.horaEntregaNormal }}
+        Normal: {{ c.diasNormal }} día(s) · {{ eco(c.horaEntregaNormal) || c.horaEntregaNormal }}
       </span>
       <span class="ce-badge ce-badge--urg" *ngIf="c.diasUrgente">
-        Urgente: {{ c.diasUrgente }} día(s) · {{ c.horaEntregaUrgente }} · pedir antes de
-        {{ c.horaLimitePedido }} · +${{ c.cargoUrgente | number:'1.2-2' }}
+        Urgente: {{ c.diasUrgente }} día(s) · {{ eco(c.horaEntregaUrgente) || c.horaEntregaUrgente }} · pedir antes de
+        {{ eco(c.horaLimitePedido) || c.horaLimitePedido }} · +${{ c.cargoUrgente | number:'1.2-2' }}
       </span>
       <span class="ce-badge ce-badge--pend" *ngIf="c.diasNormal && !c.diasUrgente">No se puede apurar</span>
       <span class="ce-badge ce-badge--pend" *ngIf="!c.diasNormal">Sin plazos — no se puede pedir</span>
@@ -81,7 +81,7 @@
         </div>
         <p class="ce-nota" *ngIf="form.diasNormal && form.horaEntregaNormal">
           Si te lo piden hoy, lo entregas en <b>{{ form.diasNormal }} día(s)</b> a las
-          <b>{{ form.horaEntregaNormal }}</b>, sin cargo extra.
+          <b>{{ eco(form.horaEntregaNormal) || form.horaEntregaNormal }}</b>, sin cargo extra.
         </p>
       </div>
 

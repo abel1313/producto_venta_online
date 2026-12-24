@@ -9,6 +9,26 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-24 — Flores: precio de especie mayor a $0 y horas de entrega en 12 horas
+
+**Qué se hizo:** en Catálogos › Tipos de flor, el botón «+ Agregar» y el «Guardar» de la edición se apagan
+si el precio por flor es 0 o negativo, y sale «El precio tiene que ser mayor a $0.» bajo el campo.
+Antes el botón se prendía con -5 y al presionarlo no pasaba nada ni avisaba. En Entregas, las horas del
+resumen salen como «6:00 p.m.» en lugar de «18:00:00».
+
+**Dónde vive:** `CatalogosFloresComponent.esPrecioMayorACero`, `precioNoValido`, `guardarEdicion`
+(`src/app/flores/catalogos/`) y `ConfigEntregasComponent` usando `eco()` en el resumen
+(`src/app/flores/entregas/config-entregas.component.html`).
+
+**Debe comprobar:**
+- Precio vacío → botón apagado y sin aviso rojo.
+- Precio -5 o 0 → botón apagado y aviso «El precio tiene que ser mayor a $0.»; no se manda nada al back.
+- Precio 30 con nombre → botón prendido; al guardar, la especie aparece en la lista.
+- Editar una especie y poner -1 → «Guardar» apagado y aviso; poner 25 → se guarda.
+- Entregas: configuración con hora `18:00:00` → la tarjeta dice «Normal: 1 día(s) · 6:00 p.m.».
+- Urgente con `09:30` y límite `12:00` → «9:30 a.m.» y «pedir antes de 12:00 p.m.».
+- Medianoche `00:00` → «12:00 a.m.».
+
 ## 2026-12-24 — Promociones y redes: cuatro arreglos de QA
 
 Dónde: `publicar-facebook.component.ts` (`esArchivoDeVideo`), `gestion-promociones.component.{ts,html}` (`badgeEstado`, `claseBadge`, `yaVencio`, `textoPiezas`, `textoCombos`, `toggleActivo`), `grupos-precio.component.html`, `campanas.component.{ts,html}` (`llevarLaVistaAlReporte`).

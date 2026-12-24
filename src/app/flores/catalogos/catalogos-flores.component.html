@@ -37,6 +37,9 @@
         <input class="fl-input fl-input--num" type="number" min="0" step="0.01" placeholder="0.00"
                title="Lo que le cobras al cliente. Aquí va incluida tu mano de obra."
                [(ngModel)]="nuevoTipo.precioPorFlor">
+        <small class="fl-campo-error" *ngIf="precioNoValido(nuevoTipo.precioPorFlor)">
+          El precio tiene que ser mayor a $0.
+        </small>
       </div>
       <div class="fl-field">
         <label class="fl-lbl">Costo del material ($)</label>
@@ -45,7 +48,7 @@
                [(ngModel)]="nuevoTipo.precioCosto">
       </div>
       <button class="fl-btn fl-btn--primary"
-              [disabled]="!nuevoTipo.nombre.trim() || !nuevoTipo.precioPorFlor || guardando"
+              [disabled]="!nuevoTipo.nombre.trim() || !esPrecioMayorACero(nuevoTipo.precioPorFlor) || guardando"
               (click)="agregarTipo()">+ Agregar</button>
     </div>
 
@@ -71,6 +74,9 @@
         <div class="fl-field">
           <label class="fl-lbl">Precio por flor ($)</label>
           <input class="fl-input fl-input--num" type="number" min="0" step="0.01" [(ngModel)]="editTipo.precioPorFlor">
+          <small class="fl-campo-error" *ngIf="precioNoValido(editTipo.precioPorFlor)">
+            El precio tiene que ser mayor a $0.
+          </small>
         </div>
         <div class="fl-field">
           <label class="fl-lbl">Costo del material ($)</label>
@@ -79,7 +85,7 @@
                  [(ngModel)]="editTipo.precioCosto">
         </div>
         <div class="fl-acciones">
-          <button class="fl-btn fl-btn--primary fl-btn--sm" [disabled]="guardando" (click)="guardarEdicion()">Guardar</button>
+          <button class="fl-btn fl-btn--primary fl-btn--sm" [disabled]="guardando || precioNoValido(editTipo.precioPorFlor)" (click)="guardarEdicion()">Guardar</button>
           <button class="fl-btn fl-btn--ghost fl-btn--sm" (click)="cancelarEdicion()">Cancelar</button>
         </div>
       </ng-container>

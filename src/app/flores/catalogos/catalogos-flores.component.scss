@@ -329,3 +329,11 @@
     &:hover { border-color: var(--card-border); }
   }
 }
+
+// Aviso bajo un campo con un valor que no se puede guardar (ej. precio de 0 o menos).
+.fl-campo-error {
+  display: block;
+  margin-top: 4px;
+  font-size: .78rem;
+  color: var(--pk-danger, #ef4444);
+}

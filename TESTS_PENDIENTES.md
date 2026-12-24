@@ -9,6 +9,23 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-24 — Carga rápida: solo entran fotos
+
+Qué se hizo: al elegir archivos en Carga rápida de imágenes se leen sus primeros bytes y solo entran a la bandeja los JPG,
+PNG, GIF o WEBP; los demás se avisan con «Ese archivo no es una foto» y no se agregan. Lo mismo al reintentar la foto de
+un borrador. Antes un archivo que no era foto entraba y, al subirlo, creaba un borrador que quedaba en «Falló». El back
+también lo rechaza ahora (PR del back). Pedido del dueño en QA.
+Dónde: `carga-imagenes/carga-imagenes.component.ts` (`onArchivos`, `onReintentar`, `esFotoAceptada`).
+
+Debe comprobar:
+- Elegir un .txt → aviso «Ese archivo no es una foto», la bandeja sigue vacía.
+- Un .txt renombrado a .jpg → mismo aviso (se revisan los bytes, no el nombre).
+- Elegir 1 PNG y 1 .txt juntos → entra solo el PNG; el aviso dice «"x.txt" no se agregó».
+- Elegir 2 .txt → «2 archivos no son fotos».
+- Un PNG ya en la bandeja más un .txt → aviso de no-foto que también cuenta el repetido.
+- JPG, PNG, GIF y WEBP reales → entran con su miniatura.
+- Reintentar un borrador con «Falló» usando un .txt → aviso y no se manda nada al back.
+
 ## 2026-12-24 — Agregar artículo: el stock nace con lo libre y las tallas con 1
 
 Qué se hizo: al elegir un producto en Agregar artículo, el campo Stock se llena con lo libre del producto (antes nacía

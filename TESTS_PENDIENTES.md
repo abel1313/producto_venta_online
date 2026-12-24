@@ -2051,3 +2051,17 @@ etiqueta «💚 Saldo a favor» en el historial de pagos del detalle.
 - Cliente con 1 dirección guardada → no sale «Eliminar» en ella (no se puede dejar sin dirección por accidente); con 2 → sale en las dos.
 - Cliente con 1 dirección guardada + 1 agregada → «Eliminar» en ambas; quitar la agregada deja la guardada sin botón.
 - Después de guardar se recarga y el conteo de direcciones guardadas se actualiza (la agregada ya cuenta como guardada).
+
+## 2026-12-24 · Filtro de admin: «Código generado» y «Código real» marcados a la vez traen los dos
+
+**Qué:** con las dos casillas marcadas no se mandaba nada de código y el back escondía los generados (BRD-). Ahora se manda
+`todosLosCodigos=true`.
+**Dónde:** `productos/producto/all/all.component.ts` y `variante/buscar/buscar.component.ts` (getter `paramTodosLosCodigos`);
+`ProductoService.adminFiltrar` y `VarianteService.adminFiltrar`.
+
+**Debe comprobar:**
+- Las dos casillas marcadas → la petición lleva `todosLosCodigos=true` y la lista muestra productos BRD- y con código real.
+- Solo «Código generado» → `codigoGenerado=true`, sin `todosLosCodigos`; solo «Código real» → `codigoGenerado=false`.
+- Ninguna marcada → no se manda ninguno de los dos (salen solo reales, como antes).
+- «✕ Limpiar filtros» deja las dos desmarcadas y la petición ya sin `todosLosCodigos`.
+- Lo mismo en Artículos (Tienda → Buscar).

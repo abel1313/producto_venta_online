@@ -176,6 +176,16 @@ export class CatalogosFloresComponent implements OnInit {
 
   // ── Altas ──────────────────────────────────────────────────────────────────
 
+  /** El precio por flor tiene que ser mayor a $0; vacío todavía no se marca como error. */
+  esPrecioMayorACero(precio: number | null | undefined): boolean {
+    return precio != null && precio > 0;
+  }
+
+  /** Se escribió un precio, pero es 0 o negativo: se avisa bajo el campo y el botón se apaga. */
+  precioNoValido(precio: number | null | undefined): boolean {
+    return precio != null && String(precio) !== '' && !(precio > 0);
+  }
+
   agregarTipo(): void {
     const n = this.nuevoTipo.nombre.trim();
     if (!n || !this.nuevoTipo.precioPorFlor || this.nuevoTipo.precioPorFlor <= 0 || this.guardando) return;
@@ -261,6 +271,7 @@ export class CatalogosFloresComponent implements OnInit {
     if (this.guardando) return;
     let accion: Observable<unknown> | null = null;
 
+    if (this.editTipo && this.precioNoValido(this.editTipo.precioPorFlor)) return;
     if (this.editTipo && this.editTipo.nombre.trim()) {
       accion = this.flores.tipoUpdate(this.editTipo);
     } else if (this.editColor && this.editColor.nombre.trim() && this.editColor.tipoFlor) {

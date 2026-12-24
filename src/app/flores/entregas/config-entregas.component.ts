@@ -134,7 +134,7 @@ export class ConfigEntregasComponent implements OnInit {
    * afuera no se distingue las 6 de la mañana de las 6 de la tarde — y en esta pantalla esa
    * confusión significa entregar un ramo 12 horas tarde.
    */
-  eco(hora: string): string {
+  eco(hora: string | null | undefined): string {
     if (!hora || hora.length < 4) return '';
     const [h, m] = hora.split(':').map(Number);
     if (isNaN(h) || isNaN(m)) return '';

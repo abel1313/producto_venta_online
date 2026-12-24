@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Subject, timer } from 'rxjs';
+import { Subject, forkJoin, timer } from 'rxjs';
 import { exhaustMap, filter, takeUntil } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 
@@ -39,9 +39,15 @@ export class WhatsappAdminComponent implements OnInit, OnDestroy {
   @ViewChild('mensajesContainer') contenedor?: ElementRef<HTMLDivElement>;
 
   private static readonly PAGINA = 30;
+  private static readonly LISTA_INICIAL = 50;
+  /** El back no da más de 100 por página: para más se piden varias páginas de 100. */
+  private static readonly LISTA_POR_PETICION = 100;
 
   // ── lista ──
   conversaciones: IConversacionWa[] = [];
+  /** Cuántas conversaciones se muestran; «Ver más conversaciones» sube de 50 en 50. */
+  cuantasConversaciones = WhatsappAdminComponent.LISTA_INICIAL;
+  totalConversaciones = 0;
   cargandoLista = true;
   errorLista: string | null = null;
 
@@ -121,11 +127,28 @@ export class WhatsappAdminComponent implements OnInit, OnDestroy {
 
   // ───────────────────────── lista ─────────────────────────
 
-  /** Devuelve una promesa que se resuelve al terminar, para que `exhaustMap` espere. */
+  /**
+   * Devuelve una promesa que se resuelve al terminar, para que `exhaustMap` espere.
+   * La lista va del mensaje más reciente al más viejo (el back ya la manda así), aunque la atienda una persona.
+   * Se piden las conversaciones que ya se ven, así «Ver más» no se pierde en el refresco de cada 5 s.
+   */
   private cargarLista(): Promise<void> {
+    const porPeticion = WhatsappAdminComponent.LISTA_POR_PETICION;
+    const cuantas = this.cuantasConversaciones;
+    const paginas = Array.from({ length: Math.ceil(cuantas / porPeticion) }, (_, i) => i);
+    const peticiones = cuantas <= porPeticion
+      ? [this.wa.conversaciones(0, cuantas)]
+      : paginas.map(i => this.wa.conversaciones(i, porPeticion));
     return new Promise(resolve => {
-      this.wa.conversaciones(0, 50).subscribe({
-        next: p => {
+      forkJoin(peticiones).subscribe({
+        next: resultado => {
+          const elementos = resultado.flatMap(r => r.elementos);
+          const vistos = new Set<number>();
+          const p = {
+            elementos: elementos.filter(c => !vistos.has(c.id) && !!vistos.add(c.id)).slice(0, cuantas),
+            total: resultado[0]?.total ?? 0
+          };
+          this.totalConversaciones = p.total;
           this.conversaciones = p.elementos;
           this.cargandoLista = false;
           this.errorLista = null;
@@ -154,6 +177,15 @@ export class WhatsappAdminComponent implements OnInit, OnDestroy {
           : this.mensajeDe(err, 'No se pudo abrir la conversación.');
       }
     });
+  }
+
+  get hayMasConversaciones(): boolean {
+    return this.conversaciones.length < this.totalConversaciones;
+  }
+
+  verMasConversaciones(): void {
+    this.cuantasConversaciones += WhatsappAdminComponent.LISTA_INICIAL;
+    this.cargarLista();
   }
 
   reintentarLista(): void {
@@ -463,7 +495,10 @@ export class WhatsappAdminComponent implements OnInit, OnDestroy {
     if (tipo === 'template') return `📨 Plantilla ${m.plantilla ?? ''}\n${m.contenido ?? ''}`.trim();
     const etiqueta: Record<string, string> = {
       image: '📷 Foto', audio: '🎤 Audio', video: '🎬 Video', document: '📄 Documento',
-      sticker: '🙂 Sticker', location: '📍 Ubicación', contacts: '👤 Contacto'
+      sticker: '🙂 Sticker', location: '📍 Ubicación', contacts: '👤 Contacto',
+      // WhatsApp manda «unsupported» cuando el cliente envía algo que no deja leer fuera del celular
+      // (encuesta, foto de ver una vez, mensaje editado o borrado…). No se puede recuperar.
+      unsupported: '⚠️ WhatsApp no deja ver este mensaje aquí (puede ser una encuesta, una foto de ver una vez o un mensaje borrado). Pídele al cliente que lo mande otra vez como texto o foto normal.'
     };
     const base = etiqueta[tipo] ?? `📎 ${tipo}`;
     // En una imagen enviada, `contenido` es la URL + el pie: se muestra solo el pie.

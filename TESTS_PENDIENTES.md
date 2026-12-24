@@ -9,6 +9,17 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-24 — WhatsApp del admin: lista del más reciente, «Ver más» y aviso de «unsupported»
+
+Dónde: `admin/whatsapp/whatsapp-admin.component.{ts,html,scss}` (`cargarLista`, `cuantasConversaciones`, `hayMasConversaciones`, `verMasConversaciones`, `contenidoVisible`). El orden lo da el back (PR 130 de proyecto_key: `ultimaActividadAt` desc).
+
+Debe comprobar:
+- [ ] Con 120 conversaciones abre con 50; «Ver más conversaciones» sube a 100 (una petición `size=100`) y luego a 150 (dos peticiones de 100, recortadas a 150, sin repetidas).
+- [ ] Con 50 o menos el botón no sale; con 51 sí.
+- [ ] El refresco de cada 5 s conserva las que ya se veían (no regresa a 50 tras «Ver más»).
+- [ ] Un mensaje `tipo: 'unsupported'` muestra «⚠️ WhatsApp no deja ver este mensaje aquí…» en vez de «📎 unsupported».
+- [ ] Los demás tipos (texto, plantilla, foto, audio…) se ven igual que antes.
+
 ## 2026-12-24 — Promociones y redes: cuatro arreglos de QA
 
 Dónde: `publicar-facebook.component.ts` (`esArchivoDeVideo`), `gestion-promociones.component.{ts,html}` (`badgeEstado`, `claseBadge`, `yaVencio`, `textoPiezas`, `textoCombos`, `toggleActivo`), `grupos-precio.component.html`, `campanas.component.{ts,html}` (`llevarLaVistaAlReporte`).

@@ -152,7 +152,7 @@
         <ul class="cp-catalogo__lista" *ngIf="catalogo.length" [class.cp-catalogo__lista--carga]="cargandoCatalogo">
           <li class="cp-catalogo__fila" *ngFor="let p of catalogo; trackBy: porIdDeCatalogo">
             <div class="cp-catalogo__datos">
-              <span class="cp-catalogo__nombre">{{ p.nombre }}</span>
+              <span class="cp-catalogo__nombre">{{ p.nombre || ('Sin nombre · producto ' + p.id) }}</span>
               <small class="cp-catalogo__meta">
                 <ng-container *ngIf="p.codigoBarras">Código {{ p.codigoBarras }} · </ng-container>{{ p.precioVenta | currency:'$' }}<ng-container *ngIf="p.precioRebaja > 0"> · con descuento <b>{{ p.precioRebaja | currency:'$' }}</b></ng-container> · stock {{ p.stock }}<ng-container *ngIf="p.categoria"> · {{ p.categoria }}</ng-container>
               </small>
@@ -233,7 +233,7 @@
     </div>
 
     <ul class="cp-card__productos">
-      <li *ngFor="let p of c.productos"><span>{{ p.nombre }}<small *ngIf="p.codigoBarras"> · {{ p.codigoBarras }}</small></span><strong>{{ p.precio | currency:'$' }}</strong></li>
+      <li *ngFor="let p of c.productos"><span>{{ p.nombre || ('Sin nombre · producto ' + p.productoId) }}<small *ngIf="p.codigoBarras"> · {{ p.codigoBarras }}</small></span><strong>{{ p.precio | currency:'$' }}</strong></li>
     </ul>
 
     <div class="cp-card__acciones">

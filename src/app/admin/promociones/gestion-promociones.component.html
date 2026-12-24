@@ -66,7 +66,7 @@
       <div class="gp-detalles__hdr">
         <span>Artículo</span>
         <span>Cant.</span>
-        <span>Precio promo $</span>
+        <span>Precio promo c/u $</span>
         <span></span>
       </div>
       <div class="gp-detalles__row" *ngFor="let d of formDetalles; let i = index">
@@ -112,8 +112,8 @@
       <div class="gp-card__body">
         <p class="gp-card__vence">Vence: {{ p.fechaVencimiento | date:'dd/MM/yyyy HH:mm' }}</p>
         <p class="gp-card__piezas">
-          {{ (p.detalles?.length ?? 0) }} pieza(s)
-          <span class="gp-combos-disp"> · {{ combosDisponibles(p) }} combos disponibles</span>
+          {{ textoPiezas(p) }}
+          <span class="gp-combos-disp"> · {{ textoCombos(p) }}</span>
         </p>
         <div class="gp-card__precios">
           <span class="gp-precio--normal">${{ precioTotalNormal(p) | number:'1.2-2' }}</span>
@@ -124,7 +124,7 @@
             {{ d.nombreProducto ?? 'Artículo #' + d.varianteId }}
             <span *ngIf="d.talla"> · {{ d.talla | uppercase }}</span>
             <span *ngIf="d.color"> · {{ d.color | uppercase }}</span>
-            — x{{ d.cantidad }} · ${{ d.precioEnPromocion | number:'1.2-2' }}
+            — x{{ d.cantidad }} · ${{ d.precioEnPromocion | number:'1.2-2' }} c/u
             <span class="gp-existencias" *ngIf="d.existencias != null">
               ({{ d.existencias }} en stock)
             </span>

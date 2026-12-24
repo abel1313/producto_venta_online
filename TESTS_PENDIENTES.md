@@ -9,6 +9,20 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-24 — Promociones y redes: cuatro arreglos de QA
+
+Dónde: `publicar-facebook.component.ts` (`esArchivoDeVideo`), `gestion-promociones.component.{ts,html}` (`badgeEstado`, `claseBadge`, `yaVencio`, `textoPiezas`, `textoCombos`, `toggleActivo`), `grupos-precio.component.html`, `campanas.component.{ts,html}` (`llevarLaVistaAlReporte`).
+
+Debe comprobar:
+- Publicar en redes: elegir un .txt con «haz clic para buscarlo» → aviso «Eso no es un video» y no queda archivo elegido. Lo mismo al arrastrarlo. Un MP4 sí entra.
+- Gestionar promociones: un combo con renglones x2, x1, x1 dice «4 piezas de 3 artículos»; con un solo renglón x1, «1 pieza de 1 artículo».
+- Combos: «1 combo disponible» en singular; 0 o 2 o más, «N combos disponibles».
+- Cada renglón dice «x2 · $298.00 c/u»; la columna del formulario dice «Precio promo c/u $».
+- Promoción vencida, activa o no → «🔴 Vencida». No vencida e inactiva → «⚫ Inactiva». No vencida y activa → «🟢 Activa».
+- «Activar» en una vencida → aviso «Esta promoción ya venció» y no se llama al back. En una no vencida → pregunta y activa como antes.
+- Grupos de precio y Campañas: un producto sin nombre sale «Sin nombre · producto 123» en el catálogo y en la tarjeta, no en blanco.
+- Campañas: «Reporte» en la última tarjeta → la página baja sola hasta el reporte.
+
 ## 2026-12-24 — Cargar Excel: el mismo archivo se procesa una sola vez
 
 Qué se hizo: después de procesar un Excel, el botón cambia a «✅ Ya procesado» y queda bloqueado hasta elegir otro archivo

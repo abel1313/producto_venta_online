@@ -85,7 +85,7 @@
       <ul class="gp-catalogo__lista" *ngIf="catalogo.length" [class.gp-catalogo__lista--carga]="cargandoCatalogo">
         <li class="gp-catalogo__fila" *ngFor="let p of catalogo; trackBy: porIdDeCatalogo">
           <div class="gp-catalogo__datos">
-            <span class="gp-catalogo__nombre">{{ p.nombre }}</span>
+            <span class="gp-catalogo__nombre">{{ p.nombre || ('Sin nombre · producto ' + p.id) }}</span>
             <small class="gp-catalogo__meta">
               {{ p.precioVenta | currency:'$' }} · stock {{ p.stock }}<ng-container *ngIf="p.categoria"> · {{ p.categoria }}</ng-container>
             </small>
@@ -134,7 +134,7 @@
     </div>
 
     <ul class="gp-card__productos">
-      <li *ngFor="let p of g.productos"><span>{{ p.nombre }}</span><strong>{{ p.precioPromocion | currency:'$' }}</strong></li>
+      <li *ngFor="let p of g.productos"><span>{{ p.nombre || ('Sin nombre · producto ' + p.productoId) }}</span><strong>{{ p.precioPromocion | currency:'$' }}</strong></li>
     </ul>
 
     <div class="gp-card__acciones" *ngIf="puedeEditar">

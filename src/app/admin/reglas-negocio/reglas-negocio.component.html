@@ -110,28 +110,41 @@
               <div class="rn-fila rn-fila--plan" *ngFor="let fila of enPantalla.planes">
                 <input class="rn-input" type="number" min="1" max="48" step="1" [(ngModel)]="fila.pagos" [disabled]="!puedeEscribir" aria-label="Número de pagos">
                 <input class="rn-input" maxlength="100" [(ngModel)]="fila.descripcion" [disabled]="!puedeEscribir" aria-label="Nombre del plan">
-                <select class="rn-input" [(ngModel)]="fila.tarifaId" [disabled]="!puedeEscribir" aria-label="Comisión del plan">
-                  <option [ngValue]="null">Sin comisión</option>
-                  <option *ngFor="let t of catalogo.tarifas" [ngValue]="t.id">{{ t.valor }}% · {{ t.descripcion }}</option>
-                </select>
-                <select class="rn-input" [(ngModel)]="fila.ivaId" [disabled]="!puedeEscribir" aria-label="IVA del plan">
-                  <option [ngValue]="null">Sin IVA</option>
-                  <option *ngFor="let i of catalogo.ivas" [ngValue]="i.id">{{ i.valor }}% · {{ i.descripcion }}</option>
-                </select>
+                <ng-container *ngIf="!formaSinComision(enPantalla.forma); else filaNoAplica">
+                  <select class="rn-input" [(ngModel)]="fila.tarifaId" [disabled]="!puedeEscribir" aria-label="Comisión del plan">
+                    <option [ngValue]="null">Sin comisión</option>
+                    <option *ngFor="let t of catalogo.tarifas" [ngValue]="t.id">{{ t.valor }}% · {{ t.descripcion }}</option>
+                  </select>
+                  <select class="rn-input" [(ngModel)]="fila.ivaId" [disabled]="!puedeEscribir" aria-label="IVA del plan">
+                    <option [ngValue]="null">Sin IVA</option>
+                    <option *ngFor="let i of catalogo.ivas" [ngValue]="i.id">{{ i.valor }}% · {{ i.descripcion }}</option>
+                  </select>
+                </ng-container>
+                <ng-template #filaNoAplica>
+                  <span class="rn-no-aplica">No aplica</span>
+                  <span class="rn-no-aplica">No aplica</span>
+                </ng-template>
                 <button *ngIf="puedeEscribir" class="rn-btn rn-btn--save" [disabled]="guardandoCatalogo || !planCambio(fila)" (click)="guardarPlan(fila)">💾</button>
               </div>
               <p class="rn-vacio" *ngIf="!enPantalla.planes.length">Sin planes: esta forma de pago se cobra sin comisión.</p>
+              <p class="rn-vacio" *ngIf="formaSinComision(enPantalla.forma)">Con {{ enPantalla.forma.nombre }} no se cobra comisión de terminal, aunque el plan tenga una.</p>
               <div class="rn-fila rn-fila--plan rn-fila--nueva" *ngIf="puedeEscribir">
                 <input class="rn-input" type="number" min="1" max="48" step="1" placeholder="Pagos" [(ngModel)]="enPantalla.nuevo.pagos" aria-label="Pagos del plan nuevo">
                 <input class="rn-input" maxlength="100" placeholder="Nombre (ej. 6 meses sin intereses)" [(ngModel)]="enPantalla.nuevo.descripcion" aria-label="Nombre del plan nuevo">
-                <select class="rn-input" [(ngModel)]="enPantalla.nuevo.tarifaId" aria-label="Comisión del plan nuevo">
-                  <option [ngValue]="null">Sin comisión</option>
-                  <option *ngFor="let t of catalogo.tarifas" [ngValue]="t.id">{{ t.valor }}% · {{ t.descripcion }}</option>
-                </select>
-                <select class="rn-input" [(ngModel)]="enPantalla.nuevo.ivaId" aria-label="IVA del plan nuevo">
-                  <option [ngValue]="null">Sin IVA</option>
-                  <option *ngFor="let i of catalogo.ivas" [ngValue]="i.id">{{ i.valor }}% · {{ i.descripcion }}</option>
-                </select>
+                <ng-container *ngIf="!formaSinComision(enPantalla.forma); else nuevoNoAplica">
+                  <select class="rn-input" [(ngModel)]="enPantalla.nuevo.tarifaId" aria-label="Comisión del plan nuevo">
+                    <option [ngValue]="null">Sin comisión</option>
+                    <option *ngFor="let t of catalogo.tarifas" [ngValue]="t.id">{{ t.valor }}% · {{ t.descripcion }}</option>
+                  </select>
+                  <select class="rn-input" [(ngModel)]="enPantalla.nuevo.ivaId" aria-label="IVA del plan nuevo">
+                    <option [ngValue]="null">Sin IVA</option>
+                    <option *ngFor="let i of catalogo.ivas" [ngValue]="i.id">{{ i.valor }}% · {{ i.descripcion }}</option>
+                  </select>
+                </ng-container>
+                <ng-template #nuevoNoAplica>
+                  <span class="rn-no-aplica">No aplica</span>
+                  <span class="rn-no-aplica">No aplica</span>
+                </ng-template>
                 <button class="rn-btn rn-btn--ghost" [disabled]="guardandoCatalogo || enPantalla.nuevo.pagos == null || !enPantalla.nuevo.descripcion.trim()" (click)="agregarPlan(enPantalla)">➕</button>
               </div>
             </div>

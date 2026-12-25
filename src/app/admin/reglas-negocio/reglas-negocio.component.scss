@@ -62,3 +62,5 @@ textarea.rn-input { resize: vertical; }
 }
 .rn-usada { font-size: .8rem; color: var(--app-text-muted); }
 .rn-forma { display: flex; flex-direction: column; gap: 6px; &__nombre { font-weight: 700; margin: 4px 0 0; } }
+
+.rn-no-aplica { color: var(--app-text-muted); font-size: .85rem; font-style: italic; align-self: center; padding: 0 6px; }

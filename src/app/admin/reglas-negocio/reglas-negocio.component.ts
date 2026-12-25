@@ -251,6 +251,18 @@ export class ReglasNegocioComponent implements OnInit {
     });
   }
 
+  /**
+   * Efectivo y transferencia nunca pagan comisión de terminal: el back la deja en 0 por el nombre de la forma de pago
+   * (ComisionDelCatalogoDePagos / ComisionDeTerminal), aunque el plan tenga tarifa e IVA. Misma regla que allá:
+   * 'efectivo' exacto, o que empiece con 'transferencia' o 'trasferencia', sin importar mayúsculas ni acentos.
+   */
+  formaSinComision(forma: IFormaDePago): boolean {
+    const nombreSinAcentos = (forma?.nombre ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return nombreSinAcentos === 'efectivo'
+      || nombreSinAcentos.startsWith('transferencia')
+      || nombreSinAcentos.startsWith('trasferencia');
+  }
+
   nombreDeTarifa(id: number | null): string {
     const tarifa = this.catalogo?.tarifas.find(t => t.id === id);
     return tarifa ? `${tarifa.valor}%` : '—';

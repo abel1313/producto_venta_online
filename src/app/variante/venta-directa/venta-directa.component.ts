@@ -469,7 +469,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
    */
   private get hayAlgoAMedias(): boolean {
     return this.lineas.length > 0 || this.tienePromos || this.procesando || !!this.clienteSeleccionado || !!this.clienteSinRegistroModal
-      || this.modalClienteSinRegistro || !!this.campanaCodigo.trim() || this.mostrarTerminal || this.cobroTerminalVisible || Swal.isVisible();
+      || this.modalClienteSinRegistro || !!this.campanaCodigo.trim() || this.mostrarTerminal || Swal.isVisible();
   }
 
   private async revisarVersion(): Promise<void> {
@@ -1551,20 +1551,6 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
 
     this.varianteService.saveVentaDirecta(request).subscribe({
       next: (res: IVentaDirectaResponse) => {
-        if (res.cobroConModuloNuevo && res.pedidoId) {
-          // Tarjeta con el módulo nuevo: el pedido quedó Pendiente y la terminal lo cobra con <app-cobro-tarjeta>.
-          this.procesando = false;
-          this.varianteService.invalidarCache();
-          this.cobroTerminalCorreo = correoTicketSnap;
-          this.abrirCobroTerminal(res.pedidoId, res.totalVenta, () => generarHtmlTicket({
-            tipo: 'venta', numero: res.pedidoId!, cliente: clienteSnap, articulos: this.articulosDelTicket(res, articulosSnap), total: this.totalDelTicket(res, totalSnap),
-            metodoPago: metodoPagoSnap, montoDado: null, cambio: null,
-            qrTienda: this.qrTienda, qrWhatsapp: this.qrWhatsapp, qrFacebook: this.qrFacebook,
-            qrInstagram: this.qrInstagram, qrTiktok: this.qrTiktok
-          }));
-          return;
-        }
-
         // Crédito (APARTADO / FIADO). Se decide por lo que se pidió (no solo por traer pedidoId): así una venta de contado que devuelva su pedidoId
         // (lo necesita el correo del ticket) no se toma por crédito.
         if (res.pedidoId && esCreditoSnap) {
@@ -1730,79 +1716,6 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
         next: (r: any) => Swal.fire({ title: '✅ Enviado', text: r?.data ?? `Ticket enviado a ${res.value}`, icon: 'success', timer: 2000, showConfirmButton: false }),
         error: err => Swal.fire({ title: 'Error al enviar', text: err?.error?.mensaje ?? 'No se pudo enviar el correo.', icon: 'error' })
       });
-    });
-  }
-
-  // ── Cobro con la terminal del módulo nuevo (<app-cobro-tarjeta canal="TERMINAL">) ──
-  cobroTerminalVisible = false;
-  cobroTerminalPedidoId: number | null = null;
-  cobroTerminalTotal = 0;
-  private cobroTerminalAprobado = false;
-  private cobroTerminalTicket: (() => string) | null = null;
-  /** A quién mandar el ticket por correo cuando la terminal apruebe el cobro (null = no se manda). Se usa una sola vez. */
-  private cobroTerminalCorreo: string | null = null;
-
-  private abrirCobroTerminal(pedidoId: number, total: number, ticket: () => string): void {
-    this.cobroTerminalPedidoId = pedidoId;
-    this.cobroTerminalTotal = total;
-    this.cobroTerminalTicket = ticket;
-    this.cobroTerminalAprobado = false;
-    this.cobroTerminalVisible = true;
-  }
-
-  alAprobarseCobroTerminal(): void {
-    this.cobroTerminalAprobado = true;
-  }
-
-  /** Aprobado: ticket y a limpiar. Si no: el pedido sigue Pendiente (sin Venta) y se decide qué hacer con él. */
-  alCerrarCobroTerminal(): void {
-    // El diálogo avisa dos veces al cerrarse (visibleChange y onHide): la segunda no hace nada.
-    if (!this.cobroTerminalVisible) return;
-    this.cobroTerminalVisible = false;
-    const pedidoId = this.cobroTerminalPedidoId;
-    if (!pedidoId) return;
-    if (this.cobroTerminalAprobado) {
-      const html = this.cobroTerminalTicket?.() ?? '';
-      const correo = this.cobroTerminalCorreo;
-      this.cobroTerminalCorreo = null;     // una sola vez aunque el diálogo avise dos veces
-      this.varianteService.invalidarCache();
-      this.limpiarTodo();
-      const envioCorreo = this.enviarTicketPorCorreo(pedidoId, html ? correo : null, html);
-      Swal.fire({
-        icon: 'success', title: `¡Pago aprobado! Pedido #${pedidoId}`,
-        text: ['Quedó pagado y entregado.', correo && html ? `El ticket se está enviando a ${correo}.` : null].filter(Boolean).join(' '),
-        showConfirmButton: true, confirmButtonText: '🖨️ Imprimir ticket', showCancelButton: true, cancelButtonText: 'Cerrar'
-      }).then(async r => {
-        if (r.isConfirmed && html) imprimirTicket(html);
-        const errorCorreo = await envioCorreo;
-        if (errorCorreo) Swal.fire({ icon: 'warning', title: 'El pago quedó registrado', text: errorCorreo });
-      });
-      return;
-    }
-    Swal.fire({
-      icon: 'warning',
-      title: `El pedido #${pedidoId} quedó sin cobrar`,
-      text: 'La tarjeta no se cobró. Puedes volver a intentarlo, cancelar la venta (el stock regresa) o dejarla pendiente para cobrarla en efectivo desde Mis pedidos.',
-      showDenyButton: true, showCancelButton: true,
-      confirmButtonText: '💳 Intentar de nuevo', denyButtonText: 'Cancelar la venta', cancelButtonText: 'Dejarla pendiente',
-      allowOutsideClick: false
-    }).then(r => {
-      if (r.isConfirmed) {
-        this.cobroTerminalVisible = true;
-      } else if (r.isDenied) {
-        this.cobroTerminalCorreo = null;
-        this.pedidosService.cancelarConMotivo(pedidoId, 'Venta con tarjeta no cobrada').subscribe({
-          next: () => {
-            this.varianteService.invalidarCache();
-            Swal.fire({ icon: 'info', title: 'Venta cancelada', text: 'El stock regresó. Puedes volver a armar la venta.', timer: 2200, showConfirmButton: false });
-          },
-          error: err => Swal.fire({ icon: 'error', title: 'No se pudo cancelar', text: err?.error?.mensaje ?? 'Cancélala desde Mis pedidos.' })
-        });
-      } else {
-        this.cobroTerminalCorreo = null;
-        this.limpiarTodo();
-        this.router.navigate(['/pedidos/mis-pedidos']);
-      }
     });
   }
 

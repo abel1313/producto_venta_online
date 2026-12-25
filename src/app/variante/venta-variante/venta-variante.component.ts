@@ -84,8 +84,6 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
   readonly minFechaRecogida = hoyIso();
   diasParaRecoger = 3;
   maxFechaRecogida = hoyMasDiasIso(3);
-  /** Pago con tarjeta / meses sin intereses para el cliente: «⚙️ Reglas del negocio» (antes apagado en el código, 2026-11-04). */
-  private pagoEnLineaParaClientes = false;
 
   get lugarEsRecogerEnTienda(): boolean {
     return !!this.lugares.find(l => l.id === this.lugarEntregaId)?.esRecogerEnTienda;
@@ -108,7 +106,6 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     this.reglasNegocio.publicas$.subscribe(reglas => {
       this.diasParaRecoger = reglas.diasParaRecoger;
       this.maxFechaRecogida = hoyMasDiasIso(reglas.diasParaRecoger);
-      this.pagoEnLineaParaClientes = reglas.pagoEnLineaClientes;
     });
     this.authService.userRoles$.subscribe(roles => {
       const eraAdmin = this.isAdminUser;
@@ -518,8 +515,6 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
               } else {
                 mostrarRegistrado();
               }
-            } else if (!this.isAdminUser && this.pagoEnLineaParaClientes) {
-              this.ofrecerPagoConTarjeta(res.data.id, totalPedido);
             } else {
               Swal.fire({
                 icon: 'success',
@@ -562,37 +557,6 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
         }
       });
     });
-  }
-
-  // ── Pagar con tarjeta al generar el pedido (solo clientes) ──
-  pagoTarjetaVisible = false;
-  pagoTarjetaPedidoId: number | null = null;
-  pagoTarjetaTotal = 0;
-
-  /** El pedido ya existe y queda Pendiente; si dice que no, lo paga al recogerlo o después en Mis pedidos. */
-  private ofrecerPagoConTarjeta(pedidoId: number, total: number): void {
-    Swal.fire({
-      icon: 'success',
-      title: `Pedido #${pedidoId} generado`,
-      html: '<p>¿Quieres pagar ahora con tarjeta?</p><p class="small">Si prefieres, lo pagas cuando lo recojas.</p>',
-      showCancelButton: true,
-      confirmButtonText: '💳 Pagar ahora',
-      cancelButtonText: 'No, pago al recoger',
-      allowOutsideClick: false
-    }).then(r => {
-      if (r.isConfirmed) {
-        this.pagoTarjetaPedidoId = pedidoId;
-        this.pagoTarjetaTotal = total;
-        this.pagoTarjetaVisible = true;
-      } else {
-        this.router.navigate(['/tienda/buscar']);
-      }
-    });
-  }
-
-  cerrarPagoTarjeta(): void {
-    this.pagoTarjetaVisible = false;
-    this.router.navigate(['/pedidos/mis-pedidos']);
   }
 
   private flujoVerificacion(clienteId: number): void {

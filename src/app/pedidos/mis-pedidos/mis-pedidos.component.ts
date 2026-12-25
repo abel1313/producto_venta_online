@@ -12,7 +12,6 @@ import { AuthService } from 'src/app/auth/auth.service';
 import { ResponseGeneric } from 'src/shared/generic-response.mode';
 import { IPageable } from './models/IPageable.mode';
 import { PagoService } from '../pago.service';
-import { PagoTarjetaService } from '../pago-tarjeta.service';
 import { IOpcionMesesDto, IOpcionPagoDto, ITerminalIniciarRequest } from './models/IPago.model';
 import Swal from 'sweetalert2';
 import * as L from 'leaflet';
@@ -59,7 +58,6 @@ const CENTRO_MAPA_DEFAULT: L.LatLngTuple = [18.916234, -100.143567];
 /** El id del pedido en el servidor es un int: más de 9 dígitos ya no cabe (QA 2026-12-13, M4-7). */
 const MAXIMO_DIGITOS_NUMERO_DE_PEDIDO = 9;
 
-import { ReglasNegocioService } from 'src/app/services/reglas-negocio/reglas-negocio.service';
 @Component({
   selector: 'app-mis-pedidos',
   templateUrl: './mis-pedidos.component.html',
@@ -84,43 +82,6 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
 
   // --- Diálogo de cobro ---
   mostrarDialogoCobro: boolean = false;
-
-  // ── Pago en línea del cliente (módulo nuevo `/v1/pagos-tarjeta`, canal EN_LINEA) ──
-  pagoEnLineaVisible = false;
-  pagoEnLineaPedido: IPedidoGenerico | null = null;
-
-  /**
-   * El cliente puede pagar con tarjeta su propio pedido de CONTADO que sigue sin pagar. Apartado e Ir pagando no
-   * aceptan tarjeta (se pagan en efectivo o transferencia). El back es quien decide en última instancia: si el
-   * pedido no aplica, responde con el motivo y el diálogo lo muestra.
-   */
-  puedePagarEnLinea(item: IPedidoGenerico): boolean {
-    // El cliente paga con tarjeta solo si está prendido en «⚙️ Reglas del negocio» (de fábrica apagado, como pidió el dueño 2026-11-04).
-    if (!this.isAdminUser && !this.pagoEnLineaParaClientes) return false;
-    const tp = item.pedido.tipoPedido;
-    if (tp === 'APARTADO' || tp === 'FIADO') return false;
-    if (item.pedido.grupo || this.esCancelado(item)) return false;
-    return (item.pedido.estado_pedido ?? '').toLowerCase() === 'pendiente';
-  }
-
-  abrirPagoEnLinea(item: IPedidoGenerico): void {
-    this.pagoEnLineaPedido = item;
-    this.pagoEnLineaVisible = true;
-  }
-
-  cerrarPagoEnLinea(): void {
-    this.pagoEnLineaVisible = false;
-  }
-
-  /** El pedido quedó pagado: se refresca la lista (el cliente ve «Pagado, falta entregar»). */
-  alPagarEnLinea(): void {
-    this.pagoEnLineaVisible = false;
-    this.buscarPedidoAdmin(false);
-  }
-
-  get totalPagoEnLinea(): number {
-    return (this.pagoEnLineaPedido?.pedido.detalles ?? []).reduce((suma, d) => suma + d.sub_total, 0);
-  }
   pedidoACobrar: IPedidoGenerico | null = null;
 
   opcionesEstructuradas: IOpcionPagoDto[] = [];
@@ -135,14 +96,6 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   estadoTerminal: 'idle' | 'procesando' | 'aprobado' | 'rechazado' | 'cancelado' | 'bloqueado' = 'idle';
   errorTerminal: string | null = null;
   intentId: string | null = null;
-  /**
-   * Módulo NUEVO de cobro con tarjeta (`/v1/pagos-tarjeta`): no cobra dos veces, reconcilia y devuelve. Se usa para
-   * los pedidos de contado de un solo pedido. Los cobros de GRUPO y los ambientes donde el módulo está apagado
-   * (el `GET .../meses` responde 404) siguen por el camino viejo (`/v1/mp`). 2026-10-28.
-   */
-  moduloTarjeta = false;
-  /** Cobro con la terminal por el componente compartido `<app-cobro-tarjeta canal="TERMINAL">` (módulo nuevo, un solo pedido). */
-  cobroTerminalVisible = false;
   private pollingInterval: ReturnType<typeof setInterval> | null = null;
 
   imprimiendoTicket: { [id: number]: boolean } = {};
@@ -414,7 +367,6 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     private readonly clienteService: ClienteService,
     public  readonly authService: AuthService,
     private readonly pagoService: PagoService,
-    private readonly pagoTarjetaService: PagoTarjetaService,
     private readonly negocioService: NegocioService,
     private readonly router: Router,
     private readonly route: ActivatedRoute,
@@ -423,12 +375,8 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     private readonly usuarioService: UsuarioService,
     private readonly floresService: FloresService,
     private readonly grupoService: GrupoPedidoService,
-    private readonly preferenciaFiltro: PreferenciaFiltroService,
-    private readonly reglasNegocio: ReglasNegocioService
+    private readonly preferenciaFiltro: PreferenciaFiltroService
   ) {}
-
-  /** Pago con tarjeta para el cliente: «⚙️ Reglas del negocio» → «Clientes pagan en línea» (antes apagado en el código). */
-  private pagoEnLineaParaClientes = false;
 
   /** Dinero al cancelar (R-D1). Con inject() para no cambiar el constructor. */
   private readonly dineroDevuelto = inject(DineroDevueltoService);
@@ -487,7 +435,6 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.reglasNegocio.publicas$.subscribe(reglas => this.pagoEnLineaParaClientes = reglas.pagoEnLineaClientes);
     this.authService.pantallas$.pipe(take(1)).subscribe(p => this.puedeVerWhatsapp = (p ?? []).includes('admin/whatsapp'));
     this.pedidoIdDesdeUrl = Number(this.route.snapshot.queryParamMap.get('pedidoId')) || null;
     this.authService.userId$.subscribe(idUser => { this.idUsuario = idUser; });
@@ -1227,15 +1174,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
 
     this.pagoService.getOpcionesEstructuradas().subscribe(res => {
       this.opcionesEstructuradas = res.data ?? [];
-      // Un pedido suelto se cobra con el módulo nuevo si el back lo tiene; el grupo, siempre por el viejo.
-      if (this.grupoACobrar) {
-        this.mostrarDialogoCobro = true;
-        return;
-      }
-      this.pagoTarjetaService.meses(item.pedido.id).subscribe({
-        next: () => { this.moduloTarjeta = true; this.mostrarDialogoCobro = true; },
-        error: () => { this.moduloTarjeta = false; this.mostrarDialogoCobro = true; }
-      });
+      this.mostrarDialogoCobro = true;
     });
   }
 
@@ -1331,7 +1270,6 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     this.estadoTerminal = 'idle';
     this.errorTerminal = null;
     this.intentId = null;
-    this.moduloTarjeta = false;
     this.montoConSaldoCobro = 0;
     this.formaElegidaPorElSaldo = false;
   }
@@ -1442,32 +1380,6 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
         this.estadoTerminal = err.status === 429 ? 'bloqueado' : 'rechazado';
       }
     });
-  }
-
-        /**
-   * Con el módulo nuevo y un solo pedido, la tarjeta se cobra con el componente compartido (meses, enviar a la terminal,
-   * preguntar el estado, reintentar o cancelar): el mismo de Venta directa. El grupo y los ambientes sin el módulo siguen
-   * por el panel de abajo (camino anterior).
-   */
-  get usaCobroCompartido(): boolean {
-    return this.moduloTarjeta && !this.grupoACobrar && this.esTarjeta;
-  }
-
-  abrirCobroTerminal(): void {
-    this.mostrarDialogoCobro = false;
-    this.cobroTerminalVisible = true;
-  }
-
-  alCerrarCobroTerminal(): void {
-    this.cobroTerminalVisible = false;
-    this.resetDialogo();
-  }
-
-  /** El back ya dejó el pedido pagado y entregado (terminal): aquí solo se avisa y se refresca la lista. */
-  alAprobarseCobroTerminal(): void {
-    this.cobroTerminalVisible = false;
-    Swal.fire({ title: 'Pedido cobrado correctamente', icon: 'success', draggable: true });
-    this.buscarPedidoAdmin(false);
   }
 
   cancelarTerminal(): void {

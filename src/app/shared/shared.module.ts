@@ -23,7 +23,6 @@ import { QRCodeModule } from 'angularx-qrcode';
 import { EscanerCelularComponent } from './escaner-celular/escaner-celular.component';
 import { EntradaCodigoQrComponent } from './entrada-codigo-qr/entrada-codigo-qr.component';
 import { FotoCelularComponent } from './foto-celular/foto-celular.component';
-import { CobroTarjetaComponent } from '../pedidos/cobro/cobro-tarjeta/cobro-tarjeta.component';
 import { CalculadoraPrecioComponent } from './calculadora-precio/calculadora-precio.component';
 import { UsarSaldoAFavorComponent } from './usar-saldo-a-favor/usar-saldo-a-favor.component';
 
@@ -44,7 +43,6 @@ import { UsarSaldoAFavorComponent } from './usar-saldo-a-favor/usar-saldo-a-favo
     AyudaOpcionesComponent,
     AltaArticulosComponent,
     FiltroBuscableComponent,
-    CobroTarjetaComponent,
     EscanerCelularComponent,
     EntradaCodigoQrComponent,
     FotoCelularComponent,
@@ -68,7 +66,6 @@ import { UsarSaldoAFavorComponent } from './usar-saldo-a-favor/usar-saldo-a-favo
     AyudaOpcionesComponent,
     AltaArticulosComponent,
     FiltroBuscableComponent,
-    CobroTarjetaComponent,
     EscanerCelularComponent,
     EntradaCodigoQrComponent,
     FotoCelularComponent,

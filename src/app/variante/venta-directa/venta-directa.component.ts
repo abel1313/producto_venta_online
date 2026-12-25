@@ -42,6 +42,8 @@ interface ILineaVenta {
    * mismo artículo puede tener dos líneas: las piezas con descuento y las que van al normal.
    */
   conOtroPrecio?: boolean;
+  /** El precio normal de la pieza cuando la línea va con otro precio: con él se cuenta la meta de la campaña. Sin él, el de la línea ya es el normal. */
+  precioNormal?: number;
 }
 
 @Component({
@@ -523,6 +525,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
         // líneas del mismo artículo, cada una con su precio (ej. 1 a $320 y 1 a $350).
         this.lineas = itemsCarrito.flatMap(item => partesDeLinea(item).map(parte => ({
           conOtroPrecio: parte.conOtroPrecio,
+          precioNormal: parte.conOtroPrecio ? item.precioNormal : undefined,
           variante: {
             id:           item.varianteId,
             productoId:   item.productoId   ?? null,
@@ -844,20 +847,18 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     return this.avanceCliente;
   }
 
-  /** El precio de una pieza SIN precio de campaña: el normal o el de grupo si es más bajo (lo que ya llevaba). */
-  private precioSinCampanaDe(l: ILineaVenta): number {
-    const base = l.variante.precio ?? 0;
-    return l.grupo && l.grupo.precioPromocion < base ? l.grupo.precioPromocion : base;
+  /** Lo que no son juguetes de la campaña, a su precio NORMAL aunque se cobren más baratos por cantidad (regla del dueño 2026-11-08). */
+  private get ticketSinJuguetes(): number {
+    return +this.lineas.filter(l => !this.esDeCampana(l))
+      .reduce((t, l) => t + (l.precioNormal ?? l.variante.precio ?? 0) * l.cantidad, 0).toFixed(2);
   }
 
   /**
-   * Lo de ESTE ticket que suma para la meta (regla del dueño 2026-11-10): solo lo que NO son juguetes de la campaña, y solo si la venta es Contado
-   * (se paga ahora). Los juguetes no cuentan para calificarse a sí mismos. Es el mismo cálculo que hace el back, que decide al cobrar.
+   * Lo de ESTE ticket que suma para la meta: solo lo que NO son juguetes de la campaña, con Contado o Apartado (reglas del dueño 2026-11-10 y
+   * 2026-12-02); con Ir pagando no suma. Es el mismo cálculo que hace el back, que decide al cobrar.
    */
   get ticketQueSuma(): number {
-    if (this.tipoPedido !== 'NORMAL') return 0;
-    return +this.lineas.filter(l => !this.esDeCampana(l))
-      .reduce((t, l) => t + this.precioSinCampanaDe(l) * l.cantidad, 0).toFixed(2);
+    return this.tipoPedido === 'FIADO' ? 0 : this.ticketSinJuguetes;
   }
 
   /** Lo que todavía le falta para la meta contando lo ya pagado y lo que no son juguetes de este ticket (0 si ya llega). */
@@ -868,11 +869,16 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   }
 
   /** ¿Este cliente es recurrente ahora? A mano, o lo ya pagado + lo que no son juguetes de este ticket llega a la meta. Se recalcula al agregar o quitar artículos. */
-  get esRecurrente(): boolean {
+  get esRecurrente(): boolean { return this.llegaALaMetaSumando(this.ticketQueSuma); }
+
+  /** ¿Sería recurrente cobrando esta misma venta de contado o en Apartado? Con Ir pagando sirve para avisar lo que pierde. */
+  private get seriaRecurrenteSinIrPagando(): boolean { return this.llegaALaMetaSumando(this.ticketSinJuguetes); }
+
+  private llegaALaMetaSumando(loDeEsteTicket: number): boolean {
     if (!this.campana) return false;
     if (this.campanaRecurrente) return true;
     const a = this.avance;
-    return !!a && a.meta > 0 && a.acumulado + this.ticketQueSuma >= a.meta;
+    return !!a && a.meta > 0 && a.acumulado + loDeEsteTicket >= a.meta;
   }
 
   /** Cliente ya elegido (registrado o sin registro) y sin código: pregunta cuánto lleva pagado para saber su precio al momento. */
@@ -900,7 +906,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
 
   /** El precio de campaña que le tocaría a la línea si no fuera Ir pagando (no es juguete o no es recurrente → null). */
   private precioCampanaSinMirarFormaDeCobro(l: ILineaVenta): number | null {
-    if (!this.campana || this.cobroSinDatos || !this.esRecurrente) return null;
+    if (!this.campana || this.cobroSinDatos || !this.seriaRecurrenteSinIrPagando) return null;
     const p = this.campana.productos.find(x => x.productoId === l.variante.productoId);
     return p && p.precio < (l.variante.precio ?? 0) ? p.precio : null;
   }
@@ -920,7 +926,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   /** Aviso cuando se pasa a Ir pagando una venta que sí llevaría precio de campaña. */
   get avisoIrPagandoSinDescuento(): boolean {
     // Solo si de verdad le tocaría (recurrente): antes salía también con un código OK que aún no llegaba a la meta (revisión 2026-11-09).
-    return !!this.campana && this.tipoPedido === 'FIADO' && this.hayJuguetesDeCampana && this.esRecurrente;
+    return !!this.campana && this.tipoPedido === 'FIADO' && this.hayJuguetesDeCampana && this.seriaRecurrenteSinIrPagando;
   }
 
   get contactoClienteCampana(): { correo: string | null; telefono: string | null } {
@@ -1026,6 +1032,9 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
         return;
       }
     }
+    // El avance que estaba a la vista era del cliente anterior: si luego se borra el código, no debe volver a salir.
+    this.avanceCliente = null;
+    this.avanceSeq++;
     if (r.clienteId) {
       // Cliente registrado: se selecciona como si se hubiera buscado.
       this.clienteSinRegistroModal = null as any;
@@ -1050,6 +1059,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     this.verificacion = { estado: 'OK', nombre: r.nombre, acumulado: r.acumulado, meta: r.meta, falta: r.falta };
     this.actualizarCheckboxesTicket();
     this.recalcularSubtotales();
+    this.consultarAvanceDelCliente();
   }
 
   verificarCodigo(): void {

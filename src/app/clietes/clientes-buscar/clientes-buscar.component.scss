@@ -170,6 +170,23 @@
   &:not(:disabled):hover { background: var(--form-section-bg, var(--card-body-bg)); }
 }
 
+.cb-toggle-bajas {
+  padding: 7px 14px;
+  border-radius: 50px;
+  border: 1px solid var(--app-border);
+  background: var(--app-tint);
+  color: var(--app-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &--activo {
+    background: var(--pk-danger-soft);
+    border-color: var(--pk-danger-soft);
+  }
+}
+
 .cb-page-info { font-size: .85rem; color: var(--app-text-muted); }
 
 // ── Modo claro — el header usa fondo glass casi blanco, el texto blanco debe pasar a oscuro ──

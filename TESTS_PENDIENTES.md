@@ -2176,3 +2176,19 @@ etiqueta «💚 Saldo a favor» en el historial de pagos del detalle.
 - Ninguna marcada → no se manda ninguno de los dos (salen solo reales, como antes).
 - «✕ Limpiar filtros» deja las dos desmarcadas y la petición ya sin `todosLosCodigos`.
 - Lo mismo en Artículos (Tienda → Buscar).
+
+## 2026-12-25 · Clientes: dar de baja sin borrar nada, y reactivar
+
+**Qué:** botón «Dar de baja» en Clientes → Buscar, botón «Ver dados de baja» para ver la lista de bajas, y «Reactivar» ahí.
+Todo depende de la acción `baja-cliente` (back: `migration_cliente_baja.sql`, solo ROLE_ADMIN).
+**Dónde:** `clietes/clientes-buscar/*` (`toggleBajas`, `darDeBaja`, `reactivar`, getter `puedeDarDeBaja`);
+`ClienteService.buscarClientes(…, activos)`, `darDeBaja`, `reactivar`; `IClienteBusquedaDto.fechaBaja`.
+
+**Debe comprobar:**
+- Sin la acción `baja-cliente` no se ve ni el botón 🚫 ni «Ver dados de baja».
+- «Dar de baja» pide confirmación, llama `PUT /v1/clientes/{id}/baja` y el cliente sale de la lista.
+- «Ver dados de baja» manda `activos=false`, muestra la fecha de baja y el nombre real, y solo el botón ♻ (más 👁).
+- «Reactivar» llama `PUT /v1/clientes/{id}/reactivar` y el cliente vuelve a la lista normal.
+- La búsqueda por nombre funciona igual en las dos vistas; cambiar de vista regresa a la página 1.
+- Venta directa: un cliente dado de baja ya no sale al buscar cliente.
+- Pedidos, tickets y gráficas muestran «Cliente dado de baja» en lugar del nombre.

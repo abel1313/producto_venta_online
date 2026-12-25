@@ -21,6 +21,11 @@
                autocomplete="off"
                appUppercase>
       </div>
+
+      <button *ngIf="puedeDarDeBaja" class="cb-toggle-bajas" type="button" (click)="toggleBajas()"
+              [class.cb-toggle-bajas--activo]="mostrandoBajas">
+        {{ mostrandoBajas ? '👥 Viendo dados de baja — volver a activos' : '🚫 Ver dados de baja' }}
+      </button>
     </div>
   </div>
 
@@ -31,7 +36,7 @@
       <div *ngIf="cargando" class="cb-empty">Buscando…</div>
 
       <div *ngIf="!cargando && clientes.length === 0" class="cb-empty">
-        {{ termino.length > 0 ? 'Sin resultados para "' + termino + '"' : 'No hay clientes registrados.' }}
+        {{ termino.length > 0 ? 'Sin resultados para "' + termino + '"' : (mostrandoBajas ? 'No hay clientes dados de baja.' : 'No hay clientes registrados.') }}
       </div>
 
       <div class="pk-tabla-scroll" *ngIf="!cargando && clientes.length > 0">
@@ -42,7 +47,7 @@
               <th>Nombre</th>
               <th>Correo</th>
               <th>Teléfono</th>
-              <th>Verificación</th>
+              <th>{{ mostrandoBajas ? 'Dado de baja' : 'Verificación' }}</th>
               <th class="pk-tabla__der">Acciones</th>
             </tr>
           </thead>
@@ -52,7 +57,8 @@
               <td>{{ c.nombrePersona }} {{ c.apeidoPaterno }} {{ c.apeidoMaterno }}</td>
               <td>{{ c.correoElectronico || '—' }}</td>
               <td class="pk-tabla__num">{{ c.numeroTelefonico || '—' }}</td>
-              <td>
+              <td *ngIf="mostrandoBajas">{{ c.fechaBaja ? (c.fechaBaja | date:'dd/MM/yyyy') : '—' }}</td>
+              <td *ngIf="!mostrandoBajas">
                 <span *ngIf="c.correoVerificado === true" class="pk-tabla__chip">✓ Verificado</span>
                 <span *ngIf="c.correoVerificado === false" class="pk-tabla__chip pk-tabla__chip--alerta">Sin verificar</span>
                 <span *ngIf="c.correoVerificado == null" class="pk-tabla__num">Sin correo</span>
@@ -61,12 +67,20 @@
                 <div class="pk-tabla__acciones">
                   <button class="pk-tabla__icono" title="Ver / editar al cliente"
                           [routerLink]="['/clientes/mostrar', c.id]">👁</button>
+                  <ng-container *ngIf="!mostrandoBajas">
                   <button *ngIf="c.correoVerificado !== true && authService.tieneAccion('clientes/buscar', 'verificar-correo')"
                           class="pk-tabla__icono" title="Verificar correo del cliente"
                           (click)="verificarCorreoCliente(c)">✉</button>
                   <button *ngIf="c.correoVerificado !== false && authService.tieneAccion('clientes/buscar', 'verificar-correo')"
                           class="pk-tabla__icono" title="Resetear verificación (soporte/QA)"
                           (click)="resetVerificacion(c)">↺</button>
+                  <button *ngIf="puedeDarDeBaja"
+                          class="pk-tabla__icono" title="Dar de baja (no borra sus ventas)"
+                          (click)="darDeBaja(c)">🚫</button>
+                  </ng-container>
+                  <button *ngIf="mostrandoBajas && puedeDarDeBaja"
+                          class="pk-tabla__icono" title="Reactivar al cliente"
+                          (click)="reactivar(c)">♻</button>
                 </div>
               </td>
             </tr>

@@ -10,6 +10,7 @@ export interface IClienteBusquedaDto {
   correoElectronico: string;
   numeroTelefonico: string;
   correoVerificado?: boolean;
+  fechaBaja?: string | null;
 }
 
 export interface IPageableClientes {

@@ -68,10 +68,22 @@ export class ClienteService extends CrudGenericService<ICliente> {
     );
   }
 
-  buscarClientes(nombre: string, page: number, size: number): Observable<ResponseGeneric<IPageableClientes>> {
+  // activos=true (por defecto) trae solo clientes vigentes; false trae los dados de baja,
+  // para la vista "Ver dados de baja" desde donde se pueden reactivar.
+  buscarClientes(nombre: string, page: number, size: number, activos: boolean = true): Observable<ResponseGeneric<IPageableClientes>> {
     return this.http.get<ResponseGeneric<IPageableClientes>>(
-      `${this.url}/v1/clientes/buscar?nombre=${encodeURIComponent(nombre)}&page=${page}&size=${size}`
+      `${this.url}/v1/clientes/buscar?nombre=${encodeURIComponent(nombre)}&page=${page}&size=${size}&activos=${activos}`
     );
+  }
+
+  // Baja lógica: no borra nada. El cliente deja de salir en listas y búsquedas, deja de recibir
+  // correos y su nombre se muestra como "Cliente dado de baja" en ventas, tickets y reportes.
+  darDeBaja(clienteId: number): Observable<ResponseGeneric<string>> {
+    return this.http.put<ResponseGeneric<string>>(`${this.url}/v1/clientes/${clienteId}/baja`, {});
+  }
+
+  reactivar(clienteId: number): Observable<ResponseGeneric<string>> {
+    return this.http.put<ResponseGeneric<string>>(`${this.url}/v1/clientes/${clienteId}/reactivar`, {});
   }
 
   // Manda el codigo al correo NUEVO -- el real no cambia hasta confirmar con verificarCorreo().

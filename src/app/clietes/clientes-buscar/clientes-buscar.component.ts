@@ -20,6 +20,8 @@ export class ClientesBuscarComponent implements OnInit, OnDestroy {
   totalPaginas = 0;
   pagina       = 0;
   size         = 10;
+  // false = lista normal (clientes vigentes); true = solo los dados de baja, para reactivarlos.
+  mostrandoBajas = false;
 
   private input$ = new Subject<string>();
   private sub!: Subscription;
@@ -44,7 +46,7 @@ export class ClientesBuscarComponent implements OnInit, OnDestroy {
 
   buscar(): void {
     this.cargando = true;
-    this.clienteService.buscarClientes(this.termino, this.pagina, this.size).subscribe({
+    this.clienteService.buscarClientes(this.termino, this.pagina, this.size, !this.mostrandoBajas).subscribe({
       next: res => {
         // El backend (PageableDto) solo trae `list`/`totalPaginas` -- no existe `totalElementos`.
         // Antes se leía ese campo inexistente, así que siempre daba 0 y la paginación se quedaba
@@ -57,6 +59,61 @@ export class ClientesBuscarComponent implements OnInit, OnDestroy {
         this.cargando = false;
         Swal.fire({ icon: 'error', title: 'Error', text: err?.error?.mensaje ?? 'No se pudo buscar.' });
       }
+    });
+  }
+
+  toggleBajas(): void {
+    this.mostrandoBajas = !this.mostrandoBajas;
+    this.pagina = 0;
+    this.buscar();
+  }
+
+  get puedeDarDeBaja(): boolean {
+    return this.authService.tieneAccion('clientes/buscar', 'baja-cliente');
+  }
+
+  // Baja lógica: no se borra nada. Sus ventas, pedidos y reportes se conservan, pero el nombre
+  // se muestra como "Cliente dado de baja" y deja de aparecer en listas, búsquedas y correos.
+  darDeBaja(c: IClienteBusquedaDto): void {
+    Swal.fire({
+      icon: 'warning',
+      title: '¿Dar de baja a este cliente?',
+      html: `<strong>${escaparHtml(c.nombrePersona)} ${escaparHtml(c.apeidoPaterno)}</strong> dejará de aparecer en listas y búsquedas, ya no recibirá correos y no podrá iniciar sesión.<br><br>`
+          + `No se borra nada: sus ventas, pedidos y reportes se conservan, pero ahí su nombre se mostrará como <em>«Cliente dado de baja»</em>.<br><br>`
+          + `Puedes reactivarlo cuando quieras desde «Ver dados de baja».`,
+      showCancelButton: true,
+      confirmButtonText: 'Dar de baja',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: 'var(--pk-danger)'
+    }).then(r => {
+      if (!r.isConfirmed) return;
+      this.clienteService.darDeBaja(c.id).subscribe({
+        next: (res) => {
+          Swal.fire({ icon: 'success', title: 'Listo', text: res?.mensaje ?? 'Cliente dado de baja.', timer: 2500, showConfirmButton: false });
+          this.buscar();
+        },
+        error: (err) => Swal.fire({ icon: 'error', title: 'Error', text: err?.error?.mensaje ?? 'No se pudo dar de baja al cliente.' })
+      });
+    });
+  }
+
+  reactivar(c: IClienteBusquedaDto): void {
+    Swal.fire({
+      icon: 'question',
+      title: '¿Reactivar a este cliente?',
+      html: `<strong>${escaparHtml(c.nombrePersona)} ${escaparHtml(c.apeidoPaterno)}</strong> volverá a aparecer en listas y búsquedas, y su nombre se verá de nuevo en sus ventas y reportes.`,
+      showCancelButton: true,
+      confirmButtonText: 'Reactivar',
+      cancelButtonText: 'Cancelar'
+    }).then(r => {
+      if (!r.isConfirmed) return;
+      this.clienteService.reactivar(c.id).subscribe({
+        next: (res) => {
+          Swal.fire({ icon: 'success', title: 'Listo', text: res?.mensaje ?? 'Cliente reactivado.', timer: 2500, showConfirmButton: false });
+          this.buscar();
+        },
+        error: (err) => Swal.fire({ icon: 'error', title: 'Error', text: err?.error?.mensaje ?? 'No se pudo reactivar al cliente.' })
+      });
     });
   }
 

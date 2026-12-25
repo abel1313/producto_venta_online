@@ -1,8 +1,8 @@
 import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { DineroDevueltoService, preguntarDestinoDelDinero } from 'src/app/shared/dinero-al-cancelar.util';
 import { DetallePedidoComponent } from '../detalle-pedido/detalle-pedido.component';
-import { Subject, of } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, skip, switchMap, take, takeUntil } from 'rxjs/operators';
+import { Subject, Subscription, of } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, finalize, skip, switchMap, take, takeUntil } from 'rxjs/operators';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PedidosService } from '../pedidos.service';
@@ -19,7 +19,7 @@ import * as L from 'leaflet';
 import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData, pagoParaReimprimir } from 'src/app/shared/ticket.util';
 import { NegocioService } from 'src/app/negocio/negocio.service';
 import { PedidoDetalleResponse } from 'src/app/abonos/models/abono.model';
-import { motivoCancelacionSwalFragment, MOTIVOS_CANCELACION } from 'src/app/shared/motivo-cancelacion.util';
+import { avisoDePerdidaAlCancelar, motivoCancelacionSwalFragment, MOTIVOS_CANCELACION } from 'src/app/shared/motivo-cancelacion.util';
 import { LugarEntregaService } from 'src/app/lugares-entrega/service/lugar-entrega.service';
 import { ILugarEntrega } from 'src/app/lugares-entrega/models/lugar-entrega.model';
 import { UsuarioService } from 'src/app/shared/usuario.service';
@@ -58,6 +58,8 @@ const CENTRO_MAPA_DEFAULT: L.LatLngTuple = [18.916234, -100.143567];
 
 /** El id del pedido en el servidor es un int: más de 9 dígitos ya no cabe (QA 2026-12-13, M4-7). */
 const MAXIMO_DIGITOS_NUMERO_DE_PEDIDO = 9;
+/** Pixeles antes del final de la lista en los que ya se piden más pedidos. */
+const MARGEN_PARA_PEDIR_MAS = 40;
 
 import { ReglasNegocioService } from 'src/app/services/reglas-negocio/reglas-negocio.service';
 @Component({
@@ -703,19 +705,23 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Ya entregado = devolución (el back ahora sí permite cancelar en este estado, pero solo
+    // Ya pagado = devolución (el back ahora sí permite cancelar en este estado, pero solo
     // admin y sin NO_SE_PRESENTO como motivo — el cliente sí cumplió, solo se devuelve el
-    // producto). El botón que dispara esto ya está protegido con !isAdminUser en el HTML.
-    const esDevolucion = item.pedido.estado_pedido === 'Entregado';
+    // producto). Cuenta el contado cobrado ('Entregado') y el crédito liquidado ('PAGADO').
+    const esDevolucion = this.estaPagadoElPedido(item);
     const opciones = esDevolucion ? MOTIVOS_CANCELACION.filter(o => o.value !== 'NO_SE_PRESENTO') : undefined;
 
     // Grupo de botones en vez del input:'radio' nativo de SweetAlert2 (se veía como checklist
     // feo) — mismos motivos, mismo patrón visual de pills que el resto del proyecto.
     const motivoFrag = motivoCancelacionSwalFragment(opciones);
+    // Un Ir pagando que ya se llevaron no regresa existencias: se avisa antes de cancelar, igual que en Abonos.
+    const seraPerdida = !esDevolucion && this.esIrPagando(item) && item.pedido.entregado === true;
+    const avisoPerdida = seraPerdida
+      ? `<p style="color:var(--pk-danger);margin:0 0 8px">${avisoDePerdidaAlCancelar(this.faltaDelPedido(item))}</p>` : '';
 
     Swal.fire({
-      title: esDevolucion ? '¿Cancelar (devolución) este pedido ya entregado?' : '¿Por qué cancelas este pedido?',
-      html: `<p style="color:var(--app-text-muted,#6b7280);margin:0 0 4px">Pedido #${item.pedido.id}</p>${motivoFrag.html}`,
+      title: esDevolucion ? '¿Cancelar (devolución) este pedido ya pagado?' : '¿Por qué cancelas este pedido?',
+      html: `<p style="color:var(--app-text-muted,#6b7280);margin:0 0 4px">Pedido #${item.pedido.id}</p>${avisoPerdida}${motivoFrag.html}`,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Cancelar pedido',
@@ -1256,19 +1262,25 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   }
 
   confirmarCobro() {
-    if (!this.pedidoACobrar) return;
+    if (!this.pedidoACobrar || this.cobrando) return;
     if (this.grupoACobrar) {
       this.confirmarCobroGrupo(this.grupoACobrar);
       return;
     }
 
     const item = this.pedidoACobrar;
-    item.pedido.estado_pedido = 'Entregado';
-    item.pagosYMesesId = this.pagosYMesesId ?? 0;
-    item.montoConSaldo = this.montoConSaldoCobro > 0 ? this.montoConSaldoCobro : undefined;
-    this.pedidoService.updateService(item.pedido.id, item).subscribe(
+    // Se manda una copia: la card solo cambia a «Pagado» cuando el servidor confirma el cobro.
+    const pedidoCobrado: IPedidoGenerico = {
+      ...item,
+      pedido: { ...item.pedido, estado_pedido: 'Entregado' },
+      pagosYMesesId: this.pagosYMesesId ?? 0,
+      montoConSaldo: this.montoConSaldoCobro > 0 ? this.montoConSaldoCobro : undefined
+    };
+    this.cobrando = true;
+    this.pedidoService.updateService(item.pedido.id, pedidoCobrado).pipe(finalize(() => this.cobrando = false)).subscribe(
       () => {
         this.mostrarDialogoCobro = false;
+        item.pedido.estado_pedido = 'Entregado';
         // Ya no se quita de la lista: ahora queda "Pagado" y, si no se lo llevó, "Falta entregar" (E4).
         if (this.puedeEntregarAccion()) {
           this.preguntarEntregaDe(item, 'Pedido cobrado. ¿El cliente ya se lo llevó?');
@@ -1295,7 +1307,8 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
 
   private confirmarCobroGrupo(grupo: GrupoEnLista): void {
     if (!this.pagosYMesesId) return;
-    this.grupoService.cobrarDeContado(grupo.grupoId, this.pagosYMesesId).subscribe({
+    this.cobrando = true;
+    this.grupoService.cobrarDeContado(grupo.grupoId, this.pagosYMesesId).pipe(finalize(() => this.cobrando = false)).subscribe({
       next: r => {
         this.mostrarDialogoCobro = false;
         const cobrados = r?.data?.pedidosCobrados ?? [];
@@ -1413,8 +1426,11 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     return this.pagosYMesesId !== null;
   }
 
+  /** El cobro ya se mandó y falta la respuesta: el botón se apaga para no cobrar dos veces. */
+  cobrando = false;
+
   get puedeConfirmar(): boolean {
-    if (this.esTarjeta) return false;
+    if (this.esTarjeta || this.cobrando) return false;
     return this.pagosYMesesId !== null;
   }
 
@@ -1511,26 +1527,51 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
 
   onScroll(event: any): void {
     const element = event.target;
-    const atBottom = element.scrollHeight - element.scrollTop === element.clientHeight;
-    if (atBottom && !this.cargando) {
-      if (!this.isAdminUser) this.cargarMasPedidos();
-    }
+    // Con margen: en el celular o con zoom la resta casi nunca da exactamente 0.
+    const cercaDelFinal = element.scrollHeight - element.scrollTop - element.clientHeight <= MARGEN_PARA_PEDIR_MAS;
+    if (cercaDelFinal && this.hayMasPedidos) this.cargarMasPedidos();
   }
 
   totalPaginas: number = 0;
+  /** La lista del cliente muestra lo que buscó por número, no todos sus pedidos. */
+  private mostrandoBusqueda = false;
+  private peticionDelCliente?: Subscription;
+
+  /** Al cliente le faltan pedidos por ver: salen al bajar o con «Ver más pedidos» (en pantallas anchas la lista no se desliza). */
+  get hayMasPedidos(): boolean {
+    return !this.isAdminUser && !this.mostrandoBusqueda && this.page > 0 && this.page < this.totalPaginas;
+  }
 
   cargarMasPedidos(): void {
-    if (this.page <= this.totalPaginas) {
-      this.cargando = true;
-      this.cargarPedidosDesdeBase();
-    }
+    if (this.cargando) return;
+    this.cargando = true;
+    this.cargarPedidosDesdeBase();
+  }
+
+  /** Vuelve a la primera página de todos los pedidos del cliente (al borrar lo que buscó). */
+  private recargarListaDelCliente(): void {
+    this.dejarDeEsperarLaLista();
+    this.mostrandoBusqueda = false;
+    this.pedidoGenerico = [];
+    this.page = 0;
+    this.totalPaginas = 0;
+    this.cargarMasPedidos();
+  }
+
+  /** Suelta la petición anterior: su respuesta ya no debe pintarse sobre lo nuevo. */
+  private dejarDeEsperarLaLista(): void {
+    this.peticionDelCliente?.unsubscribe();
+    this.cargando = false;
   }
 
   cargarPedidosDesdeBase() {
-    this.pedidoService.getDataOnePedido(this.clienteId, this.size, this.page).subscribe(
+    this.peticionDelCliente = this.pedidoService.getDataOnePedido(this.clienteId, this.size, this.page).subscribe(
       sus => {
         this.resposeGenericPedido = sus;
-        this.pedidoGenerico.push(...(this.resposeGenericPedido.data?.list || []));
+        this.totalPaginas = sus?.data?.totalPaginas ?? 0;
+        // Un pedido nuevo recorre las páginas: el que ya se ve no se repite.
+        const idsEnLista = new Set(this.pedidoGenerico.map(p => p.pedido.id));
+        this.pedidoGenerico.push(...(sus?.data?.list || []).filter(p => !idsEnLista.has(p.pedido.id)));
         // Más reciente primero. El orden de cada página tal cual la devuelve el back no está
         // garantizado (no hay ORDER BY documentado), así que se ordena en el front por número
         // de pedido descendente sobre el acumulado completo cada vez que llega una página nueva.
@@ -1568,12 +1609,14 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   private buscarComoCliente(numeroEscrito: string): void {
     if (numeroEscrito === '') {
       this.avisoBusqueda = null;
-      this.cargarMasPedidos();
+      this.recargarListaDelCliente();
     } else if (!/^\d+$/.test(numeroEscrito) || Number(numeroEscrito) <= 0) {
       this.avisoBusqueda = 'Escribe solo el número de tu pedido (por ejemplo 15).';
     } else if (numeroEscrito.length > MAXIMO_DIGITOS_NUMERO_DE_PEDIDO) {
       // Un número tan largo no es un pedido: no se le pregunta al servidor (respondía con error).
       this.avisoBusqueda = null;
+      this.dejarDeEsperarLaLista();
+      this.mostrandoBusqueda = true;
       this.pedidoGenerico = [];
     } else {
       this.avisoBusqueda = null;
@@ -1584,13 +1627,14 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
   // Extraído de buscarProductos() para poder llamarlo también desde ngOnInit cuando se llega
   // con ?pedidoId=N por la URL (ej. desde /abonos → "Ver el pedido").
   private buscarClientePorId(pedido: number): void {
+    this.dejarDeEsperarLaLista();
+    this.mostrandoBusqueda = true;
     this.cargando = true;
-    this.pedidoService.getDataOnePedidoById(pedido, this.clienteId, 10, 0).subscribe({
+    this.peticionDelCliente = this.pedidoService.getDataOnePedidoById(pedido, this.clienteId, 10, 0).subscribe({
       next: sus => {
         this.resposeGenericPedido = sus;
         this.pedidoGenerico = sus.data?.list || [];
         this.ordenarPedidosDescendente();
-        this.page++;
         this.cargando = false;
         this.abrirSiVieneDeUrl();
       },
@@ -1701,8 +1745,18 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
         ? { icono: 'pi-check-circle', texto: 'Pagado' }
         : { icono: 'pi-clock', texto: 'Por cobrar' };
     }
+    // Un crédito ya pagado que pasó a contado puede traer 'PAGADO' en lugar de 'Entregado' (2026-12-25).
+    if (item.pedido.estado_pedido === 'PAGADO') return { icono: 'pi-check-circle', texto: 'Pagado' };
     const icono = item.pedido.estado_pedido === 'Entregado' ? 'pi-check-circle' : 'pi-clock';
     return { icono, texto: item.pedido.estado_pedido };
+  }
+
+  /** Lo que dice el estado de este pedido, sin mirar su grupo: a crédito 'PAGADO'; de contado 'Entregado' o 'PAGADO'. */
+  private estaPagadoElPedido(item: IPedidoGenerico): boolean {
+    const estado = (item.pedido.estado_pedido ?? '').toUpperCase();
+    const tipo = item.pedido.tipoPedido;
+    if (tipo === 'APARTADO' || tipo === 'FIADO') return estado === 'PAGADO';
+    return estado === 'ENTREGADO' || estado === 'PAGADO';
   }
 
   /**
@@ -1747,11 +1801,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     // Unido: lo que manda es el grupo, no el estado de este pedido (el titular puede estar
     // cancelado y quedar otros por cobrar).
     if (item.pedido.grupo) return item.pedido.grupo.saldoGrupo <= 0;
-    const estado = item.pedido.estado_pedido;
-    if (this.esCancelado(item)) return true;
-    const tp = item.pedido.tipoPedido;
-    if (tp === 'APARTADO' || tp === 'FIADO') return estado === 'PAGADO';
-    return estado === 'Entregado';
+    return this.esCancelado(item) || this.estaPagadoElPedido(item);
   }
 
   /**
@@ -1772,16 +1822,18 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
       return g.saldoGrupo > 0.005 ? 'FALTA_PAGAR' : 'PAGADO';
     }
     if (this.esCancelado(item)) return 'CANCELADO';
-    const estado = (item.pedido.estado_pedido ?? '').toUpperCase();
-    const tp = item.pedido.tipoPedido;
-    if (tp === 'APARTADO' || tp === 'FIADO') return estado === 'PAGADO' ? 'PAGADO' : 'FALTA_PAGAR';
-    return estado === 'ENTREGADO' ? 'PAGADO' : 'FALTA_PAGAR';
+    return this.estaPagadoElPedido(item) ? 'PAGADO' : 'FALTA_PAGAR';
   }
 
   /** Cuánto falta, para "Falta pagar $X". */
   private faltaDeCard(item: IPedidoGenerico): number | null {
     const g = item.pedido.grupo;
     if (g?.esTitular) return g.saldoGrupo;
+    return this.faltaDelPedido(item);
+  }
+
+  /** Lo que falta de este pedido solo, aunque esté unido con otros. */
+  private faltaDelPedido(item: IPedidoGenerico): number | null {
     const total = item.pedido.detalles.reduce((s, d) => s + d.sub_total, 0);
     const falta = Math.round((total - (item.pedido.totalPagado ?? 0)) * 100) / 100;
     return falta > 0 ? falta : null;
@@ -1893,7 +1945,7 @@ export class MisPedidosComponent implements OnInit, OnDestroy {
     if (tp === 'APARTADO' || tp === 'FIADO') {
       return (item.pedido.totalPagado ?? 0) > 0;
     }
-    return item.pedido.estado_pedido === 'Entregado';
+    return this.estaPagadoElPedido(item);
   }
 
   // Chequeo real, con el detalle completo — cubre el caso crédito sin abonos que

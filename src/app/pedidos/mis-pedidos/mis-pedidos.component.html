@@ -424,6 +424,13 @@
     </div>
   </div>
 
+  <!-- El cliente: sus pedidos salen de 10 en 10 (al bajar o con este botón). -->
+  <div class="mp-pagination" *ngIf="hayMasPedidos">
+    <button class="mp-pagination__btn" [disabled]="cargando" (click)="cargarMasPedidos()">
+      {{ cargando ? 'Cargando…' : 'Ver más pedidos' }}
+    </button>
+  </div>
+
   <!-- Paginación real (admin) — Anterior/Siguiente, no infinite scroll -->
   <div class="mp-pagination" *ngIf="isAdminUser && pedidoGenerico.length > 0">
     <button class="mp-pagination__btn" [disabled]="page === 0 || cargando" (click)="paginaAnteriorAdmin()">← Anterior</button>
@@ -594,7 +601,7 @@
             <button class="btn btn-secondary" (click)="cancelarDialogo()">Cerrar</button>
             <button class="btn btn-success" *ngIf="!esTarjeta"
                     [disabled]="!puedeConfirmar" (click)="confirmarCobro()">
-                Confirmar cobro
+                {{ cobrando ? 'Cobrando…' : 'Confirmar cobro' }}
             </button>
         </div>
     </ng-template>

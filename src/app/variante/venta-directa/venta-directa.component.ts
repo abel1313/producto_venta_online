@@ -2,7 +2,7 @@ import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter, takeUntil } from 'rxjs/operators';
+import { debounceTime, filter, takeUntil } from 'rxjs/operators';
 import { AuthService } from 'src/app/auth/auth.service';
 import { ClienteService } from 'src/app/clietes/cliente.service';
 import { IClienteBusquedaDto } from 'src/app/productos/producto/detalle-productos/models/pedidos.model';
@@ -564,11 +564,11 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       this.buscarVariantes(t);
     });
 
-    // Búsqueda de clientes con debounce
+    // Búsqueda de clientes con debounce. Sin distinctUntilChanged, igual que los artículos: después de quitar al cliente con ✕ el mismo
+    // nombre ya no se volvía a buscar.
     this.clienteSub = this.cliSub$.pipe(
-      filter(t => t.trim().length >= 3),
       debounceTime(400),
-      distinctUntilChanged()
+      filter(() => this.terminoCliente.trim().length >= 3 && !this.clienteElegido)
     ).subscribe(() => this.buscarClientes());
 
     // Cargar URLs de contacto del negocio para QR en ticket (silencioso si falla)
@@ -690,16 +690,28 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     this.resultados = [];
     this.terminoYaBuscado = null;
     this.esperandoBusqueda = false;
+    this.buscandoVariante = false;
+    this.busquedaDeArticulos++;
   }
+
+  /** Número de la última búsqueda de artículos y de clientes: una respuesta que llega tarde ya no tapa a la nueva. */
+  private busquedaDeArticulos = 0;
+  private busquedaDeClientes = 0;
 
   private buscarVariantes(termino: string): void {
     this.terminoYaBuscado = termino;
     this.esperandoBusqueda = false;
     this.buscandoVariante = true;
+    const estaBusqueda = ++this.busquedaDeArticulos;
+    const mostrar = (encontrados: IVarianteResumen[]) => {
+      if (estaBusqueda !== this.busquedaDeArticulos) return;
+      this.resultados = encontrados;
+      this.buscandoVariante = false;
+    };
     this.varianteService.buscar({ termino, pagina: 1, size: 10 }).subscribe({
-      next: res => { this.resultados = res.t ?? []; this.buscandoVariante = false; },
+      next: res => mostrar(res.t ?? []),
       // El back responde error cuando no encuentra nada: sin esto se quedaba la lista de la búsqueda anterior.
-      error: ()  => { this.resultados = []; this.buscandoVariante = false; }
+      error: ()  => mostrar([])
     });
   }
 
@@ -1033,7 +1045,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       } as IClienteSinRegistro;
       this.terminoCliente = r.nombre;
     }
-    this.clientes = [];
+    this.vaciarListaDeClientes();
     this.campanaCodigo = codigo;
     this.verificacion = { estado: 'OK', nombre: r.nombre, acumulado: r.acumulado, meta: r.meta, falta: r.falta };
     this.actualizarCheckboxesTicket();
@@ -1114,6 +1126,10 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     this.mostrarTerminal = false;
     this.estadoTerminal = 'idle';
     this.tipoPedido = 'NORMAL';
+    this.pasoAIrPagando = false;
+    this.tipoPagoActivo = null;       // cada venta elige su forma de pago: antes la siguiente empezaba con la anterior
+    this.mesesSeleccionado = null;
+    this.pagosYMesesId = null;
     this.campanaCodigo = '';
     this.campanaRecurrente = false;
     this.campanaPrivacidad = false;
@@ -1163,10 +1179,32 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     return v + p;
   }
 
+  /** Hay algo que cobrar: artículos o combos. */
+  get hayAlgoEnLaVenta(): boolean {
+    return this.lineas.length > 0 || this.tienePromos;
+  }
+
   get puedeCobrar(): boolean {
-    const tieneItems     = this.lineas.length > 0 || this.tienePromos;
     const tieneFormaPago = this.esCredito || this.pagosYMesesId !== null;
-    return tieneItems && tieneFormaPago && !this.procesando && !this.nombreReceptorInvalido;
+    return this.hayAlgoEnLaVenta && tieneFormaPago && !this.procesando && !this.nombreReceptorInvalido && !this.errorDelMonto;
+  }
+
+  /**
+   * Por qué no se puede cobrar con los montos escritos, o vacío si están bien. El monto recibido sigue siendo opcional: vacío no se revisa.
+   * Contado se cobra completo; si el cliente da una parte, es Ir pagando.
+   */
+  get errorDelMonto(): string {
+    if (!this.hayAlgoEnLaVenta) return '';
+    if (this.esCredito) {
+      if (this.montoInicial > this.totalVenta + 0.005) return `El enganche no puede ser mayor al total ($${this.totalVenta.toFixed(2)}).`;
+      const faltaDelEnganche = this.metodoPagoCredito === 'EFECTIVO' && this.montoInicial > 0
+        && this.montoDadoEnganche > 0 && this.montoDadoEnganche < this.montoInicial - 0.005;
+      return faltaDelEnganche ? 'El monto recibido es menor al enganche.' : '';
+    }
+    const faltaDelContado = this.esEfectivoContado && this.montoDadoContado > 0 && this.montoDadoContado < this.porCobrarContado - 0.005;
+    return faltaDelContado
+      ? `Se recibieron $${this.montoDadoContado.toFixed(2)} y hay que cobrar $${this.porCobrarContado.toFixed(2)}. Si el cliente va a dar una parte, elige Ir pagando.`
+      : '';
   }
 
   readonly minLetrasNombre = MIN_LETRAS_NOMBRE;
@@ -1192,22 +1230,46 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
 
   // ── Cliente ────────────────────────────────────────────────────────
 
-  onInputCliente(): void { this.cliSub$.next(this.terminoCliente); }
+  private get clienteElegido(): boolean {
+    return !!this.clienteSeleccionado || !!this.clienteSinRegistroId;
+  }
+
+  onInputCliente(): void {
+    if (this.terminoCliente.trim().length < 3) this.vaciarListaDeClientes();
+    this.cliSub$.next(this.terminoCliente);
+  }
+
+  /** Quita los clientes encontrados y deja sin efecto la búsqueda que venga en camino. */
+  private vaciarListaDeClientes(): void {
+    this.busquedaDeClientes++;
+    this.clientes = [];
+    this.clientesSinRegistroEncontrados = [];
+    this.buscandoCliente = false;
+  }
 
   buscarClientes(): void {
+    const estaBusqueda = ++this.busquedaDeClientes;
     this.buscandoCliente = true;
+    const mostrar = (encontrados: IClienteBusquedaDto[]) => {
+      if (estaBusqueda !== this.busquedaDeClientes) return;
+      this.clientes = encontrados;
+      this.buscandoCliente = false;
+    };
     this.clienteService.buscarClientes(this.terminoCliente, 0, 10).subscribe({
-      next: (res: any) => { this.clientes = res.data?.list ?? []; this.buscandoCliente = false; },
-      error: () => { this.buscandoCliente = false; }
+      next: (res: any) => mostrar(res.data?.list ?? []),
+      error: () => mostrar([])
     });
-    this.buscarClientesSinRegistro();
+    this.buscarClientesSinRegistro(estaBusqueda);
   }
 
   /** Los sin registro van aparte: si su búsqueda falla, la de clientes registrados sigue sirviendo. */
-  private buscarClientesSinRegistro(): void {
+  private buscarClientesSinRegistro(estaBusqueda: number): void {
+    const mostrar = (encontrados: IClienteSinRegistroEncontrado[]) => {
+      if (estaBusqueda === this.busquedaDeClientes) this.clientesSinRegistroEncontrados = encontrados;
+    };
     this.varianteService.buscarClientesSinRegistro(this.terminoCliente).subscribe({
-      next: encontrados => { this.clientesSinRegistroEncontrados = encontrados; },
-      error: () => { this.clientesSinRegistroEncontrados = []; }
+      next: encontrados => mostrar(encontrados),
+      error: () => mostrar([])
     });
   }
 
@@ -1221,8 +1283,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       fecha_Nacimiento: '', sexo: '', correo_Electronico: encontrado.correoElectronico ?? '', numero_Telefonico: encontrado.numeroTelefonico ?? ''
     } as IClienteSinRegistro;
     this.terminoCliente = encontrado.nombreCompleto;
-    this.clientes = [];
-    this.clientesSinRegistroEncontrados = [];
+    this.vaciarListaDeClientes();
     this.olvidarCodigoDelClienteAnterior();
     this.consultarAvanceDelCliente();
     this.actualizarCheckboxesTicket();
@@ -1232,8 +1293,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   seleccionarCliente(c: IClienteBusquedaDto): void {
     this.clienteSeleccionado = c;
     this.terminoCliente = `${c.nombrePersona} ${c.apeidoPaterno}`;
-    this.clientes = [];
-    this.clientesSinRegistroEncontrados = [];
+    this.vaciarListaDeClientes();
     this.olvidarCodigoDelClienteAnterior();
     this.consultarAvanceDelCliente();
     this.actualizarCheckboxesTicket();
@@ -1243,8 +1303,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     this.clienteSeleccionado = null;
     this.olvidarCodigoDelClienteAnterior();
     this.terminoCliente = '';
-    this.clientes = [];
-    this.clientesSinRegistroEncontrados = [];
+    this.vaciarListaDeClientes();
     this.actualizarCheckboxesTicket();
   }
 
@@ -1573,6 +1632,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
           const label      = this.tipoPedido === 'APARTADO' ? 'Apartado' : 'Ir pagando';
           const monto      = this.montoInicial;
           const metodoPago = this.metodoPagoCredito;
+          const billeteDelEnganche = metodoPago === 'EFECTIVO' && this.montoDadoEnganche >= monto ? this.montoDadoEnganche : null;
 
           this.limpiarTodo();
 
@@ -1597,6 +1657,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
               usuarioId: this.idUsuario,
               fechaPago: hoyIso()
             };
+            if (billeteDelEnganche) abonoBody.montoDado = billeteDelEnganche;
             this.abonoService.registrarAbono(pedidoId, abonoBody).subscribe({
               next:  () => mostrarSwalCredito(),
               error: (err) => {

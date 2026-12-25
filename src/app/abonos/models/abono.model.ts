@@ -175,6 +175,8 @@ export interface EstadoCuenta {
   totalPagado: number;
   saldo: number;
   fechaPedido: string;
+  /** Si el cliente ya se lo llevó. Un back anterior al 2026-12-25 no lo manda. */
+  entregado?: boolean;
   abonos: AbonoResponse[];
 }
 

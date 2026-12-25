@@ -9,6 +9,46 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-25 — Venta directa: montos, buscadores y venta de solo combos
+
+**Qué se hizo:** puntos B3, B9, B10, B23, B32 y B33 de `docs/163` del back (rama `claude/eager-rubin-qnhoqn`). El contado en efectivo no se cobra si lo recibido no alcanza; el enganche no puede ser mayor al total; el billete del enganche se guarda; los buscadores ya no se quedan con una respuesta vieja; con solo combos salen el total, «Monto recibido» y «Limpiar»; la siguiente venta empieza sin forma de pago elegida.
+
+**Dónde vive:** `variante/venta-directa/venta-directa.component.{ts,html}` (`errorDelMonto`, `hayAlgoEnLaVenta`, `puedeCobrar`, `buscarVariantes`, `buscarClientes`, `vaciarListaDeClientes`, `limpiarTodo`).
+
+**Debe comprobar:**
+- Contado de $400 en efectivo con monto recibido 200 → «Cobrar» apagado y sale «Se recibieron $200.00 y hay que cobrar $400.00…»; con 400, 500 o vacío → se puede cobrar.
+- $150 pagados con saldo a favor y 250 recibidos en ese mismo pedido → se puede cobrar.
+- Ir pagando de $400 con enganche 500 → apagado con aviso; con 400 → se puede.
+- Enganche de $100 con billete de $200 → el abono se guarda con `montoDado = 200` y el ticket dice cambio $100; con transferencia no se manda `montoDado`.
+- Buscar «ana», quitar al cliente con ✕ y volver a escribir «ana» → vuelve a buscar. Dejar 2 letras → la lista se vacía.
+- Escribir rápido «mar» y luego «maria» con la primera respuesta más lenta → se queda la lista de «maria». Lo mismo en artículos.
+- Venta de solo un combo → salen total, «Monto recibido», ticket por correo y «Limpiar».
+- Cobrar una venta con Transferencia → la siguiente empieza sin forma de pago elegida.
+
+## 2026-12-25 — Mis pedidos, detalle y Créditos/Abonos: cobrar una vez, todos los pedidos del cliente y aviso de pérdida
+
+**Qué se hizo:** puntos B2, B7, B11, B14, B27, B28 y B29 de `docs/163`. Un contado que viene de un crédito pagado (`PAGADO` + `NORMAL`) se ve «Pagado» y no ofrece cobrar; la card cambia a pagado solo si el servidor confirma, y el botón se apaga mientras responde; el cliente ve todos sus pedidos; cancelar un Ir pagando que ya se llevaron avisa la pérdida con el mismo texto en las dos pantallas; un pedido pagado no ofrece «No se presentó».
+
+**Dónde vive:** `pedidos/mis-pedidos/mis-pedidos.component.{ts,html}` (`estaPagadoElPedido`, `confirmarCobro`, `cobrando`, `hayMasPedidos`, `cargarMasPedidos`, `recargarListaDelCliente`, `cancelarPedido`), `pedidos/detalle-pedido/detalle-pedido.component.ts` (`contadoCobrado`), `abonos/abonos.component.ts` (`cancelarPedido`, `aplicarTransferencia`), `shared/motivo-cancelacion.util.ts` (`avisoDePerdidaAlCancelar`). `EstadoCuenta.entregado` lo manda el back de la rama `fix/dinero-y-existencias-pedidos`; sin él la pantalla sigue como antes.
+
+**Debe comprobar:**
+- Pedido `NORMAL` con `estado_pedido = PAGADO` → card y detalle «Pagado», «Cobrar» apagado, sí deja imprimir ticket.
+- Cobrar y que el servidor rechace → la card sigue «Falta pagar». Doble clic en «Confirmar cobro» → una sola petición.
+- Cliente con 25 pedidos → ve 10, luego 20 y 25, al bajar o con «Ver más pedidos»; el botón desaparece al llegar a 25 y no hay repetidos. En pantalla ancha (sin barra de desplazamiento) el botón también sale.
+- Buscar el #15 y borrar la búsqueda → regresa la lista completa desde la primera página, sin el #15 repetido.
+- Cancelar un Ir pagando con `entregado = true` y $300 por pagar → en Mis pedidos y en Abonos sale «El cliente ya se llevó los artículos: no regresan a existencias y los $300.00 que faltan…». Con `entregado = false` → no sale, y en Abonos el botón dice «Sí, cancelar y devolver stock».
+- Cancelar un Ir pagando o Apartado ya pagado → no aparece «No se presentó» y el título dice «ya pagado».
+- «Aplicar a otro producto» de $250 con $300 transferidos → el aviso dice que sobran $50 y se queda hasta cerrarlo.
+
+## 2026-12-25 — Foto principal: se manda de qué producto es
+
+**Qué se hizo:** al marcar la foto principal de un producto se manda `?productoId=`. Lo pide el micro de imágenes de la rama `claude/keen-curie-ic2mm5` cuando la foto la usan varios productos; el micro de antes lo ignora.
+
+**Dónde vive:** `imagene/imagenes.service.ts` (`setPrincipalProducto`), `productos/producto/update/update.component.ts` (`setPrincipal`).
+
+**Debe comprobar:**
+- Foto usada por los productos A y B, marcada principal desde A → `PUT …/principal?productoId=A`; B conserva la suya.
+
 ## 2026-12-24 — Configuración: conteo real en Imágenes de presentación y «No aplica» en comisión de efectivo y transferencia
 
 **Qué se hizo:** el subtítulo de Imágenes de presentación decía fijo «4 login · 4 registro»; ahora cuenta las que hay. En Reglas del negocio, las formas de pago Efectivo y Transferencia (o «Trasferencia») muestran «No aplica» en las columnas de comisión e IVA de sus planes, porque el back nunca les cobra comisión de terminal.

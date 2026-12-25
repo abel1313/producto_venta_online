@@ -12,6 +12,12 @@ export const MOTIVOS_CANCELACION: IMotivoOpcion[] = [
   { value: 'ERROR_ADMIN',    label: 'Error al capturar (fue el admin, no el cliente)' }
 ];
 
+/** Qué pasa al cancelar un Ir pagando que el cliente ya se llevó. El mismo texto en Mis pedidos y en Abonos. */
+export function avisoDePerdidaAlCancelar(loQueFalta: number | null): string {
+  const deuda = loQueFalta ? ` y los $${loQueFalta.toFixed(2)} que faltan de pagar quedan como pérdida` : '';
+  return `El cliente ya se llevó los artículos: no regresan a existencias${deuda}.`;
+}
+
 // Fragmento reutilizable para Swal.fire({ html, didOpen, preConfirm }) — reemplaza el
 // input:'radio' nativo (feo) y el <select> nativo por un grupo de botones tipo "pill", mismo
 // patrón visual que el resto del proyecto (ej. método de pago EFECTIVO/TRANSFERENCIA). Usa

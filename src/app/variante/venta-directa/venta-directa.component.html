@@ -20,7 +20,7 @@
         <small class="vd-header__sub">Busca artículos, selecciona el pago y cobra</small>
       </div>
     </div>
-    <div class="vd-header__totals" *ngIf="lineas.length > 0">
+    <div class="vd-header__totals" *ngIf="hayAlgoEnLaVenta">
       <span class="vd-header__badge">{{ totalUnidades }} u.</span>
       <span class="vd-header__total">{{ totalVenta | currency:'$' }}</span>
     </div>
@@ -100,7 +100,7 @@
       <!-- ── ACCIONES ARRIBA ──────────────────────────────────── -->
       <div class="vd-actions vd-actions--top">
         <button class="vd-btn-limpiar" type="button"
-                *ngIf="lineas.length > 0" (click)="limpiarVenta()">
+                *ngIf="hayAlgoEnLaVenta" (click)="limpiarVenta()">
           🗑️ Limpiar
         </button>
         <button class="vd-btn-cobrar" type="button"
@@ -112,9 +112,10 @@
       <small class="vd-modal__error" *ngIf="nombreReceptorInvalido">
         Para cobrar, corrige el nombre de quien recibe (abajo, en Datos de entrega).
       </small>
+      <small class="vd-modal__error" *ngIf="errorDelMonto">⚠️ {{ errorDelMonto }}</small>
 
       <!-- ── TICKET — enviar por correo (solo si el cliente tiene correo registrado) -->
-      <div class="vd-ticket-checks" *ngIf="lineas.length > 0 && correoDisponible">
+      <div class="vd-ticket-checks" *ngIf="hayAlgoEnLaVenta && correoDisponible">
         <p class="vd-panel__title" style="font-size:0.8rem;margin-bottom:6px">
           🧾 Enviar ticket al cliente
         </p>
@@ -125,7 +126,7 @@
       </div>
 
       <!-- ── DATOS DE ENTREGA — opcionales, aplican a cualquier tipo de venta (no solo crédito) -->
-      <div class="vd-entrega" *ngIf="lineas.length > 0 || tienePromos">
+      <div class="vd-entrega" *ngIf="hayAlgoEnLaVenta">
         <p class="vd-panel__title" style="font-size:0.8rem;margin-bottom:6px">
           📍 Datos de entrega <span class="vd-optional">(opcional)</span>
         </p>
@@ -279,7 +280,7 @@
         </p-dropdown>
 
         <!-- Monto recibido + cambio para venta al contado en EFECTIVO -->
-        <ng-container *ngIf="esEfectivoContado && !esCredito && lineas.length > 0">
+        <ng-container *ngIf="esEfectivoContado && !esCredito && hayAlgoEnLaVenta">
           <p class="vd-panel__title" style="font-size:0.8rem;margin:10px 0 5px">
             💵 Monto recibido <span class="vd-optional">— opcional</span>
           </p>
@@ -289,9 +290,7 @@
           <div class="vd-cambio" *ngIf="montoDadoContado > 0 && montoDadoContado >= porCobrarContado">
             Cambio a devolver: <strong>{{ montoDadoContado - porCobrarContado | currency:'$' }}</strong>
           </div>
-          <div class="vd-cambio vd-cambio--warn" *ngIf="montoDadoContado > 0 && montoDadoContado < porCobrarContado">
-            ⚠️ El monto recibido es menor a lo que hay que cobrar
-          </div>
+          <div class="vd-cambio vd-cambio--warn" *ngIf="errorDelMonto">⚠️ {{ errorDelMonto }}</div>
         </ng-container>
 
         <!-- Crédito — APARTADO / IR PAGANDO. También con promoción: el back lo acepta desde el
@@ -314,6 +313,7 @@
           <input type="number" class="vd-monto-input"
                  [ngModel]="montoInicial" (ngModelChange)="alCambiarEnganche($event)" min="0"
                  placeholder="Enganche (0 si no da nada)">
+          <div class="vd-cambio vd-cambio--warn" *ngIf="errorDelMonto">⚠️ {{ errorDelMonto }}</div>
           <p class="vd-nota-apartado" *ngIf="pasoAIrPagando && tipoPedido === 'FIADO'">
             Un Apartado es sin dinero: como te dio {{ montoInicial | currency:'$' }}, queda como <b>Ir pagando</b>.
           </p>
@@ -324,11 +324,11 @@
           </p>
           <!-- LFPC art. 66 (venta a crédito): antes de vender se dice precio de contado, total y
                costo. Ir pagando no cobra intereses: el total es el mismo precio de contado. -->
-          <p class="vd-nota-legal" *ngIf="tipoPedido === 'FIADO' && lineas.length > 0">
+          <p class="vd-nota-legal" *ngIf="tipoPedido === 'FIADO' && hayAlgoEnLaVenta">
             💳 <b>Ir pagando, sin intereses.</b> Precio de contado {{ totalVenta | currency:'$' }} ·
             Total a pagar {{ totalVenta | currency:'$' }} (CAT 0%). Puede liquidar antes cuando quiera, sin cargo.
           </p>
-          <p class="vd-nota-legal" *ngIf="tipoPedido === 'APARTADO' && lineas.length > 0">
+          <p class="vd-nota-legal" *ngIf="tipoPedido === 'APARTADO' && hayAlgoEnLaVenta">
             📦 <b>Apartado, sin dinero ahora.</b> Se paga completo ({{ totalVenta | currency:'$' }}) al recogerlo.
           </p>
 
@@ -342,9 +342,6 @@
                    placeholder="Billete que da el cliente">
             <div class="vd-cambio" *ngIf="montoDadoEnganche > 0 && montoDadoEnganche >= montoInicial">
               Cambio a devolver: <strong>{{ montoDadoEnganche - montoInicial | currency:'$' }}</strong>
-            </div>
-            <div class="vd-cambio vd-cambio--warn" *ngIf="montoDadoEnganche > 0 && montoDadoEnganche < montoInicial">
-              ⚠️ El monto recibido es menor al enganche
             </div>
           </ng-container>
 
@@ -438,7 +435,7 @@
       <!-- El carrito puede traer SOLO promos (sin variantes sueltas) — por eso la
            condición incluye tienePromos: si no, se veía el estado vacío y sin totales
            aunque el botón Cobrar estuviera habilitado. -->
-      <div *ngIf="lineas.length > 0 || tienePromos; else ventaVacia" class="vd-lines">
+      <div *ngIf="hayAlgoEnLaVenta; else ventaVacia" class="vd-lines">
 
         <!-- ── Combos de promoción ── -->
         <div class="vd-promo" *ngFor="let p of promosCarrito; let i = index">

@@ -18,7 +18,7 @@ import { articuloDeDetalle, generarHtmlTicket, imprimirTicket, ITicketData, ITic
 import { htmlTicketParaCorreo } from '../shared/ticket-correo.util';
 import { NegocioService } from '../negocio/negocio.service';
 import { FloresService } from '../flores/service/flores.service';
-import { motivoCancelacionSwalFragment, MOTIVOS_CANCELACION, IMotivoOpcion } from '../shared/motivo-cancelacion.util';
+import { avisoDePerdidaAlCancelar, motivoCancelacionSwalFragment, MOTIVOS_CANCELACION, IMotivoOpcion } from '../shared/motivo-cancelacion.util';
 
 import { hoyIso } from '../shared/fecha.util';
 import { Constants } from 'src/app/Constants';
@@ -229,8 +229,10 @@ export class AbonosComponent implements OnInit, OnDestroy {
 
   cancelarPedido(pedido: EstadoCuenta): void {
     const esFiado = pedido.tipoPedido === 'FIADO';
-    const msgDetalle = esFiado
-      ? `El cliente ya se llevó los artículos. La deuda de $${pedido.saldo.toFixed(2)} quedará registrada.`
+    // Uno que todavía no se llevan sí regresa existencias. Si el back no lo dice, se avisa la pérdida como antes.
+    const yaSeLoLlevo = esFiado && pedido.entregado !== false;
+    const msgDetalle = yaSeLoLlevo
+      ? avisoDePerdidaAlCancelar(pedido.saldo)
       : `Pagó $${pedido.totalPagado.toFixed(2)} de $${pedido.totalPedido.toFixed(2)}. Se devolverá el stock.`;
 
     this.ejecutarCancelacion({
@@ -239,7 +241,7 @@ export class AbonosComponent implements OnInit, OnDestroy {
       totalPedido:       pedido.totalPedido,
       tituloPregunta:    `¿Cancelar ${esFiado ? 'el crédito (ir pagando)' : 'el apartado'} de ${pedido.cliente}?`,
       msgDetalle,
-      confirmButtonText: esFiado ? 'Sí, registrar como incobrable' : 'Sí, cancelar y devolver stock',
+      confirmButtonText: yaSeLoLlevo ? 'Sí, registrar como incobrable' : 'Sí, cancelar y devolver stock',
       onListaRefrescar:  () => this.cargarCuenta()
     });
   }
@@ -666,7 +668,12 @@ export class AbonosComponent implements OnInit, OnDestroy {
           const msg = t.estadoNuevoPedido === 'PAGADO'
             ? `Pedido #${t.nuevoPedidoId} quedó liquidado con el saldo.`
             : `Pedido #${t.nuevoPedidoId} creado. Saldo pendiente: $${t.saldoPendiente.toFixed(2)}`;
-          Swal.fire({ icon: 'success', title: 'Transferencia aplicada', text: msg, timer: 3000, showConfirmButton: false });
+          // El back avisa si sobró dinero y dónde elegir qué hacer con él: se queda en pantalla hasta que lo lean.
+          const sobroDinero = t.montoTransferido - t.totalNuevo > 0.005;
+          Swal.fire({
+            icon: 'success', title: 'Transferencia aplicada', text: sobroDinero && t.mensaje ? t.mensaje : msg,
+            timer: sobroDinero ? undefined : 3000, showConfirmButton: sobroDinero
+          });
           this.cerrarModalTransferencia();
           this.cancelados = [];
           if (t.estadoNuevoPedido !== 'PAGADO') this.cargarCuenta();

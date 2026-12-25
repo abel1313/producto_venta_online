@@ -397,7 +397,12 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     if (this.esCredito) {
       return this.estadoPedido === 'PAGADO' ? 'Pagado' : 'Falta pagar';
     }
-    return this.estadoPedido === 'Entregado' ? 'Pagado' : 'Falta pagar';
+    return this.contadoCobrado ? 'Pagado' : 'Falta pagar';
+  }
+
+  /** Contado cobrado: 'Entregado'. Un crédito ya pagado que pasó a contado puede traer 'PAGADO' (2026-12-25). */
+  private get contadoCobrado(): boolean {
+    return this.estadoPedido === 'Entregado' || this.estadoPedido === 'PAGADO';
   }
 
   // ── Entrega (dominio entrega del back, 2026-10-06) ──────────────────────────────────
@@ -411,7 +416,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
 
   private get pagadoDetalle(): boolean {
     if (this.esCredito) return this.estadoPedido === 'PAGADO' || (this.detalle?.saldoPendiente ?? 1) <= 0.005;
-    return this.estadoPedido === 'Entregado';
+    return this.contadoCobrado;
   }
 
   private get esIrPagandoDetalle(): boolean {

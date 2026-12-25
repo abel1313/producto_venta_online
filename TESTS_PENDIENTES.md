@@ -23,6 +23,21 @@ Formato de cada entrada:
 - En una forma con comisión (tarjeta), siguen los selects de comisión e IVA como antes.
 - Guardar un plan de Efectivo cambiando solo pagos o nombre manda el `tarifaId` y el `ivaId` que ya tenía (no los borra).
 
+## 2026-12-25 — Venta directa: el total con campaña es el mismo que guarda el back
+
+**Qué se hizo:** para la meta de la campaña la pantalla ya cuenta igual que el back. La compra en curso suma también en Apartado, y suma a precio normal aunque se cobre más barata por cantidad o con descuento. El aviso de Ir pagando sale también cuando el cliente llega a la meta gracias a esta compra. Al escanear el QR de otro cliente se quita el avance del anterior. En Términos se corrigió que la compra apartada también cuenta. Puntos B16, B17, B18 y B35 de `docs/163` del back.
+
+**Dónde vive:** `variante/venta-directa/venta-directa.component.ts` (`ticketSinJuguetes`, `ticketQueSuma`, `esRecurrente`, `seriaRecurrenteSinIrPagando`, `avisoIrPagandoSinDescuento`, `aplicarCodigo`), `legal/terminos/terminos.component.html`.
+
+**Debe comprobar** (meta $1,500, juguete de $250 que en campaña cuesta $200, cliente sin compras):
+- Bolsas por $1,500 y el juguete, en Apartado → la pantalla dice $1,700 y el pedido se guarda en $1,700.
+- 3 bolsas de $500 a $450 por cantidad y el juguete, de contado → la pantalla dice $1,550 (no $1,600) y la venta se guarda en $1,550.
+- Una bolsa con descuento desde el carrito ($350 normal, $320 con descuento) → para la meta suma $350.
+- Bolsas por $1,500 y el juguete, al pasar a Ir pagando → el total es $1,750 y sale el aviso de que sube $50; con $1,000 en bolsas no sale.
+- Cliente que ya llegó a la meta con lo pagado antes → el aviso de Ir pagando sale igual que antes.
+- Elegir a Ana (lleva $900) y escanear el QR de Luis → «Cambiarlo»; al borrar el código se ve el avance de Luis, nunca el de Ana.
+- Términos, sección de la campaña → dice «si la pagas de contado o la apartas».
+
 ## 2026-12-24 — WhatsApp del admin: lista del más reciente, «Ver más» y aviso de «unsupported»
 
 Dónde: `admin/whatsapp/whatsapp-admin.component.{ts,html,scss}` (`cargarLista`, `cuantasConversaciones`, `hayMasConversaciones`, `verMasConversaciones`, `contenidoVisible`). El orden lo da el back (PR 130 de proyecto_key: `ultimaActividadAt` desc).

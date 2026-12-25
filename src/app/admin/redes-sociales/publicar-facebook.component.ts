@@ -256,8 +256,22 @@ export class PublicarFacebookComponent implements OnInit, OnDestroy {
     input.value = ''; // permite volver a elegir el mismo archivo
     if (!file) return;
 
+    // QA 2026-12-24: el `accept="video/*"` del input es solo una sugerencia; con "Todos los
+    // archivos" se podía elegir un .txt y se tomaba como video. Misma revisión que al soltar.
+    if (!this.esArchivoDeVideo(file)) return;
     if (!this.validarTamano(file)) return;
     this.tomarVideo(file);
+  }
+
+  /** Avisa y devuelve false si el archivo no es un video. El servidor también lo revisa. */
+  private esArchivoDeVideo(file: File): boolean {
+    if (file.type.startsWith('video/')) return true;
+    Swal.fire({
+      icon: 'warning',
+      title: 'Eso no es un video',
+      text: 'Elige o arrastra un archivo de video (MP4, MOV…).'
+    });
+    return false;
   }
 
   quitarVideo(): void {
@@ -305,14 +319,7 @@ export class PublicarFacebookComponent implements OnInit, OnDestroy {
 
     // Se puede soltar cualquier cosa (un PDF, una carpeta) — hay que revisar qué llegó antes de
     // tratarlo como video, o se subiría basura y el error vendría de Meta mucho después.
-    if (!file.type.startsWith('video/')) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Eso no es un video',
-        text: 'Arrastra un archivo de video (MP4, MOV…).'
-      });
-      return;
-    }
+    if (!this.esArchivoDeVideo(file)) return;
 
     if (!this.validarTamano(file)) return;
     this.tomarVideo(file);

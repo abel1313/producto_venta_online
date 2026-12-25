@@ -91,16 +91,40 @@ export class GestionPromocionesComponent implements OnInit, OnDestroy {
     if (this.pagina < this.totalPaginas) { this.pagina++; this.cargar(); }
   }
 
+  // QA 2026-12-24: una promoción vencida y apagada decía solo "Inactiva", y parecía que bastaba
+  // con activarla. "Vencida" va primero porque es lo que hay que arreglar (cambiar la fecha).
   badgeEstado(p: IPromocion): string {
+    if (this.yaVencio(p)) return '🔴 Vencida';
     if (!p.activo) return '⚫ Inactiva';
-    if (new Date(p.fechaVencimiento) < new Date()) return '🔴 Vencida';
     return '🟢 Activa';
   }
 
   claseBadge(p: IPromocion): string {
+    if (this.yaVencio(p)) return 'gp-badge--vencida';
     if (!p.activo) return 'gp-badge--off';
-    if (new Date(p.fechaVencimiento) < new Date()) return 'gp-badge--vencida';
     return 'gp-badge--activa';
+  }
+
+  yaVencio(p: IPromocion): boolean {
+    return new Date(p.fechaVencimiento) <= new Date();
+  }
+
+  /** Piezas que lleva un combo: la suma de las cantidades, no el número de renglones. */
+  totalPiezas(p: IPromocion): number {
+    return (p.detalles ?? []).reduce((suma, detalle) => suma + (detalle.cantidad ?? 0), 0);
+  }
+
+  textoPiezas(p: IPromocion): string {
+    const piezas = this.totalPiezas(p);
+    const articulos = p.detalles?.length ?? 0;
+    const textoDePiezas = piezas === 1 ? '1 pieza' : `${piezas} piezas`;
+    const textoDeArticulos = articulos === 1 ? '1 artículo' : `${articulos} artículos`;
+    return `${textoDePiezas} de ${textoDeArticulos}`;
+  }
+
+  textoCombos(p: IPromocion): string {
+    const combos = this.combosDisponibles(p);
+    return combos === 1 ? '1 combo disponible' : `${combos} combos disponibles`;
   }
 
   // El back rechaza el envio de correo si la promocion no esta vigente (inactiva o vencida,
@@ -126,6 +150,15 @@ export class GestionPromocionesComponent implements OnInit, OnDestroy {
 
   toggleActivo(p: IPromocion): void {
     const nuevoValor = !p.activo;
+    // El back también lo rechaza: activa pero vencida no aparece en la tienda.
+    if (nuevoValor && this.yaVencio(p)) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Esta promoción ya venció',
+        text: 'Para volver a usarla, dale a Editar y ponle una fecha de vencimiento nueva; después ya la puedes activar.'
+      });
+      return;
+    }
     const label = nuevoValor ? 'activar' : 'desactivar';
     Swal.fire({
       title: `¿${nuevoValor ? 'Activar' : 'Desactivar'} promoción?`,

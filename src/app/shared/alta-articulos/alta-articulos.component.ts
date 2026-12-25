@@ -102,9 +102,23 @@ export class AltaArticulosComponent implements OnInit {
   constructor(private readonly varianteService: VarianteService) {}
 
   ngOnInit(): void {
-    this.paso = this.preguntarPrimero ? 'pregunta' : 'formularios';
+    // Con 1 sola pieza libre solo cabe 1 artículo: la pregunta «¿cuántos?» sobra y se va directo al
+    // formulario, con el stock 1 ya puesto, para solo pulsar Guardar (pedido del dueño, 2026-12-21).
+    this.paso = this.preguntarPrimero && this.libre !== 1 ? 'pregunta' : 'formularios';
     this.cantidad = this.libre > 0 ? 1 : 0;
     this.ajustarFormularios();
+    this.aplicarMismoStockSiSoloHayUno();
+  }
+
+  /**
+   * Con 1 sola pieza libre solo cabe 1 artículo de 1: «Mismo stock para todos» ya viene en 1 y
+   * aplicado, para solo pulsar Guardar (hotfix 2026-12-23, lo que se había quedado con el dueño).
+   * Con 2 o más libres el campo sigue vacío y el stock se llena como dice llenarStockPorDefecto().
+   */
+  private aplicarMismoStockSiSoloHayUno(): void {
+    if (this.libre !== 1) return;
+    this.mismoStock = 1;
+    this.aplicarMismoStock();
   }
 
   // ── Stock ──────────────────────────────────────────────────────────────
@@ -245,7 +259,8 @@ export class AltaArticulosComponent implements OnInit {
     const sobran = this.libre - this.cantidad * s;
     this.avisoMismoStock = recortada
       ? `Solo caben ${this.cantidad} ${this.cantidad === 1 ? 'artículo' : 'artículos'} de ${s} con ${this.libre} libres.`
-      : `${this.cantidad} ${this.cantidad === 1 ? 'artículo' : 'artículos'} de ${s}. Quedan ${sobran} libres para hacer más artículos después.`;
+      : `${this.cantidad} ${this.cantidad === 1 ? 'artículo' : 'artículos'} de ${s}. `
+        + (sobran > 0 ? `Quedan ${sobran} libres para hacer más artículos después.` : 'Ya está repartido todo el stock.');
   }
 
   // ── Lo que cambia en cada artículo ───────────────────────────────────

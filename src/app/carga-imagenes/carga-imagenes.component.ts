@@ -92,14 +92,20 @@ export class CargaImagenesComponent implements OnInit, OnDestroy {
 
   // ---------- Selección (NO sube nada todavía) ----------
 
-  onArchivos(event: Event): void {
+  async onArchivos(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
+    const archivosElegidos = Array.from(input.files ?? []);
     // Se limpia el input para poder volver a elegir el mismo archivo si se quitó
     // de la bandeja (si no, el navegador no dispara `change` con el mismo valor).
     input.value = '';
 
-    if (!files.length) { return; }
+    if (!archivosElegidos.length) { return; }
+
+    // Un archivo que no es foto ya no entra a la bandeja (QA 2026-12-24): al subirlo, el back
+    // creaba un borrador que luego quedaba en «Falló». El back también lo rechaza ahora.
+    const sonFotos = await Promise.all(archivosElegidos.map(archivo => this.esFotoAceptada(archivo)));
+    const noSonFotos = archivosElegidos.filter((_, posicion) => !sonFotos[posicion]).map(archivo => archivo.name);
+    const files = archivosElegidos.filter((_, posicion) => sonFotos[posicion]);
 
     const repetidos: string[] = [];
 
@@ -128,7 +134,15 @@ export class CargaImagenesComponent implements OnInit, OnDestroy {
       });
     });
 
-    if (repetidos.length) {
+    if (noSonFotos.length) {
+      Swal.fire({
+        icon: 'warning',
+        titleText: noSonFotos.length === 1 ? 'Ese archivo no es una foto' : `${noSonFotos.length} archivos no son fotos`,
+        text: (noSonFotos.length === 1 ? `"${noSonFotos[0]}" no se agregó.` : 'No se agregaron.')
+          + ' Solo se aceptan fotos JPG, PNG, GIF o WEBP.'
+          + (repetidos.length ? ` Además, ${repetidos.length} ya estaba(n) en la lista o ya se habían subido.` : '')
+      });
+    } else if (repetidos.length) {
       Swal.fire({
         icon: 'info',
         title: 'Imagen repetida',
@@ -268,12 +282,36 @@ export class CargaImagenesComponent implements OnInit, OnDestroy {
     if (t.archivo) { this.reintentarCon(t, t.archivo); }
   }
 
-  onReintentar(t: ITarjetaCaptura, event: Event): void {
+  async onReintentar(t: ITarjetaCaptura, event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file  = input.files?.[0];
     input.value = '';
     if (!file) { return; }
+    if (!(await this.esFotoAceptada(file))) {
+      Swal.fire({ icon: 'warning', titleText: 'Ese archivo no es una foto',
+        text: 'Solo se aceptan fotos JPG, PNG, GIF o WEBP.' });
+      return;
+    }
     this.reintentarCon(t, file);
+  }
+
+  /**
+   * Lee los primeros bytes del archivo: es JPG, PNG, GIF o WEBP, lo mismo que aceptan el back y el
+   * micro de imágenes. No se confía en el nombre ni en el tipo que dice el navegador.
+   */
+  private async esFotoAceptada(archivo: File): Promise<boolean> {
+    try {
+      const cabecera = new Uint8Array(await archivo.slice(0, 12).arrayBuffer());
+      const empiezaCon = (...firma: number[]) => firma.every((byte, posicion) => cabecera[posicion] === byte);
+      const esJpg  = empiezaCon(0xFF, 0xD8, 0xFF);
+      const esPng  = empiezaCon(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A);
+      const esGif  = empiezaCon(0x47, 0x49, 0x46, 0x38) && (cabecera[4] === 0x37 || cabecera[4] === 0x39) && cabecera[5] === 0x61;
+      const esWebp = empiezaCon(0x52, 0x49, 0x46, 0x46) && cabecera[8] === 0x57 && cabecera[9] === 0x45
+                  && cabecera[10] === 0x42 && cabecera[11] === 0x50;
+      return esJpg || esPng || esGif || esWebp;
+    } catch {
+      return false;
+    }
   }
 
   private reintentarCon(t: ITarjetaCaptura, file: File): void {

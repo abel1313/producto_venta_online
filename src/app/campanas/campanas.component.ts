@@ -342,9 +342,18 @@ export class CampanasComponent implements OnInit, OnDestroy {
   verReporte(c: ICampana): void {
     this.cargandoReporte = true;
     this.svc.reporte(c.id!).subscribe({
-      next: r => { this.reporte = r; this.fechasReporte = this.fechas(c); this.cargandoReporte = false; },
+      next: r => {
+        this.reporte = r; this.fechasReporte = this.fechas(c); this.cargandoReporte = false;
+        this.llevarLaVistaAlReporte();
+      },
       error: e => { this.cargandoReporte = false; this.avisarError('No se pudo cargar el reporte', e); }
     });
+  }
+
+  // QA 2026-12-24: el reporte se pinta arriba de la lista y el botón está en la tarjeta, más
+  // abajo; sin esto parecía que no pasaba nada. setTimeout: esperar a que Angular lo pinte.
+  private llevarLaVistaAlReporte(): void {
+    setTimeout(() => document.querySelector('.cp-reporte')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   cerrarReporte(): void { this.reporte = null; }

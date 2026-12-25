@@ -9,6 +9,146 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-24 — Configuración: conteo real en Imágenes de presentación y «No aplica» en comisión de efectivo y transferencia
+
+**Qué se hizo:** el subtítulo de Imágenes de presentación decía fijo «4 login · 4 registro»; ahora cuenta las que hay. En Reglas del negocio, las formas de pago Efectivo y Transferencia (o «Trasferencia») muestran «No aplica» en las columnas de comisión e IVA de sus planes, porque el back nunca les cobra comisión de terminal.
+
+**Dónde vive:** `admin/presentacion-imagenes/presentacion-imagenes.component.html` (getters `login` y `registro`); `admin/reglas-negocio/reglas-negocio.component.ts` → `formaSinComision()` y su `.html`.
+
+**Debe comprobar:**
+- Con 3 imágenes LOGIN y 3 REGISTRO → el subtítulo dice «3 login · 3 registro»; con 0 y 2 → «0 login · 2 registro».
+- `formaSinComision` con «Efectivo», «EFECTIVO », «Transferencia», «Trasferencia», «Transferencia SPEI», «Tránsferencia» → `true`.
+- `formaSinComision` con «Tarjeta de crédito», «Efectivo y tarjeta», «Pago en efectivo», «» o `null` → `false`.
+- En Efectivo y Trasferencia, cada plan (y la fila de plan nuevo) muestra «No aplica» dos veces en lugar de los selects de comisión e IVA, y aparece el aviso «Con … no se cobra comisión de terminal».
+- En una forma con comisión (tarjeta), siguen los selects de comisión e IVA como antes.
+- Guardar un plan de Efectivo cambiando solo pagos o nombre manda el `tarifaId` y el `ivaId` que ya tenía (no los borra).
+
+## 2026-12-24 — WhatsApp del admin: lista del más reciente, «Ver más» y aviso de «unsupported»
+
+Dónde: `admin/whatsapp/whatsapp-admin.component.{ts,html,scss}` (`cargarLista`, `cuantasConversaciones`, `hayMasConversaciones`, `verMasConversaciones`, `contenidoVisible`). El orden lo da el back (PR 130 de proyecto_key: `ultimaActividadAt` desc).
+
+Debe comprobar:
+- [ ] Con 120 conversaciones abre con 50; «Ver más conversaciones» sube a 100 (una petición `size=100`) y luego a 150 (dos peticiones de 100, recortadas a 150, sin repetidas).
+- [ ] Con 50 o menos el botón no sale; con 51 sí.
+- [ ] El refresco de cada 5 s conserva las que ya se veían (no regresa a 50 tras «Ver más»).
+- [ ] Un mensaje `tipo: 'unsupported'` muestra «⚠️ WhatsApp no deja ver este mensaje aquí…» en vez de «📎 unsupported».
+- [ ] Los demás tipos (texto, plantilla, foto, audio…) se ven igual que antes.
+## 2026-12-24 — Flores: precio de especie mayor a $0 y horas de entrega en 12 horas
+
+**Qué se hizo:** en Catálogos › Tipos de flor, el botón «+ Agregar» y el «Guardar» de la edición se apagan
+si el precio por flor es 0 o negativo, y sale «El precio tiene que ser mayor a $0.» bajo el campo.
+Antes el botón se prendía con -5 y al presionarlo no pasaba nada ni avisaba. En Entregas, las horas del
+resumen salen como «6:00 p.m.» en lugar de «18:00:00».
+
+**Dónde vive:** `CatalogosFloresComponent.esPrecioMayorACero`, `precioNoValido`, `guardarEdicion`
+(`src/app/flores/catalogos/`) y `ConfigEntregasComponent` usando `eco()` en el resumen
+(`src/app/flores/entregas/config-entregas.component.html`).
+
+**Debe comprobar:**
+- Precio vacío → botón apagado y sin aviso rojo.
+- Precio -5 o 0 → botón apagado y aviso «El precio tiene que ser mayor a $0.»; no se manda nada al back.
+- Precio 30 con nombre → botón prendido; al guardar, la especie aparece en la lista.
+- Editar una especie y poner -1 → «Guardar» apagado y aviso; poner 25 → se guarda.
+- Entregas: configuración con hora `18:00:00` → la tarjeta dice «Normal: 1 día(s) · 6:00 p.m.».
+- Urgente con `09:30` y límite `12:00` → «9:30 a.m.» y «pedir antes de 12:00 p.m.».
+- Medianoche `00:00` → «12:00 a.m.».
+
+## 2026-12-24 — Promociones y redes: cuatro arreglos de QA
+
+Dónde: `publicar-facebook.component.ts` (`esArchivoDeVideo`), `gestion-promociones.component.{ts,html}` (`badgeEstado`, `claseBadge`, `yaVencio`, `textoPiezas`, `textoCombos`, `toggleActivo`), `grupos-precio.component.html`, `campanas.component.{ts,html}` (`llevarLaVistaAlReporte`).
+
+Debe comprobar:
+- Publicar en redes: elegir un .txt con «haz clic para buscarlo» → aviso «Eso no es un video» y no queda archivo elegido. Lo mismo al arrastrarlo. Un MP4 sí entra.
+- Gestionar promociones: un combo con renglones x2, x1, x1 dice «4 piezas de 3 artículos»; con un solo renglón x1, «1 pieza de 1 artículo».
+- Combos: «1 combo disponible» en singular; 0 o 2 o más, «N combos disponibles».
+- Cada renglón dice «x2 · $298.00 c/u»; la columna del formulario dice «Precio promo c/u $».
+- Promoción vencida, activa o no → «🔴 Vencida». No vencida e inactiva → «⚫ Inactiva». No vencida y activa → «🟢 Activa».
+- «Activar» en una vencida → aviso «Esta promoción ya venció» y no se llama al back. En una no vencida → pregunta y activa como antes.
+- Grupos de precio y Campañas: un producto sin nombre sale «Sin nombre · producto 123» en el catálogo y en la tarjeta, no en blanco.
+- Campañas: «Reporte» en la última tarjeta → la página baja sola hasta el reporte.
+
+## 2026-12-24 — Cargar Excel: el mismo archivo se procesa una sola vez
+
+Qué se hizo: después de procesar un Excel, el botón cambia a «✅ Ya procesado» y queda bloqueado hasta elegir otro archivo
+o pulsar «Limpiar». Antes seguía activo y un segundo clic volvía a sumar el stock de los productos que ya existían. El
+aviso «Error al procesar el archivo» ya no se cierra solo a los 2 s: se queda hasta pulsar «Entendido». Pedido del dueño en QA.
+Dónde: `documentos/carga-archivo/carga-archivo.component.ts` (`archivoYaProcesado`, `subir`, `setArchivo`, `limpiar`) y su HTML.
+
+Debe comprobar:
+- Procesar un Excel → el botón dice «✅ Ya procesado», está deshabilitado y aparece la nota «Este archivo ya se procesó…».
+- Llamar `subir()` con `archivoYaProcesado = true` → no llama al servicio.
+- Elegir otro archivo (clic o arrastrar) → el botón vuelve a «🚀 Subir y procesar» y se habilita.
+- «Limpiar» → vuelve al estado inicial.
+- Error del back (ej. texto renombrado a .xlsx) → el aviso muestra el `mensaje` y se queda hasta pulsar «Entendido»;
+  el botón sigue activo (no se marcó como procesado).
+
+## 2026-12-24 — Carga rápida: solo entran fotos
+
+Qué se hizo: al elegir archivos en Carga rápida de imágenes se leen sus primeros bytes y solo entran a la bandeja los JPG,
+PNG, GIF o WEBP; los demás se avisan con «Ese archivo no es una foto» y no se agregan. Lo mismo al reintentar la foto de
+un borrador. Antes un archivo que no era foto entraba y, al subirlo, creaba un borrador que quedaba en «Falló». El back
+también lo rechaza ahora (PR del back). Pedido del dueño en QA.
+Dónde: `carga-imagenes/carga-imagenes.component.ts` (`onArchivos`, `onReintentar`, `esFotoAceptada`).
+
+Debe comprobar:
+- Elegir un .txt → aviso «Ese archivo no es una foto», la bandeja sigue vacía.
+- Un .txt renombrado a .jpg → mismo aviso (se revisan los bytes, no el nombre).
+- Elegir 1 PNG y 1 .txt juntos → entra solo el PNG; el aviso dice «"x.txt" no se agregó».
+- Elegir 2 .txt → «2 archivos no son fotos».
+- Un PNG ya en la bandeja más un .txt → aviso de no-foto que también cuenta el repetido.
+- JPG, PNG, GIF y WEBP reales → entran con su miniatura.
+- Reintentar un borrador con «Falló» usando un .txt → aviso y no se manda nada al back.
+
+## 2026-12-24 — Agregar artículo: el stock nace con lo libre y las tallas con 1
+
+Qué se hizo: al elegir un producto en Agregar artículo, el campo Stock se llena con lo libre del producto (antes nacía
+vacío y, como el color y la marca ya venían del producto, se podía guardar con stock 0 sin aviso). Cada talla por letra o
+numérica nace con 1. Con tallas, el stock de arriba se vacía solo (si nadie lo cambió) para no contar un artículo de más.
+Guardar con algún artículo en stock 0 ahora pregunta «¿Guardar con stock 0?». Pedido del dueño («Arréglalo», QA).
+Dónde: `variante/agregar/agregar.component.ts` (`precargarStockLibre`, `stockSigueComoSePrecargo`,
+`acomodarStockDeArribaConTallas`, `quitarPrecargados`, `articulosSinStock`, `guardar` → `enviarArticulos`, `resetForm`).
+
+Debe comprobar:
+- Producto con stock 11 y 8 repartidos (libre 3) → Stock = 3 al elegirlo.
+- Producto con libre 0 → Stock queda vacío; al guardar sale «¿Guardar con stock 0?»; «Ponerle stock» no manda nada.
+- Escribir 2 a mano y luego cambiar de producto → el 2 se queda (no se pisa).
+- Dejar el 3 precargado y cambiar a otro producto con libre 5 → Stock = 5.
+- Marcar tallas S y M → cada una con stock 1, Stock de arriba vacío, botón «Guardar 2 artículos» (no 3).
+- Quitar las dos tallas → Stock de arriba vuelve a 3.
+- Escribir 1 arriba a mano y luego agregar tallas → el 1 se queda y cuenta como artículo.
+- Talla con stock 0 a mano → al guardar pregunta con el número de artículos en 0; «Sí, guardar así» los manda.
+- Guardar con éxito → la pantalla se limpia y el Stock queda vacío; tallas numéricas vuelven a 1.
+- Guardar en el modal «Agregar varios artículos» → al cerrar, el Stock precargado se pone con el nuevo libre.
+
+## 2026-12-23 — Ticket sin la línea de garantía y con los QR de 2 en 2
+
+Qué se hizo: el pie del ticket ya no imprime «Garantía de 90 días desde que lo recibes» (el cliente acepta la garantía con
+el aviso de privacidad y los términos), y los QR de «Síguenos» van en filas de 2 (antes 3 arriba y 1 abajo). Pedido del
+dueño. Aplica a los 4 tickets (venta, abono, liquidado, cancelación) porque todos salen de la misma plantilla, y al correo.
+Dónde: `shared/ticket.util.ts` (`generarHtmlTicket`, `fijarTextosDelTicket`, CSS `.qr-row` en `imprimirTicket`),
+`shared/ticket-correo.util.ts` (`filaDeCorreo`, caso `qr-row`), `AppComponent`.
+
+Debe comprobar:
+- Ticket de venta, abono, liquidado y cancelación → después de «¡Gracias por tu compra!» no sale ninguna línea de garantía.
+- Con la regla TEXTO_GARANTIA_TICKET cambiada en «Reglas del negocio» → el ticket sigue sin línea de garantía.
+- Con 4 QR configurados → 2 filas de 2, centradas, cada uno con su etiqueta debajo.
+- Con 3 o 5 QR → filas de 2 y el último solo, centrado. Con 2 → una fila. Con 1 → centrado. Con 0 → no sale «Síguenos».
+- Correo del ticket con 4 QR → tabla de 2 filas × 2; con 3 → el tercero centrado en su fila (colspan 2).
+- El texto de WhatsApp no cambia (nunca llevó garantía ni QR).
+
+## 2026-12-23 — Hotfix: con 1 pieza libre, «Mismo stock para todos» viene en 1 y aplicado
+
+Dónde: `AltaArticulosComponent.ngOnInit()` → `aplicarMismoStockSiSoloHayUno()`, y el aviso de `aplicarMismoStock()`.
+Antes: el artículo ya traía stock 1, pero el campo «Mismo stock para todos» salía vacío (placeholder «Ej: 2»).
+
+Debe comprobar:
+- Producto con stock 1 (libre 1) → «¿Cuántos artículos?» 1, «Mismo stock para todos» 1, aviso «1 artículo de 1. Ya está repartido todo el stock.», artículo 1 con stock 1, «Repartido: 1 · Te quedan 0», Guardar habilitado.
+- Producto con stock 5 y 4 ya en artículos (libre 1) → igual que arriba.
+- Producto con libre 2 → «Mismo stock para todos» vacío, sin aviso; 1 artículo con stock 2 (como antes).
+- Libre 0 → no se aplica nada (sale el aviso de que no queda stock libre).
+- Libre 10, mismo stock 5, 2 artículos → aviso «2 artículos de 5. Ya está repartido todo el stock.»
+- Libre 10, mismo stock 5, 1 artículo → aviso «1 artículo de 5. Quedan 5 libres para hacer más artículos después.» (como antes).
+
 ## 2026-12-23 — Hotfix: al Liquidar o Dar abono desde la card sí pregunta «¿Ya se lo llevó?» aunque la card ya no salga
 
 Dónde: `MisPedidosComponent.alCobrarCredito()` y `preguntarEntregaSegunDetalle()`.
@@ -118,6 +258,23 @@ Debe comprobar:
 - [ ] «Cargar más» no vuelve a guardar los filtros del usuario (`preferenciaFiltro.guardar` solo en la página 1 y al refrescar).
 - [ ] Los seleccionados no se borran al cargar más; «seleccionar todos» marca todos los artículos cargados.
 
+### 2026-12-22 — «⚙️ Reglas del negocio» (Sistema) y lo que la usa
+Dónde vive: `admin/reglas-negocio/reglas-negocio.component` (ruta `admin/reglas-negocio` con `PantallaGuard`, enlace en el menú de Sistema), `services/reglas-negocio/reglas-negocio.service.ts` (`publicas$`, `reglasPublicasDe`), `shared/ticket.util.ts` (`fijarTextosDelTicket`), `app.component.ts`, `venta-variante` (días para recoger y pago en línea), `mis-pedidos.puedePagarEnLinea`, `gestion-lugares` (texto) y `configurar-ramo` (% de anticipo).
+
+Debe comprobar:
+- [ ] `reglasPublicasDe` con `{}` o `null` → los valores de fábrica (3, 50, false y los dos textos de siempre); con `DIAS_PARA_RECOGER: "abc"` → 3; con `PAGO_EN_LINEA_CLIENTES: "true"` → true.
+- [ ] Si `/v1/reglas-negocio/publicas` falla, el ticket, la venta y los ramos se ven como antes (valores de fábrica) y no sale ningún error.
+- [ ] Con «Días para recoger» en 5: en el carrito, al elegir «recoger en tienda», la etiqueta dice «hoy + 5 días» y el calendario deja elegir hasta hoy+5; en Lugares de entrega el texto dice 5.
+- [ ] Con «Clientes pagan en línea» en Sí: un cliente ve el botón de pagar con tarjeta en Mis pedidos (pedido normal pendiente) y al terminar su compra se le ofrece; en No, no lo ve (el admin siempre).
+- [ ] Con «% de anticipo de flores» en 30: el aviso de ramo urgente y la alerta de urgencia sin cobrar dicen 30 %.
+- [ ] Textos del ticket cambiados: el ticket impreso y el texto de WhatsApp los usan; un texto con `<b>` se imprime tal cual (escapado), no en negritas.
+- [ ] Pantalla: carga los 4 grupos con su valor; «Guardar» se prende solo si cambió; guardar fuera de rango muestra el `mensaje` del back; «Volver al de fábrica» solo sale cuando no es el de fábrica y pide confirmar.
+- [ ] «Lo cambió … el …» muestra la fecha como `22/12/2026 08:50` (números, sin mes en inglés ni AM/PM).
+- [ ] Rol que solo ve la pantalla (sin ✏️ Editar): campos apagados, sin botones, y el aviso «Puedes ver las reglas, pero no cambiarlas».
+- [ ] Comisiones: cambiar el % de una comisión avisa cuántos planes la usan y que los reportes pasados se recalculan; solo cambiar el nombre no lo avisa; agregar una nueva aparece en la lista y en los selects de los planes.
+- [ ] Planes: cambiar pagos, nombre, comisión o IVA de un plan y guardar → se ve el catálogo nuevo; elegir comisión sin IVA → el 400 del back; agregar un plan a una forma sin planes → aparece en esa forma.
+- [ ] El enlace «⚙️ Reglas del negocio» sale en Sistema solo con la pantalla `admin/reglas-negocio`; no sale repetido en «Otros menús».
+
 ### 2026-12-22 — Carritos guardados (admin): guardar sin cliente, retomar y descartar
 Dónde vive: `guardarCarrito`, `enviarCarritoAGuardar`, `retomarCarrito`, `descartarCarrito`, `lineaDeCarritoGuardado`, `juntarConElCarrito` y la tarjeta «💾 Carritos guardados» de `VentaVarianteComponent` (`/tienda/carrito`); `CarritosGuardadosService`; `reemplazarArticulos` de `CarritoVarianteService`.
 
@@ -175,6 +332,17 @@ Debe comprobar:
 - [ ] Pestaña B con 2 artículos en el carrito y la pestaña A vacía el carrito (o termina la compra) → B queda con el carrito vacío y el contador en 0.
 - [ ] Pestaña B ya vacía y A vacía el carrito → B no escribe nada en el almacén.
 - [ ] `localStorage.clear()` en A (evento con `key` null) → B revisa el carrito igual que con `carritoDetalle`.
+
+### 2026-12-21 — Agregar producto: stock 1 por defecto y artículo directo con 1 pieza
+Dónde vive: `buildForm`, `resetForm` y `STOCK_POR_DEFECTO` de `AddComponent` (productos/producto/add); `ngOnInit` de `AltaArticulosComponent` (shared/alta-articulos).
+
+Debe comprobar:
+- Abrir «Agregar producto» → el campo Stock ya trae 1.
+- Guardar un producto con stock 1 → se abre directo el formulario del artículo (sin la pregunta «¿Cuántos artículos?»), con stock 1 puesto y «Guardar 1 artículo» activo.
+- Guardar con stock 5 → sale la pregunta «¿Cuántos artículos?» como antes; con 1 artículo el stock se llena con 5.
+- Después de guardar, el formulario vuelve a quedar con Stock 1, no vacío.
+- Editar un producto con stock 8 → el campo muestra 8 (no 1) y sigue bloqueado.
+- Botón 🧩 Artículos del listado con 1 pieza libre → igual que antes (ya iba directo al formulario).
 
 ### 2026-12-21 — Botón 🔴/🟢 del menú lateral pregunta antes de abrir o cerrar el negocio
 Dónde vive: `toggleNegocioRapido`, `confirmarCambioDeNegocio` y `cambiarEstadoNegocio` de `NavbarComponent`. Antes abría o cerraba la tienda con un solo clic.
@@ -1994,6 +2162,21 @@ etiqueta «💚 Saldo a favor» en el historial de pagos del detalle.
 - Cliente con 1 dirección guardada → no sale «Eliminar» en ella (no se puede dejar sin dirección por accidente); con 2 → sale en las dos.
 - Cliente con 1 dirección guardada + 1 agregada → «Eliminar» en ambas; quitar la agregada deja la guardada sin botón.
 - Después de guardar se recarga y el conteo de direcciones guardadas se actualiza (la agregada ya cuenta como guardada).
+
+## 2026-12-24 · Filtro de admin: «Código generado» y «Código real» marcados a la vez traen los dos
+
+**Qué:** con las dos casillas marcadas no se mandaba nada de código y el back escondía los generados (BRD-). Ahora se manda
+`todosLosCodigos=true`.
+**Dónde:** `productos/producto/all/all.component.ts` y `variante/buscar/buscar.component.ts` (getter `paramTodosLosCodigos`);
+`ProductoService.adminFiltrar` y `VarianteService.adminFiltrar`.
+
+**Debe comprobar:**
+- Las dos casillas marcadas → la petición lleva `todosLosCodigos=true` y la lista muestra productos BRD- y con código real.
+- Solo «Código generado» → `codigoGenerado=true`, sin `todosLosCodigos`; solo «Código real» → `codigoGenerado=false`.
+- Ninguna marcada → no se manda ninguno de los dos (salen solo reales, como antes).
+- «✕ Limpiar filtros» deja las dos desmarcadas y la petición ya sin `todosLosCodigos`.
+- Lo mismo en Artículos (Tienda → Buscar).
+
 ## 2026-12-25 · Clientes: dar de baja sin borrar nada, y reactivar
 
 **Qué:** botón «Dar de baja» en Clientes → Buscar, botón «Ver dados de baja» para ver la lista de bajas, y «Reactivar» ahí.

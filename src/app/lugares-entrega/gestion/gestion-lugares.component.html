@@ -19,8 +19,8 @@
       <li>
         <b>Carrito</b> (el 🛒 de la Tienda): el cliente escoge su zona en <b>"📍 Lugar de entrega"</b>.
         Solo escoge el nombre: <b>no sale mapa, no se cobra envío y no se revisa la distancia</b>.
-        Si escoge la fila del local, <b>él escoge el día que va a recoger</b> (de hoy a 3 días; si no escoge,
-        se queda en 3 días) y le sale el botón para llegar al local.
+        Si escoge la fila del local, <b>él escoge el día que va a recoger</b> (de hoy a {{ (diasParaRecoger$ | async) ?? 3 }} días; si no escoge,
+        se queda en ese último día; se cambia en ⚙️ Reglas del negocio) y le sale el botón para llegar al local.
       </li>
       <li><b>Vender → Venta directa</b>: tú escoges la zona en los datos de entrega.</li>
       <li>

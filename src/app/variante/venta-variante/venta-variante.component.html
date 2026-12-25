@@ -155,9 +155,9 @@
 
     <!-- Solo aparece al elegir "recoger en tienda" -- para una zona de entrega real, la fecha la
          coordina el admin después contigo (por eso no se le pide fecha al cliente ahí). Opcional:
-         si la dejas en blanco, se recoge en 3 días por default. -->
+         si la dejas en blanco, se recoge en los días de «Reglas del negocio». -->
     <div class="col-12 col-sm-6" *ngIf="lugarEsRecogerEnTienda">
-      <label class="form-label small mb-1">📅 Fecha para recoger (opcional, hoy + 3 días)</label>
+      <label class="form-label small mb-1">📅 Fecha para recoger (opcional, hoy + {{ diasParaRecoger }} día{{ diasParaRecoger === 1 ? '' : 's' }})</label>
       <app-selector-fecha [min]="minFechaRecogida" [max]="maxFechaRecogida"
                           [(ngModel)]="fechaRecogida" placeholder="Día para recoger"></app-selector-fecha>
     </div>

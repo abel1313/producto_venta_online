@@ -24,6 +24,8 @@ import { escaparHtml } from 'src/app/shared/escapar-html.util';
 import { PrecioCantidadService } from 'src/app/precio-cantidad/precio-cantidad.service';
 import { CarritosGuardadosService } from '../service/carritos-guardados.service';
 import { ICarritoGuardado, ILineaCarritoGuardado } from '../models/carrito-guardado.model';
+import { ReglasNegocioService } from 'src/app/services/reglas-negocio/reglas-negocio.service';
+
 @Component({
   selector: 'app-venta-variante',
   templateUrl: './venta-variante.component.html',
@@ -67,7 +69,8 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
     private readonly lugarEntregaService: LugarEntregaService,
     private readonly pedidosService: PedidosService,
     private readonly precioCantidad: PrecioCantidadService,
-    private readonly carritosGuardadosService: CarritosGuardadosService
+    private readonly carritosGuardadosService: CarritosGuardadosService,
+    private readonly reglasNegocio: ReglasNegocioService
   ) {}
 
   lugares: ILugarEntrega[] = [];
@@ -75,10 +78,12 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
 
   // Fecha de recogida (2026-09-04) — solo aplica cuando el lugar elegido es "recoger en tienda"
   // (ver `lugarEsRecogerEnTienda`). Opcional: si el cliente no elige nada, el back la deja en
-  // hoy+3 días solo. `min`/`max` acotan el <input type="date"> al mismo rango que valida el back.
+  // hoy+N días solo. `min`/`max` acotan el <input type="date"> al mismo rango que valida el back.
+  // N = «Días para recoger» de ⚙️ Reglas del negocio (antes 3 fijo; 2026-12-22).
   fechaRecogida: string | null = null;
   readonly minFechaRecogida = hoyIso();
-  readonly maxFechaRecogida = hoyMasDiasIso(3);
+  diasParaRecoger = 3;
+  maxFechaRecogida = hoyMasDiasIso(3);
 
   get lugarEsRecogerEnTienda(): boolean {
     return !!this.lugares.find(l => l.id === this.lugarEntregaId)?.esRecogerEnTienda;
@@ -98,6 +103,10 @@ export class VentaVarianteComponent implements OnInit, OnDestroy {
   onImgError = onImagenError;
 
   ngOnInit(): void {
+    this.reglasNegocio.publicas$.subscribe(reglas => {
+      this.diasParaRecoger = reglas.diasParaRecoger;
+      this.maxFechaRecogida = hoyMasDiasIso(reglas.diasParaRecoger);
+    });
     this.authService.userRoles$.subscribe(roles => {
       const eraAdmin = this.isAdminUser;
       this.isAdminUser = roles.includes('ROLE_ADMIN');

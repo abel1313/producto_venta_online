@@ -270,7 +270,7 @@ export class VarianteService {
   // = cualquiera), se combinan entre si con AND. nombreOCodigo se combina libremente con los 3.
   adminFiltrar(
     filtros: { nombreOCodigo?: string; conStock?: boolean; conImagenes?: boolean; habilitado?: boolean;
-               codigoGenerado?: boolean; fechaDesde?: string; fechaHasta?: string;
+               codigoGenerado?: boolean; todosLosCodigos?: boolean; fechaDesde?: string; fechaHasta?: string;
                talla?: string; color?: string; marca?: string; categoria?: string; precioMin?: number; precioMax?: number },
     pagina: number, size: number
   ): Observable<IVarianteResumenPaginable> {
@@ -283,8 +283,10 @@ export class VarianteService {
     if (filtros.conImagenes !== undefined) params = params.set('conImagenes', String(filtros.conImagenes));
     if (filtros.habilitado !== undefined) params = params.set('habilitado', String(filtros.habilitado));
     // true = solo borradores de carga rápida con código autogenerado (BRD-...);
-    // false = solo código real; omitido = ambos. Filtra por el producto padre.
+    // false u omitido = solo código real. Filtra por el producto padre.
     if (filtros.codigoGenerado !== undefined) params = params.set('codigoGenerado', String(filtros.codigoGenerado));
+    // true = las dos casillas marcadas: generados y reales juntos (el back ignora codigoGenerado).
+    if (filtros.todosLosCodigos) params = params.set('todosLosCodigos', 'true');
     // Rango de fecha de creacion (yyyy-MM-dd) — independientes entre si, se combinan con AND.
     if (filtros.fechaDesde) params = params.set('fechaDesde', filtros.fechaDesde);
     if (filtros.fechaHasta) params = params.set('fechaHasta', filtros.fechaHasta);
@@ -488,6 +490,8 @@ export interface IVentaDirectaResponse {
   correoEnviado?:   boolean;
   whatsappEnviado?: boolean;
   erroresEnvio?:    string[];
+  /** true: la venta quedó como pedido Pendiente y se cobra por /v1/pagos-tarjeta (módulo nuevo) con `pedidoId`. */
+  cobroConModuloNuevo?: boolean;
   /** Los renglones tal como los cobró el back (back 2026-11-08), para el ticket: precio normal y precio cobrado. */
   renglones?: { nombre: string; cantidad: number; precioNormal: number; precioCobrado: number;
                 conDescuentoDeCampana?: boolean; conDescuentoDeGrupo?: boolean }[];

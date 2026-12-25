@@ -9,6 +9,20 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-24 — Configuración: conteo real en Imágenes de presentación y «No aplica» en comisión de efectivo y transferencia
+
+**Qué se hizo:** el subtítulo de Imágenes de presentación decía fijo «4 login · 4 registro»; ahora cuenta las que hay. En Reglas del negocio, las formas de pago Efectivo y Transferencia (o «Trasferencia») muestran «No aplica» en las columnas de comisión e IVA de sus planes, porque el back nunca les cobra comisión de terminal.
+
+**Dónde vive:** `admin/presentacion-imagenes/presentacion-imagenes.component.html` (getters `login` y `registro`); `admin/reglas-negocio/reglas-negocio.component.ts` → `formaSinComision()` y su `.html`.
+
+**Debe comprobar:**
+- Con 3 imágenes LOGIN y 3 REGISTRO → el subtítulo dice «3 login · 3 registro»; con 0 y 2 → «0 login · 2 registro».
+- `formaSinComision` con «Efectivo», «EFECTIVO », «Transferencia», «Trasferencia», «Transferencia SPEI», «Tránsferencia» → `true`.
+- `formaSinComision` con «Tarjeta de crédito», «Efectivo y tarjeta», «Pago en efectivo», «» o `null` → `false`.
+- En Efectivo y Trasferencia, cada plan (y la fila de plan nuevo) muestra «No aplica» dos veces en lugar de los selects de comisión e IVA, y aparece el aviso «Con … no se cobra comisión de terminal».
+- En una forma con comisión (tarjeta), siguen los selects de comisión e IVA como antes.
+- Guardar un plan de Efectivo cambiando solo pagos o nombre manda el `tarifaId` y el `ivaId` que ya tenía (no los borra).
+
 ## 2026-12-24 — WhatsApp del admin: lista del más reciente, «Ver más» y aviso de «unsupported»
 
 Dónde: `admin/whatsapp/whatsapp-admin.component.{ts,html,scss}` (`cargarLista`, `cuantasConversaciones`, `hayMasConversaciones`, `verMasConversaciones`, `contenidoVisible`). El orden lo da el back (PR 130 de proyecto_key: `ultimaActividadAt` desc).

@@ -67,7 +67,9 @@ export class ImagenesService {
     return this.http.delete<{ data: string }>(`${this.urlImg}/${productoId}/imagenes`, { body: ids });
   }
 
-  setPrincipalProducto(imagenId: string): Observable<any> {
-    return this.http.put<any>(`${environment.api_imagenes}/v1/producto-imagen/${imagenId}/principal`, null);
+  /** Con `productoId`: una foto que usan varios productos queda como principal solo en ese. */
+  setPrincipalProducto(imagenId: string, productoId?: number): Observable<any> {
+    const params: Record<string, number> = productoId ? { productoId } : {};
+    return this.http.put<any>(`${environment.api_imagenes}/v1/producto-imagen/${imagenId}/principal`, null, { params });
   }
 }

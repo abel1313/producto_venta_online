@@ -216,7 +216,8 @@ export class UpdateComponent implements OnInit, OnDestroy {
     if (this.productoActualizar) {
       this.productoActualizar.imagenPrincipalId = item.dto.id;
     }
-    this.imagenesService.setPrincipalProducto(item.dto.id).subscribe({
+    const productoId = this.productoActualizar?.idProducto ?? this.idProductoCargado ?? undefined;
+    this.imagenesService.setPrincipalProducto(item.dto.id, productoId).subscribe({
       error: () => { item.dto.principal = false; }
     });
   }

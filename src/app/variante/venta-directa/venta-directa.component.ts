@@ -2,7 +2,7 @@ import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter, takeUntil } from 'rxjs/operators';
+import { debounceTime, filter, takeUntil } from 'rxjs/operators';
 import { AuthService } from 'src/app/auth/auth.service';
 import { ClienteService } from 'src/app/clietes/cliente.service';
 import { IClienteBusquedaDto } from 'src/app/productos/producto/detalle-productos/models/pedidos.model';
@@ -42,6 +42,8 @@ interface ILineaVenta {
    * mismo artículo puede tener dos líneas: las piezas con descuento y las que van al normal.
    */
   conOtroPrecio?: boolean;
+  /** El precio normal de la pieza cuando la línea va con otro precio: con él se cuenta la meta de la campaña. Sin él, el de la línea ya es el normal. */
+  precioNormal?: number;
 }
 
 @Component({
@@ -523,6 +525,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
         // líneas del mismo artículo, cada una con su precio (ej. 1 a $320 y 1 a $350).
         this.lineas = itemsCarrito.flatMap(item => partesDeLinea(item).map(parte => ({
           conOtroPrecio: parte.conOtroPrecio,
+          precioNormal: parte.conOtroPrecio ? item.precioNormal : undefined,
           variante: {
             id:           item.varianteId,
             productoId:   item.productoId   ?? null,
@@ -564,11 +567,11 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       this.buscarVariantes(t);
     });
 
-    // Búsqueda de clientes con debounce
+    // Búsqueda de clientes con debounce. Sin distinctUntilChanged, igual que los artículos: después de quitar al cliente con ✕ el mismo
+    // nombre ya no se volvía a buscar.
     this.clienteSub = this.cliSub$.pipe(
-      filter(t => t.trim().length >= 3),
       debounceTime(400),
-      distinctUntilChanged()
+      filter(() => this.terminoCliente.trim().length >= 3 && !this.clienteElegido)
     ).subscribe(() => this.buscarClientes());
 
     // Cargar URLs de contacto del negocio para QR en ticket (silencioso si falla)
@@ -690,16 +693,28 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     this.resultados = [];
     this.terminoYaBuscado = null;
     this.esperandoBusqueda = false;
+    this.buscandoVariante = false;
+    this.busquedaDeArticulos++;
   }
+
+  /** Número de la última búsqueda de artículos y de clientes: una respuesta que llega tarde ya no tapa a la nueva. */
+  private busquedaDeArticulos = 0;
+  private busquedaDeClientes = 0;
 
   private buscarVariantes(termino: string): void {
     this.terminoYaBuscado = termino;
     this.esperandoBusqueda = false;
     this.buscandoVariante = true;
+    const estaBusqueda = ++this.busquedaDeArticulos;
+    const mostrar = (encontrados: IVarianteResumen[]) => {
+      if (estaBusqueda !== this.busquedaDeArticulos) return;
+      this.resultados = encontrados;
+      this.buscandoVariante = false;
+    };
     this.varianteService.buscar({ termino, pagina: 1, size: 10 }).subscribe({
-      next: res => { this.resultados = res.t ?? []; this.buscandoVariante = false; },
+      next: res => mostrar(res.t ?? []),
       // El back responde error cuando no encuentra nada: sin esto se quedaba la lista de la búsqueda anterior.
-      error: ()  => { this.resultados = []; this.buscandoVariante = false; }
+      error: ()  => mostrar([])
     });
   }
 
@@ -832,20 +847,18 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     return this.avanceCliente;
   }
 
-  /** El precio de una pieza SIN precio de campaña: el normal o el de grupo si es más bajo (lo que ya llevaba). */
-  private precioSinCampanaDe(l: ILineaVenta): number {
-    const base = l.variante.precio ?? 0;
-    return l.grupo && l.grupo.precioPromocion < base ? l.grupo.precioPromocion : base;
+  /** Lo que no son juguetes de la campaña, a su precio NORMAL aunque se cobren más baratos por cantidad (regla del dueño 2026-11-08). */
+  private get ticketSinJuguetes(): number {
+    return +this.lineas.filter(l => !this.esDeCampana(l))
+      .reduce((t, l) => t + (l.precioNormal ?? l.variante.precio ?? 0) * l.cantidad, 0).toFixed(2);
   }
 
   /**
-   * Lo de ESTE ticket que suma para la meta (regla del dueño 2026-11-10): solo lo que NO son juguetes de la campaña, y solo si la venta es Contado
-   * (se paga ahora). Los juguetes no cuentan para calificarse a sí mismos. Es el mismo cálculo que hace el back, que decide al cobrar.
+   * Lo de ESTE ticket que suma para la meta: solo lo que NO son juguetes de la campaña, con Contado o Apartado (reglas del dueño 2026-11-10 y
+   * 2026-12-02); con Ir pagando no suma. Es el mismo cálculo que hace el back, que decide al cobrar.
    */
   get ticketQueSuma(): number {
-    if (this.tipoPedido !== 'NORMAL') return 0;
-    return +this.lineas.filter(l => !this.esDeCampana(l))
-      .reduce((t, l) => t + this.precioSinCampanaDe(l) * l.cantidad, 0).toFixed(2);
+    return this.tipoPedido === 'FIADO' ? 0 : this.ticketSinJuguetes;
   }
 
   /** Lo que todavía le falta para la meta contando lo ya pagado y lo que no son juguetes de este ticket (0 si ya llega). */
@@ -856,11 +869,16 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   }
 
   /** ¿Este cliente es recurrente ahora? A mano, o lo ya pagado + lo que no son juguetes de este ticket llega a la meta. Se recalcula al agregar o quitar artículos. */
-  get esRecurrente(): boolean {
+  get esRecurrente(): boolean { return this.llegaALaMetaSumando(this.ticketQueSuma); }
+
+  /** ¿Sería recurrente cobrando esta misma venta de contado o en Apartado? Con Ir pagando sirve para avisar lo que pierde. */
+  private get seriaRecurrenteSinIrPagando(): boolean { return this.llegaALaMetaSumando(this.ticketSinJuguetes); }
+
+  private llegaALaMetaSumando(loDeEsteTicket: number): boolean {
     if (!this.campana) return false;
     if (this.campanaRecurrente) return true;
     const a = this.avance;
-    return !!a && a.meta > 0 && a.acumulado + this.ticketQueSuma >= a.meta;
+    return !!a && a.meta > 0 && a.acumulado + loDeEsteTicket >= a.meta;
   }
 
   /** Cliente ya elegido (registrado o sin registro) y sin código: pregunta cuánto lleva pagado para saber su precio al momento. */
@@ -888,7 +906,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
 
   /** El precio de campaña que le tocaría a la línea si no fuera Ir pagando (no es juguete o no es recurrente → null). */
   private precioCampanaSinMirarFormaDeCobro(l: ILineaVenta): number | null {
-    if (!this.campana || this.cobroSinDatos || !this.esRecurrente) return null;
+    if (!this.campana || this.cobroSinDatos || !this.seriaRecurrenteSinIrPagando) return null;
     const p = this.campana.productos.find(x => x.productoId === l.variante.productoId);
     return p && p.precio < (l.variante.precio ?? 0) ? p.precio : null;
   }
@@ -908,7 +926,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   /** Aviso cuando se pasa a Ir pagando una venta que sí llevaría precio de campaña. */
   get avisoIrPagandoSinDescuento(): boolean {
     // Solo si de verdad le tocaría (recurrente): antes salía también con un código OK que aún no llegaba a la meta (revisión 2026-11-09).
-    return !!this.campana && this.tipoPedido === 'FIADO' && this.hayJuguetesDeCampana && this.esRecurrente;
+    return !!this.campana && this.tipoPedido === 'FIADO' && this.hayJuguetesDeCampana && this.seriaRecurrenteSinIrPagando;
   }
 
   get contactoClienteCampana(): { correo: string | null; telefono: string | null } {
@@ -1014,6 +1032,9 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
         return;
       }
     }
+    // El avance que estaba a la vista era del cliente anterior: si luego se borra el código, no debe volver a salir.
+    this.avanceCliente = null;
+    this.avanceSeq++;
     if (r.clienteId) {
       // Cliente registrado: se selecciona como si se hubiera buscado.
       this.clienteSinRegistroModal = null as any;
@@ -1033,11 +1054,12 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       } as IClienteSinRegistro;
       this.terminoCliente = r.nombre;
     }
-    this.clientes = [];
+    this.vaciarListaDeClientes();
     this.campanaCodigo = codigo;
     this.verificacion = { estado: 'OK', nombre: r.nombre, acumulado: r.acumulado, meta: r.meta, falta: r.falta };
     this.actualizarCheckboxesTicket();
     this.recalcularSubtotales();
+    this.consultarAvanceDelCliente();
   }
 
   verificarCodigo(): void {
@@ -1114,6 +1136,10 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     this.mostrarTerminal = false;
     this.estadoTerminal = 'idle';
     this.tipoPedido = 'NORMAL';
+    this.pasoAIrPagando = false;
+    this.tipoPagoActivo = null;       // cada venta elige su forma de pago: antes la siguiente empezaba con la anterior
+    this.mesesSeleccionado = null;
+    this.pagosYMesesId = null;
     this.campanaCodigo = '';
     this.campanaRecurrente = false;
     this.campanaPrivacidad = false;
@@ -1163,10 +1189,32 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     return v + p;
   }
 
+  /** Hay algo que cobrar: artículos o combos. */
+  get hayAlgoEnLaVenta(): boolean {
+    return this.lineas.length > 0 || this.tienePromos;
+  }
+
   get puedeCobrar(): boolean {
-    const tieneItems     = this.lineas.length > 0 || this.tienePromos;
     const tieneFormaPago = this.esCredito || this.pagosYMesesId !== null;
-    return tieneItems && tieneFormaPago && !this.procesando && !this.nombreReceptorInvalido;
+    return this.hayAlgoEnLaVenta && tieneFormaPago && !this.procesando && !this.nombreReceptorInvalido && !this.errorDelMonto;
+  }
+
+  /**
+   * Por qué no se puede cobrar con los montos escritos, o vacío si están bien. El monto recibido sigue siendo opcional: vacío no se revisa.
+   * Contado se cobra completo; si el cliente da una parte, es Ir pagando.
+   */
+  get errorDelMonto(): string {
+    if (!this.hayAlgoEnLaVenta) return '';
+    if (this.esCredito) {
+      if (this.montoInicial > this.totalVenta + 0.005) return `El enganche no puede ser mayor al total ($${this.totalVenta.toFixed(2)}).`;
+      const faltaDelEnganche = this.metodoPagoCredito === 'EFECTIVO' && this.montoInicial > 0
+        && this.montoDadoEnganche > 0 && this.montoDadoEnganche < this.montoInicial - 0.005;
+      return faltaDelEnganche ? 'El monto recibido es menor al enganche.' : '';
+    }
+    const faltaDelContado = this.esEfectivoContado && this.montoDadoContado > 0 && this.montoDadoContado < this.porCobrarContado - 0.005;
+    return faltaDelContado
+      ? `Se recibieron $${this.montoDadoContado.toFixed(2)} y hay que cobrar $${this.porCobrarContado.toFixed(2)}. Si el cliente va a dar una parte, elige Ir pagando.`
+      : '';
   }
 
   readonly minLetrasNombre = MIN_LETRAS_NOMBRE;
@@ -1192,22 +1240,46 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
 
   // ── Cliente ────────────────────────────────────────────────────────
 
-  onInputCliente(): void { this.cliSub$.next(this.terminoCliente); }
+  private get clienteElegido(): boolean {
+    return !!this.clienteSeleccionado || !!this.clienteSinRegistroId;
+  }
+
+  onInputCliente(): void {
+    if (this.terminoCliente.trim().length < 3) this.vaciarListaDeClientes();
+    this.cliSub$.next(this.terminoCliente);
+  }
+
+  /** Quita los clientes encontrados y deja sin efecto la búsqueda que venga en camino. */
+  private vaciarListaDeClientes(): void {
+    this.busquedaDeClientes++;
+    this.clientes = [];
+    this.clientesSinRegistroEncontrados = [];
+    this.buscandoCliente = false;
+  }
 
   buscarClientes(): void {
+    const estaBusqueda = ++this.busquedaDeClientes;
     this.buscandoCliente = true;
+    const mostrar = (encontrados: IClienteBusquedaDto[]) => {
+      if (estaBusqueda !== this.busquedaDeClientes) return;
+      this.clientes = encontrados;
+      this.buscandoCliente = false;
+    };
     this.clienteService.buscarClientes(this.terminoCliente, 0, 10).subscribe({
-      next: (res: any) => { this.clientes = res.data?.list ?? []; this.buscandoCliente = false; },
-      error: () => { this.buscandoCliente = false; }
+      next: (res: any) => mostrar(res.data?.list ?? []),
+      error: () => mostrar([])
     });
-    this.buscarClientesSinRegistro();
+    this.buscarClientesSinRegistro(estaBusqueda);
   }
 
   /** Los sin registro van aparte: si su búsqueda falla, la de clientes registrados sigue sirviendo. */
-  private buscarClientesSinRegistro(): void {
+  private buscarClientesSinRegistro(estaBusqueda: number): void {
+    const mostrar = (encontrados: IClienteSinRegistroEncontrado[]) => {
+      if (estaBusqueda === this.busquedaDeClientes) this.clientesSinRegistroEncontrados = encontrados;
+    };
     this.varianteService.buscarClientesSinRegistro(this.terminoCliente).subscribe({
-      next: encontrados => { this.clientesSinRegistroEncontrados = encontrados; },
-      error: () => { this.clientesSinRegistroEncontrados = []; }
+      next: encontrados => mostrar(encontrados),
+      error: () => mostrar([])
     });
   }
 
@@ -1221,8 +1293,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
       fecha_Nacimiento: '', sexo: '', correo_Electronico: encontrado.correoElectronico ?? '', numero_Telefonico: encontrado.numeroTelefonico ?? ''
     } as IClienteSinRegistro;
     this.terminoCliente = encontrado.nombreCompleto;
-    this.clientes = [];
-    this.clientesSinRegistroEncontrados = [];
+    this.vaciarListaDeClientes();
     this.olvidarCodigoDelClienteAnterior();
     this.consultarAvanceDelCliente();
     this.actualizarCheckboxesTicket();
@@ -1232,8 +1303,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
   seleccionarCliente(c: IClienteBusquedaDto): void {
     this.clienteSeleccionado = c;
     this.terminoCliente = `${c.nombrePersona} ${c.apeidoPaterno}`;
-    this.clientes = [];
-    this.clientesSinRegistroEncontrados = [];
+    this.vaciarListaDeClientes();
     this.olvidarCodigoDelClienteAnterior();
     this.consultarAvanceDelCliente();
     this.actualizarCheckboxesTicket();
@@ -1243,8 +1313,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
     this.clienteSeleccionado = null;
     this.olvidarCodigoDelClienteAnterior();
     this.terminoCliente = '';
-    this.clientes = [];
-    this.clientesSinRegistroEncontrados = [];
+    this.vaciarListaDeClientes();
     this.actualizarCheckboxesTicket();
   }
 
@@ -1559,6 +1628,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
           const label      = this.tipoPedido === 'APARTADO' ? 'Apartado' : 'Ir pagando';
           const monto      = this.montoInicial;
           const metodoPago = this.metodoPagoCredito;
+          const billeteDelEnganche = metodoPago === 'EFECTIVO' && this.montoDadoEnganche >= monto ? this.montoDadoEnganche : null;
 
           this.limpiarTodo();
 
@@ -1583,6 +1653,7 @@ export class VentaDirectaComponent implements OnInit, OnDestroy {
               usuarioId: this.idUsuario,
               fechaPago: hoyIso()
             };
+            if (billeteDelEnganche) abonoBody.montoDado = billeteDelEnganche;
             this.abonoService.registrarAbono(pedidoId, abonoBody).subscribe({
               next:  () => mostrarSwalCredito(),
               error: (err) => {

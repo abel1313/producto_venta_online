@@ -478,3 +478,7 @@ $trans:     all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   .md-card  { background: var(--card-bg, var(--card-body-bg)); }
   .md-input { background: var(--form-section-bg, var(--card-body-bg)); border-color: var(--card-border, var(--app-border)); color: var(--app-text); }
 }
+
+// El «SELECT HOMOLOGADO» de styles.scss pone padding-left 14px y el ícono quedaba encima del texto.
+// El :not(#_) es para ganarle en especificidad.
+.md-input-wrap select.md-input:not(#_) { padding-left: 2.35rem; }

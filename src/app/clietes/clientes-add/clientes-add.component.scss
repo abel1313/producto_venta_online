@@ -455,3 +455,6 @@ $trans:      all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
+// El «SELECT HOMOLOGADO» de styles.scss pone padding-left 14px y el ícono quedaba encima del texto.
+// El :not(#_) es para ganarle en especificidad.
+.ca-input-wrap select.ca-input:not(#_) { padding-left: 2.35rem; }

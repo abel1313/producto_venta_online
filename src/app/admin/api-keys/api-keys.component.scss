@@ -1,0 +1,177 @@
+// Solo tokens: cambia con Personalización, de día y de noche.
+.ak-wrap {
+  max-width: var(--form-ancho, 820px);
+  margin: 0 auto;
+  padding: 24px 16px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ak-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ak-aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--pk-danger);
+  border-radius: var(--card-radius, 14px);
+  color: var(--app-text);
+}
+
+.ak-card {
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius, 14px);
+  background: var(--card-body-bg);
+  color: var(--card-text, var(--app-text));
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--card-header-bg);
+    color: var(--card-header-text);
+  }
+
+  &__nombre {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: .95rem;
+  }
+
+  &__body {
+    padding: 12px 18px 4px;
+    font-size: .86rem;
+
+    p { margin: 0 0 6px; overflow-wrap: anywhere; }
+  }
+
+  &__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 18px 16px;
+  }
+}
+
+.ak-estado {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--pk-ink);
+
+  &--ACTIVA     { background: var(--pk-success); }
+  &--POR_VENCER { background: var(--pk-warning); }
+  &--VENCIDA    { background: var(--pk-danger); }
+  &--REVOCADA   { background: var(--badge-bg); color: var(--badge-text); }
+}
+
+.ak-overlay {
+  position: fixed;
+  inset: 0;
+  // Encima del chat y del "?" (10001) y debajo de SweetAlert2 (20000), como las demás ventanas.
+  z-index: 15000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--modal-backdrop);
+}
+
+.ak-modal {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: 0;
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius, 16px);
+  background: var(--card-body-bg);
+  color: var(--card-text, var(--app-text));
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+
+  &__titulo {
+    margin: 0;
+    padding: 14px 18px;
+    font-size: 1rem;
+    font-weight: 700;
+    background: var(--card-header-bg);
+    color: var(--card-header-text);
+  }
+
+  &__cuerpo {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+    overflow-y: auto;
+  }
+
+  &__pie {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 18px 16px;
+  }
+}
+
+.ak-grupo {
+  border: 0;
+  margin: 0;
+  padding: 0;
+
+  legend { float: none; margin-bottom: 4px; }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: .88rem;
+  }
+}
+
+.ak-clave {
+  display: block;
+  padding: 12px 14px;
+  border: 1.5px solid var(--input-border);
+  border-radius: 10px;
+  background: var(--input-bg);
+  color: var(--input-text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.ak-mov {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--app-hairline);
+  font-size: .86rem;
+  overflow-wrap: anywhere;
+
+  small { color: var(--card-text-muted); }
+}
+
+// Bootstrap pinta <code> de rosa.
+.ak-card__body code { color: var(--app-accent-text); }

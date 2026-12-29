@@ -370,6 +370,15 @@ export const AYUDAS_PANTALLAS: AyudaPantalla[] = [
 
   // ─── Sistema ───────────────────────────────────────────────────────────────
   {
+    ruta: 'admin/api-keys',
+    titulo: 'API keys',
+    queEs: 'Claves para que otras aplicaciones entren sin usuario ni contraseña.',
+    paraQue: [
+      'Conectar OpenClaw para que consulte pedidos, saldos y mensajes.',
+      'Quitarle el acceso a una aplicación revocando su clave.',
+    ],
+  },
+  {
     ruta: 'usuarios/buscar',
     titulo: 'Usuarios',
     queEs: 'Las cuentas que pueden entrar al sistema y qué rol tiene cada una.',

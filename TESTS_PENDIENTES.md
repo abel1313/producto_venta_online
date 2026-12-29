@@ -9,6 +9,22 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-29 — Sistema → API keys (pantalla `admin/api-keys`)
+
+**Qué se hizo:** pantalla para generar, editar, dar más tiempo, cambiar y revocar claves de API, y ver su bitácora (`docs/PLAN_API_KEYS_FRONT_2026-12-29.md` del back). El back y `migration_api_key.sql` todavía no existen: solo se probó con la API simulada.
+
+**Dónde vive:** `admin/api-keys/api-keys.component.{ts,html,scss}`, `services/api-keys/`.
+
+**Debe comprobar:**
+- Generar → abre con «Solo lectura» y «90 días»; manda `{nombre, perfil, modo, permisosExtra, vigencia, fecha:null}` y muestra la clave una vez; la ventana solo se cierra con «Ya la guardé».
+- «Lectura y escritura» → no se mandan permisos extra; con `ROLE_ADMIN` pide confirmar y «Cancelar» no manda nada.
+- Editar → no muestra «Vence» y no cambia el vencimiento.
+- Dar más tiempo, 30 días, a una vencida → «Quedaría» cuenta desde hoy; a una vigente, desde su fecha; «Elegir fecha» no deja hoy ni días pasados.
+- Revocada → solo «Bitácora». Usuario sin la pantalla `admin/api-keys` → la dirección no abre.
+- Rechazo del back (ej. 409 «Ya hay una clave con ese nombre») → se muestra su `mensaje`.
+
+**Por confirmar con el back:** la forma de la bitácora dentro de `data` (se aceptan `elementos|items|t|content|filas` con `totalPaginas`) y los nombres `usuario`, `metodo`, `ruta`, `codigoHttp` de cada movimiento.
+
 ## 2026-12-29 — Campo «Sexo»: el ícono ya no tapa el texto
 
 **Qué se hizo:** en las listas con ícono, el estilo global de los `select` pisaba el margen izquierdo. En «Agregar cliente» además el ícono no existía.

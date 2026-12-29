@@ -1,0 +1,167 @@
+<div class="ak-wrap">
+
+  <div class="ak-header">
+    <div>
+      <h1 class="pk-title">🔑 API keys</h1>
+      <p class="pk-subtitle">Claves para que otras aplicaciones entren sin usuario ni contraseña</p>
+    </div>
+    <button type="button" class="pk-btn pk-btn--primary" (click)="abrirAlta()">➕ Generar clave</button>
+  </div>
+
+  <div class="ak-aviso" *ngIf="error">
+    <span>⚠️ {{ error }}</span>
+    <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="cargar()">Reintentar</button>
+  </div>
+
+  <p class="pk-subtitle" *ngIf="cargando && !claves.length">Cargando…</p>
+
+  <p class="pk-empty" *ngIf="!cargando && !error && !claves.length">
+    Todavía no hay claves. Genera la primera para conectar otra aplicación.
+  </p>
+
+  <article class="ak-card" *ngFor="let c of claves">
+    <header class="ak-card__head">
+      <strong class="ak-card__nombre">{{ c.nombre }}</strong>
+      <span class="ak-estado ak-estado--{{ c.estado }}">{{ estadoTexto(c.estado) }}</span>
+    </header>
+
+    <div class="ak-card__body">
+      <p>Termina en <code>{{ c.ultimos4 }}</code> · {{ c.perfil }} · {{ modoTexto(c.modo) }}</p>
+      <p *ngIf="extrasTexto(c) as extras">Permisos extra: {{ extras }}</p>
+      <p>
+        Vence: {{ c.vence ? (c.vence | date:'dd/MM/yyyy') : 'Nunca' }}
+        · Último uso: {{ c.ultimoUso ? (c.ultimoUso | date:'dd/MM/yyyy, HH:mm') : 'sin usar' }}
+      </p>
+    </div>
+
+    <footer class="ak-card__acciones">
+      <ng-container *ngIf="c.estado !== 'REVOCADA'">
+        <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" [disabled]="guardando" (click)="abrirEdicion(c)">✏️ Editar</button>
+        <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" [disabled]="guardando" (click)="abrirExtension(c)">⏳ Dar más tiempo</button>
+        <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" [disabled]="guardando" (click)="cambiarClave(c)">🔄 Cambiar clave</button>
+        <button type="button" class="pk-btn pk-btn--danger pk-btn--sm" [disabled]="guardando" (click)="revocar(c)">🚫 Revocar</button>
+      </ng-container>
+      <button type="button" class="pk-btn pk-btn--secondary pk-btn--sm" (click)="abrirBitacora(c)">📋 Bitácora</button>
+    </footer>
+  </article>
+</div>
+
+<!-- Generar / editar -->
+<div class="ak-overlay" *ngIf="formulario as f">
+  <form class="ak-modal" role="dialog" aria-modal="true" (ngSubmit)="guardar()">
+    <h2 class="ak-modal__titulo">{{ f.id === null ? '➕ Generar clave' : '✏️ Editar clave' }}</h2>
+
+    <div class="ak-modal__cuerpo">
+      <label class="pk-field">
+        <span class="pk-label">Nombre</span>
+        <input class="pk-input" name="nombre" [(ngModel)]="f.nombre" maxlength="60" autocomplete="off" placeholder="OpenClaw">
+        <span class="pk-hint">De 3 a 60 caracteres.</span>
+      </label>
+
+      <label class="pk-field">
+        <span class="pk-label">Perfil</span>
+        <select class="pk-input" name="perfil" [(ngModel)]="f.perfil">
+          <option value="" disabled>Elige un perfil</option>
+          <option *ngFor="let p of perfiles" [value]="p">{{ p }}</option>
+        </select>
+      </label>
+
+      <fieldset class="pk-field ak-grupo">
+        <legend class="pk-label">Modo</legend>
+        <label><input type="radio" name="modo" value="SOLO_LECTURA" [(ngModel)]="f.modo"> Solo lectura</label>
+        <label><input type="radio" name="modo" value="LECTURA_Y_ESCRITURA" [(ngModel)]="f.modo"> Lectura y escritura</label>
+      </fieldset>
+
+      <fieldset class="pk-field ak-grupo" *ngIf="f.modo === 'SOLO_LECTURA'">
+        <legend class="pk-label">Permisos extra</legend>
+        <label><input type="checkbox" name="chatTienda" [(ngModel)]="f.chatTienda"> Preguntar al chat de la tienda</label>
+        <label><input type="checkbox" name="contestarWhatsapp" [(ngModel)]="f.contestarWhatsapp"> Contestar WhatsApp</label>
+      </fieldset>
+
+      <ng-container *ngIf="f.id === null">
+        <label class="pk-field">
+          <span class="pk-label">Vence</span>
+          <select class="pk-input" name="vigencia" [(ngModel)]="f.vigencia">
+            <option *ngFor="let v of vigencias" [value]="v.valor">{{ v.texto }}</option>
+          </select>
+        </label>
+        <app-selector-fecha *ngIf="f.vigencia === 'FECHA'" name="fecha" [(ngModel)]="f.fecha"
+                            [min]="fechaMinima" placeholder="Elige la fecha"></app-selector-fecha>
+      </ng-container>
+    </div>
+
+    <div class="ak-modal__pie">
+      <button type="button" class="pk-btn pk-btn--secondary" [disabled]="guardando" (click)="formulario = null">Cancelar</button>
+      <button type="submit" class="pk-btn pk-btn--primary" [disabled]="guardando || !formularioValido">
+        {{ guardando ? 'Guardando…' : (f.id === null ? '➕ Generar clave' : '💾 Guardar') }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Dar más tiempo -->
+<div class="ak-overlay" *ngIf="extension as e">
+  <form class="ak-modal" role="dialog" aria-modal="true" (ngSubmit)="guardarExtension()">
+    <h2 class="ak-modal__titulo">⏳ Dar más tiempo · {{ e.clave.nombre }}</h2>
+
+    <div class="ak-modal__cuerpo">
+      <p class="pk-text">Vence hoy: <strong>{{ e.clave.vence ? (e.clave.vence | date:'dd/MM/yyyy') : 'Nunca' }}</strong></p>
+
+      <label class="pk-field">
+        <span class="pk-label">Cuánto más</span>
+        <select class="pk-input" name="vigencia" [(ngModel)]="e.vigencia">
+          <option *ngFor="let v of vigencias" [value]="v.valor">{{ v.texto }}</option>
+        </select>
+      </label>
+      <app-selector-fecha *ngIf="e.vigencia === 'FECHA'" name="fecha" [(ngModel)]="e.fecha"
+                          [min]="fechaMinima" placeholder="Elige la fecha"></app-selector-fecha>
+
+      <p class="pk-text" *ngIf="vencimientoNuevo !== undefined">
+        Quedaría: <strong>{{ vencimientoNuevo ? (vencimientoNuevo | date:'dd/MM/yyyy') : 'Nunca' }}</strong>
+      </p>
+    </div>
+
+    <div class="ak-modal__pie">
+      <button type="button" class="pk-btn pk-btn--secondary" [disabled]="guardando" (click)="extension = null">Cancelar</button>
+      <button type="submit" class="pk-btn pk-btn--primary" [disabled]="guardando || vencimientoNuevo === undefined">
+        {{ guardando ? 'Guardando…' : '💾 Guardar' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- La clave, una sola vez: solo se cierra con «Ya la guardé» -->
+<div class="ak-overlay" *ngIf="claveNueva">
+  <div class="ak-modal" role="alertdialog" aria-modal="true">
+    <h2 class="ak-modal__titulo">Copia tu clave ahora. No la volverás a ver.</h2>
+    <div class="ak-modal__cuerpo">
+      <code class="ak-clave">{{ claveNueva }}</code>
+    </div>
+    <div class="ak-modal__pie">
+      <button type="button" class="pk-btn pk-btn--secondary" (click)="copiar()">{{ copiada ? '✓ Copiada' : '📋 Copiar' }}</button>
+      <button type="button" class="pk-btn pk-btn--primary" (click)="cerrarClave()">Ya la guardé</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bitácora -->
+<div class="ak-overlay" *ngIf="bitacora as b">
+  <div class="ak-modal" role="dialog" aria-modal="true">
+    <h2 class="ak-modal__titulo">📋 Bitácora · {{ b.clave.nombre }}</h2>
+    <div class="ak-modal__cuerpo">
+      <p class="pk-subtitle" *ngIf="!b.cargando && !b.movimientos.length">Sin movimientos.</p>
+      <div class="ak-mov" *ngFor="let m of b.movimientos">
+        <span>
+          <strong>{{ movimientoTexto(m) }}</strong>
+          <ng-container *ngIf="m.ruta"> · {{ m.metodo }} {{ m.ruta }} <ng-container *ngIf="m.codigoHttp">({{ m.codigoHttp }})</ng-container></ng-container>
+        </span>
+        <small>{{ m.fecha | date:'dd/MM/yyyy, HH:mm' }} · {{ m.usuario || 'la clave' }}</small>
+      </div>
+      <p class="pk-subtitle" *ngIf="b.cargando">Cargando…</p>
+    </div>
+    <div class="ak-modal__pie">
+      <button type="button" class="pk-btn pk-btn--secondary" *ngIf="b.hayMas" [disabled]="b.cargando" (click)="cargarMasBitacora()">Ver más</button>
+      <button type="button" class="pk-btn pk-btn--primary" (click)="bitacora = null">Cerrar</button>
+    </div>
+  </div>
+</div>

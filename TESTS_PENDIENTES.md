@@ -9,6 +9,18 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-29 — Actualizar usuario: «Volver» visible e ícono de «Rol»
+
+**Qué se hizo:** la pantalla cortaba la parte de arriba (no se veía «Volver») y el ícono del select «Rol» quedaba encima del texto.
+
+**Dónde vive:** `usuarios/usuarios/add-usuarios/add-usuarios.component.scss` (`.split-form--full`, `select.field-input`).
+
+**Debe comprobar:**
+- `/usuarios/update` como admin, en ventana baja (1000×530) → «Volver» y el campo «Usuario» se ven al entrar y se puede bajar hasta las excepciones de pantalla.
+- En celular (390px) → «Volver» no queda debajo del botón del menú.
+- «Rol» → el ícono no se encima con `ROLE_ADMIN`.
+- Registro (`/usuarios/add`) se ve igual que antes.
+
 ## 2026-12-25 — Venta directa: montos, buscadores y venta de solo combos
 
 **Qué se hizo:** puntos B3, B9, B10, B23, B32 y B33 de `docs/163` del back (rama `claude/eager-rubin-qnhoqn`). El contado en efectivo no se cobra si lo recibido no alcanza; el enganche no puede ser mayor al total; el billete del enganche se guarda; los buscadores ya no se quedan con una respuesta vieja; con solo combos salen el total, «Monto recibido» y «Limpiar»; la siguiente venta empieza sin forma de pago elegida.

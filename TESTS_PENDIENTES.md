@@ -9,6 +9,16 @@ Formato de cada entrada:
 ```
 
 
+## 2026-12-29 — Campo «Sexo»: el ícono ya no tapa el texto
+
+**Qué se hizo:** en las listas con ícono, el estilo global de los `select` pisaba el margen izquierdo. En «Agregar cliente» además el ícono no existía.
+
+**Dónde vive:** `clietes/{clientes-add,clientes-mostrar,mis-datos}` (`.component.scss`; en `clientes-add` también el `.html`).
+
+**Debe comprobar:**
+- `/clientes/agregar`, `/clientes/mostrar/:id` y `/clientes/mis-datos` → en «Sexo» se ve el ícono y, separado, el texto elegido.
+- Cualquier select nuevo con ícono dentro → el texto no queda debajo del ícono.
+
 ## 2026-12-29 — Actualizar usuario: «Volver» visible e ícono de «Rol»
 
 **Qué se hizo:** la pantalla cortaba la parte de arriba (no se veía «Volver») y el ícono del select «Rol» quedaba encima del texto.

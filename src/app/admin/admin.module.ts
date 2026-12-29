@@ -15,6 +15,7 @@ import { PublicarFacebookComponent } from './redes-sociales/publicar-facebook.co
 import { GestionHashtagsComponent } from './hashtags/gestion-hashtags.component';
 import { FiltrosDefectoComponent } from './filtros-defecto/filtros-defecto.component';
 import { ReglasNegocioComponent } from './reglas-negocio/reglas-negocio.component';
+import { ApiKeysComponent } from './api-keys/api-keys.component';
 import { SharedModule } from '../shared/shared.module';
 
 @NgModule({
@@ -31,7 +32,8 @@ import { SharedModule } from '../shared/shared.module';
     GestionPromocionesComponent,
     GestionCintaComponent,
     PublicarFacebookComponent,
-    GestionHashtagsComponent
+    GestionHashtagsComponent,
+    ApiKeysComponent
   ],
   imports: [
     CommonModule,

@@ -45,7 +45,9 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
 // ── Acceso historial MP ────────────────────────────────────────────────────
 .mp-access {
-  margin-bottom: 1rem;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
 }
 
 .mp-access__btn {
@@ -73,49 +75,30 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
 }
 
-// ── Grupo buscador + su filtro asociado ─────────────────────────────────────
-// Cada buscador (texto por número de pedido / lugar de entrega) va emparejado
-// con los botones de filtro que le corresponden: PC en la misma fila, uno
-// junto al otro; móvil apilados (buscador arriba, filtro abajo), en ese orden.
+// ── Fila de buscador, filtros y orden ──────────────────────────────────────
+// Los tres miden lo mismo de alto y el buscador ocupa lo que sobra. Los avisos
+// bajan a su propio renglón. En móvil: buscador arriba; filtros y orden abajo.
+$alto-control: 44px;
+
 .mp-filtro-grupo {
   display: flex;
   align-items: center;
-  gap: 14px;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
-
-  @media (max-width: 575px) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-
-    // En flex-direction:column el eje principal es vertical — un flex-basis en
-    // px (ej. 420px, puesto para el ancho en PC) se interpreta como ALTO acá,
-    // dejando un hueco enorme debajo del buscador. Se resetea a auto: cada
-    // fila ocupa solo lo que su contenido necesita.
-    > .search-bar, > .lugar-filtro-wrap {
-      flex: 0 1 auto;
-    }
-  }
+  gap: 10px 14px;
+  margin-bottom: 1rem;
 }
 
-// ── Buscador ───────────────────────────────────────────────────────────────
-// flex: 1 1 320px — dentro de .mp-filtro-grupo (flex row), sin esto el buscador
-// no tiene una base de ancho definida y el navegador lo colapsa al tamaño
-// mínimo por defecto de un <input> (~180px), cortando el placeholder aunque
-// .search-input-wrap tenga max-width:420px (max-width no es un ancho, solo
-// un tope — sin flex-basis no hay de dónde partir para crecer hasta ahí).
 .search-bar {
   margin-bottom: 0;
-  flex: 0 1 420px;
+  flex: 1 1 320px;
+  min-width: 0;
+
+  @media (max-width: 575px) { flex-basis: 100%; }
 }
 
 .search-input-wrap {
   position: relative;
   width: 100%;
-  max-width: 420px;
-
-  @media (max-width: 575px) { max-width: 100%; }
 }
 
 .search-icon {
@@ -129,7 +112,8 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
 .search-input {
   width: 100%;
-  padding: 0.65rem 1rem 0.65rem 2.6rem;
+  height: $alto-control;
+  padding: 0 1rem 0 2.6rem;
   border: 2px solid var(--card-border, var(--app-border));
   border-radius: 50px;
   font-size: 0.875rem;
@@ -257,8 +241,7 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 // ── Panel de filtros (2026-10-06) ──────────────────────────────────────────
 // Solo tokens: cambia con Personalización, de día y de noche. Las opciones reusan .tipo-filtro-btn.
 .mp-aviso-busqueda {
-  display: block;
-  margin-top: 6px;
+  flex-basis: 100%;
   padding-left: 1rem;
   font-size: 0.78rem;
   color: var(--app-text-muted);
@@ -268,7 +251,8 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 0.55rem 1.1rem;
+  height: $alto-control;
+  padding: 0 1.1rem;
   border-radius: 50px;
   border: 1.5px solid var(--card-border);
   background: var(--card-bg);
@@ -304,11 +288,15 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   gap: 8px;
   font-size: 0.8rem;
   color: var(--app-text-muted);
+  margin: 0;
+
+  @media (max-width: 575px) { flex: 1; min-width: 0; }
 
   &__label { font-weight: 600; }
 
   &__select {
-    padding: 0.45rem 0.8rem;
+    height: $alto-control;
+    padding: 0 0.8rem;
     border-radius: 50px;
     border: 1.5px solid var(--input-border);
     background: var(--input-bg);
@@ -317,6 +305,8 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     outline: none;
 
     &:focus { border-color: var(--input-focus-border); box-shadow: var(--input-focus-shadow); }
+
+    @media (max-width: 575px) { flex: 1; min-width: 0; }
   }
 }
 
@@ -325,7 +315,7 @@ $transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 14px 22px;
   padding: 1rem 1.1rem;
-  margin: -0.5rem 0 1.25rem;
+  margin: 0 0 1.25rem;
   border: 1px solid var(--card-border);
   border-radius: var(--card-radius, 14px);
   background: var(--form-section-bg);

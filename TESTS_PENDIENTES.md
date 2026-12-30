@@ -2285,3 +2285,13 @@ Todo depende de la acción `baja-cliente` (back: `migration_cliente_baja.sql`, s
 - La búsqueda por nombre funciona igual en las dos vistas; cambiar de vista regresa a la página 1.
 - Venta directa: un cliente dado de baja ya no sale al buscar cliente.
 - Pedidos, tickets y gráficas muestran «Cliente dado de baja» en lugar del nombre.
+
+## 2026-12-29 · Mis pedidos: acomodo de buscador, filtros y orden (solo visual)
+
+**Qué:** buscador, «Filtros» y «Ordenar» en una fila de la misma altura, avisos debajo y «Historial Mercado Pago» a la derecha.
+**Dónde:** `pedidos/mis-pedidos/mis-pedidos.component.{html,scss}`.
+
+**Debe comprobar:**
+- En PC los tres controles quedan alineados, haya o no aviso debajo.
+- En celular el buscador ocupa el ancho completo y «Filtros» y «Ordenar» quedan abajo, sin desbordar.
+- El cliente (no admin) solo ve el buscador y, si escribe letras, el aviso debajo.

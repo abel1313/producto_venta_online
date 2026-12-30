@@ -17,11 +17,6 @@
                [placeholder]="isAdminUser ? 'Número, nombre, teléfono, correo o artículo…' : 'Buscar por número de pedido…'"
                [value]="buscarProd" (keyup)="buscarProductos($event)" appUppercase>
       </div>
-      <small class="mp-aviso-busqueda" *ngIf="avisoBusqueda">{{ avisoBusqueda }}</small>
-      <small class="mp-aviso-busqueda" *ngIf="isAdminUser && vistaSinTerminados && !avisoBusqueda">
-        No se muestran los pedidos ya pagados y entregados ni los cancelados. Para verlos, usa
-        ⚙️ Filtros (Pago: Pagado + Entrega: Entregado, o Pago: Cancelado) o busca el número de pedido.
-      </small>
     </div>
 
     <ng-container *ngIf="isAdminUser">
@@ -39,6 +34,13 @@
         </select>
       </label>
     </ng-container>
+
+    <!-- Avisos: van debajo de la fila para no cambiarle la altura al buscador -->
+    <small class="mp-aviso-busqueda" *ngIf="avisoBusqueda">{{ avisoBusqueda }}</small>
+    <small class="mp-aviso-busqueda" *ngIf="isAdminUser && vistaSinTerminados && !avisoBusqueda">
+      <i class="pi pi-info-circle"></i>
+      No salen los pagados y entregados ni los cancelados; búscalos por número o en ⚙️ Filtros.
+    </small>
   </div>
 
   <!-- Panel de filtros (solo admin). Cada bloque es un filtro; dentro de un bloque las opciones se

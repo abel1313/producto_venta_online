@@ -38,7 +38,6 @@ export interface IApiKeyVigencia {
 export type IApiKeyAlta = IApiKeyDatos & IApiKeyVigencia;
 
 export interface IMovimientoApiKey {
-  id: number;
   fecha: string;
   movimiento: 'GENERADA' | 'EDITADA' | 'MAS_TIEMPO' | 'CLAVE_CAMBIADA' | 'REVOCADA' | 'MODIFICO' | 'RECHAZADA';
   /** null cuando el movimiento lo hizo la propia clave. */

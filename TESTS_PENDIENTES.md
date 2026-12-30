@@ -23,7 +23,7 @@ Formato de cada entrada:
 - Revocada → solo «Bitácora». Usuario sin la pantalla `admin/api-keys` → la dirección no abre.
 - Rechazo del back (ej. 409 «Ya hay una clave con ese nombre») → se muestra su `mensaje`.
 
-**Por confirmar con el back:** la forma de la bitácora dentro de `data` (se aceptan `elementos|items|t|content|filas` con `totalPaginas`) y los nombres `usuario`, `metodo`, `ruta`, `codigoHttp` de cada movimiento.
+**Bitácora (2026-12-30):** con `data.registros` del back → se ven los movimientos (antes salía «Sin movimientos»); con `totalPaginas` 2 → aparece «Ver más».
 
 ## 2026-12-29 — Campo «Sexo»: el ícono ya no tapa el texto
 

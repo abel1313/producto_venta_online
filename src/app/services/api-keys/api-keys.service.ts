@@ -43,12 +43,10 @@ export class ApiKeysService {
   }
 }
 
-// El plan del back solo dice "en data": se aceptan las formas de página que ya usa el back.
+// BitacoraResponse del back: { registros, pagina, tamano, total, totalPaginas }.
 function aPagina(data: any, pagina: number, tamano: number): IPaginaBitacora {
-  const movimientos: IMovimientoApiKey[] = Array.isArray(data)
-    ? data
-    : data?.elementos ?? data?.items ?? data?.t ?? data?.content ?? data?.filas ?? [];
-  const totalPaginas: number | undefined = data?.totalPaginas ?? data?.totalPages;
+  const movimientos: IMovimientoApiKey[] = data?.registros ?? [];
+  const totalPaginas: number | undefined = data?.totalPaginas;
   return {
     movimientos,
     hayMas: totalPaginas != null ? pagina + 1 < totalPaginas : movimientos.length === tamano

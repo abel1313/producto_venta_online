@@ -13,6 +13,7 @@ import { GestionPromocionesComponent } from './promociones/gestion-promociones.c
 import { GestionCintaComponent } from './cinta/gestion-cinta.component';
 import { PublicarFacebookComponent } from './redes-sociales/publicar-facebook.component';
 import { GestionHashtagsComponent } from './hashtags/gestion-hashtags.component';
+import { ApiKeysComponent } from './api-keys/api-keys.component';
 import { PantallaGuard } from '../guard/pantalla.guard';
 
 // QA 2026-12-14 (hueco 1 de Perfiles y menús): el PantallaGuard de la ruta padre "admin" deja pasar
@@ -33,7 +34,8 @@ const routes: Routes = [
   { path: 'promociones',             component: GestionPromocionesComponent, ...EXACTA },
   { path: 'cinta',                   component: GestionCintaComponent, ...EXACTA },
   { path: 'facebook',                component: PublicarFacebookComponent, ...EXACTA },
-  { path: 'hashtags',                component: GestionHashtagsComponent, ...EXACTA }
+  { path: 'hashtags',                component: GestionHashtagsComponent, ...EXACTA },
+  { path: 'api-keys',                component: ApiKeysComponent, ...EXACTA }
 ];
 
 @NgModule({

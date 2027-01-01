@@ -1207,6 +1207,8 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
     this.montoConSaldo = 0;
     this.verPorqueMontoFijo = false;
     this.mostrarFormAbono = true;
+    // El formulario queda debajo de los datos del cliente y de entrega: sin esto parece que no pasó nada.
+    setTimeout(() => document.querySelector('.dp-abono-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   }
 
   /** Apartado: el monto queda fijo en el total; este botón explica por qué (QA 2026-10-08). */

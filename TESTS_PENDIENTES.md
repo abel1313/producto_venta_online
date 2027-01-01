@@ -2295,3 +2295,4 @@ Debe comprobar:
 - [ ] Unido con el abono del grupo ya abierto y un monto escrito → «Pasar a Pagado» no borra el monto.
 - [ ] Unido con `saldoGrupo` 0 → aviso «El grupo ya está pagado».
 - [ ] Clic en «Pasar a Pagado» antes de que responda `/por-pedido` y el pedido resulta unido → se abre el abono del grupo.
+- [ ] Pedido **suelto** a crédito → «Pasar a Pagado» abre «Registrar abono» y la pantalla baja hasta el formulario (probar a 360 px).

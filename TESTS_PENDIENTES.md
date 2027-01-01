@@ -2285,3 +2285,13 @@ Todo depende de la acción `baja-cliente` (back: `migration_cliente_baja.sql`, s
 - La búsqueda por nombre funciona igual en las dos vistas; cambiar de vista regresa a la página 1.
 - Venta directa: un cliente dado de baja ya no sale al buscar cliente.
 - Pedidos, tickets y gráficas muestran «Cliente dado de baja» en lugar del nombre.
+
+### 2027-01-01 — «Pasar a Pagado» en un pedido unido no hacía nada (hotfix)
+Dónde vive: `DetallePedidoComponent.abrirFormAbono` y `alCargarGrupo`; `GrupoPedidoComponent.mostrarAbono`.
+
+Debe comprobar:
+- [ ] Apartado / Ir pagando **unido** con saldo → «Pasar a Pagado» abre «Abonar al grupo» (Apartados: «Pagar el grupo completo», monto fijo = saldo del grupo) y lo trae a la vista; no sale el formulario del pedido solo.
+- [ ] Unido con «Agregar pedidos» o «Separar» abierto → al dar «Pasar a Pagado» se cierran y queda el abono.
+- [ ] Unido con el abono del grupo ya abierto y un monto escrito → «Pasar a Pagado» no borra el monto.
+- [ ] Unido con `saldoGrupo` 0 → aviso «El grupo ya está pagado».
+- [ ] Clic en «Pasar a Pagado» antes de que responda `/por-pedido` y el pedido resulta unido → se abre el abono del grupo.

@@ -198,7 +198,7 @@
     </div>
 
     <!-- Abono al grupo -->
-    <div class="gp-form" *ngIf="mostrarFormAbono">
+    <div class="gp-form gp-form--abono" *ngIf="mostrarFormAbono">
       <h5 class="gp-form__titulo">{{ esApartado ? '💵 Pagar el grupo completo' : '💵 Abonar al grupo' }}</h5>
       <p class="gp__texto gp__texto--muted" *ngIf="!esApartado">
         El abono es para todo el grupo. Saldo del grupo: {{ grupo!.saldoGrupo | currency:'$' }}.

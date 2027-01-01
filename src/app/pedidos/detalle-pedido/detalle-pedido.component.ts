@@ -1,6 +1,6 @@
 import { CampanasService } from 'src/app/campanas/campanas.service';
 import { avisoIrPagandoConMontos, enPesos, subidaAlQuitarPrecioDeCampana } from '../aviso-ir-pagando-campana';
-import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Constants } from 'src/app/Constants';
 import { Observable, Subject, of } from 'rxjs';
@@ -9,6 +9,7 @@ import { IPedidoGenerico } from '../mis-pedidos/models/IPedidoGenerico.model';
 import { environment } from 'src/environments/environment';
 import { PedidosService } from '../pedidos.service';
 import { GrupoPedidoService } from '../grupo-pedido.service';
+import { GrupoPedidoComponent } from '../grupo-pedido/grupo-pedido.component';
 import { AbonoService } from 'src/app/abonos/service/abono.service';
 import { AbonoAnulado, AbonoDetalleItem, AbonoRequest, MetodoPago, PedidoDetalleItem, PedidoDetalleResponse } from 'src/app/abonos/models/abono.model';
 import { AuthService } from 'src/app/auth/auth.service';
@@ -217,6 +218,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
 
   /** El grupo activo de este pedido. Con él, el encabezado muestra el total de todos. */
   grupo: GrupoPedidos | null = null;
+  @ViewChild(GrupoPedidoComponent) private bloqueGrupo?: GrupoPedidoComponent;
   otrosPedidos: OtroPedidoDelGrupo[] = [];
 
   /**
@@ -225,6 +227,8 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
    */
   alCargarGrupo(grupo: GrupoPedidos | null): void {
     this.grupo = grupo?.activo ? grupo : null;
+    // Se abrió el abono de este pedido antes de saber que estaba unido: pasa al del grupo, si no desaparece.
+    if (this.grupo && this.mostrarFormAbono) this.abrirFormAbono();
     const propio = this.pedido.pedido.id;
     this.otrosPedidos = (this.grupo?.pedidos ?? [])
       .filter(p => p.pedidoId !== propio)
@@ -1191,7 +1195,13 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
 
   // ── Abono inline ──────────────────────────────────────────────────
 
+  /** Unido, el dinero es del grupo (regla 2026-10-01): se abre «Abonar al grupo», no el de este pedido. */
   abrirFormAbono(): void {
+    if (this.grupo) {
+      this.mostrarFormAbono = false;
+      this.bloqueGrupo?.mostrarAbono();
+      return;
+    }
     this.abonoForm = { monto: this.esApartado ? this.saldoPendiente : 0, fechaPago: this.hoy(), metodoPago: 'EFECTIVO', nota: '' };
     this.montoDado = 0;
     this.montoConSaldo = 0;

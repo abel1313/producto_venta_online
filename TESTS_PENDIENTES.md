@@ -9,6 +9,20 @@ Formato de cada entrada:
 ```
 
 
+## 2027-01-01 — Detalle del pedido: el abono de «Ir pagando» abre con el saldo completo
+
+**Qué se hizo:** antes «Pasar a Pagado» / «Registrar abono» abría con monto 0 en Ir pagando (solo Apartado precargaba), y parecía que no hacía nada. Ahora los dos precargan el saldo pendiente; en Ir pagando se puede editar.
+
+**Dónde vive:** `DetallePedidoComponent.abrirFormAbono()` y su html.
+
+**Debe comprobar:**
+- Ir pagando, total 1190, pagado 500 → «Pasar a Pagado»: monto 690, editable, «Guardar abono» habilitado; guardar deja el saldo en 0.
+- Mismo pedido con «💳 Registrar abono» → 690; cambiarlo a 200 → «Quedaría debiendo $490.00» y se registran 200.
+- Borrar el monto o poner 0 → «Guardar abono» deshabilitado; 700 → «Es más de lo que se debe».
+- Cancelar después de editar y volver a abrir → otra vez 690.
+- Apartado → saldo completo, fijo (solo lectura), sin el aviso de abono parcial.
+- Sin saldo en el detalle (null) → monto 0, sin error, «Guardar abono» deshabilitado.
+
 ## 2026-12-29 — Sistema → API keys (pantalla `admin/api-keys`)
 
 **Qué se hizo:** pantalla para generar, editar, dar más tiempo, cambiar y revocar claves de API, y ver su bitácora (`docs/PLAN_API_KEYS_FRONT_2026-12-29.md` del back). El back y `migration_api_key.sql` todavía no existen: solo se probó con la API simulada.
@@ -2285,3 +2299,14 @@ Todo depende de la acción `baja-cliente` (back: `migration_cliente_baja.sql`, s
 - La búsqueda por nombre funciona igual en las dos vistas; cambiar de vista regresa a la página 1.
 - Venta directa: un cliente dado de baja ya no sale al buscar cliente.
 - Pedidos, tickets y gráficas muestran «Cliente dado de baja» en lugar del nombre.
+
+### 2027-01-01 — «Pasar a Pagado» en un pedido unido no hacía nada (hotfix)
+Dónde vive: `DetallePedidoComponent.abrirFormAbono` y `alCargarGrupo`; `GrupoPedidoComponent.mostrarAbono`.
+
+Debe comprobar:
+- [ ] Apartado / Ir pagando **unido** con saldo → «Pasar a Pagado» abre «Abonar al grupo» (Apartados: «Pagar el grupo completo», monto fijo = saldo del grupo) y lo trae a la vista; no sale el formulario del pedido solo.
+- [ ] Unido con «Agregar pedidos» o «Separar» abierto → al dar «Pasar a Pagado» se cierran y queda el abono.
+- [ ] Unido con el abono del grupo ya abierto y un monto escrito → «Pasar a Pagado» no borra el monto.
+- [ ] Unido con `saldoGrupo` 0 → aviso «El grupo ya está pagado».
+- [ ] Clic en «Pasar a Pagado» antes de que responda `/por-pedido` y el pedido resulta unido → se abre el abono del grupo.
+- [ ] Pedido **suelto** a crédito → «Pasar a Pagado» abre «Registrar abono» y la pantalla baja hasta el formulario (probar a 360 px).

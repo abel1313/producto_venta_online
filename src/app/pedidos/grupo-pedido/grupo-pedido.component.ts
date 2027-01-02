@@ -349,6 +349,19 @@ export class GrupoPedidoComponent implements OnChanges, OnDestroy {
     this.mostrarFormAbono = true;
   }
 
+  /** Lo llama el detalle («Pasar a Pagado»): abre el abono del grupo y lo trae a la vista. */
+  mostrarAbono(): void {
+    if (!this.grupo) return;
+    if (!(this.grupo.saldoGrupo > 0)) {
+      Swal.fire({ icon: 'info', title: 'El grupo ya está pagado', text: 'No queda saldo por cobrar en los pedidos unidos.' });
+      return;
+    }
+    this.mostrarFormAgregar = false;
+    this.mostrarFormSeparar = false;
+    if (!this.mostrarFormAbono) this.abrirFormAbono();
+    setTimeout(() => document.querySelector('.gp-form--abono')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+
   cerrarFormAbono(): void {
     this.mostrarFormAbono = false;
   }

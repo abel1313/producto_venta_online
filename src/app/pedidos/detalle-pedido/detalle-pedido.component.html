@@ -480,6 +480,9 @@
         <small class="dp-abono-form__ayuda" *ngIf="!errorMontoAbono && abonoForm.monto > 0">
           Quedaría debiendo {{ (saldoPendiente - abonoForm.monto) | currency:'$' }}
         </small>
+        <small class="dp-abono-form__ayuda" *ngIf="!errorMontoAbono && !esApartado">
+          Viene el saldo completo: si el cliente dejó solo una parte, cambia el monto.
+        </small>
       </div>
 
       <app-usar-saldo-a-favor [pedidoId]="pedido.pedido.id" [monto]="abonoForm.monto"

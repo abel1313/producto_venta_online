@@ -1202,7 +1202,7 @@ export class DetallePedidoComponent implements OnInit, OnDestroy {
       this.bloqueGrupo?.mostrarAbono();
       return;
     }
-    this.abonoForm = { monto: this.esApartado ? this.saldoPendiente : 0, fechaPago: this.hoy(), metodoPago: 'EFECTIVO', nota: '' };
+    this.abonoForm = { monto: this.saldoPendiente, fechaPago: this.hoy(), metodoPago: 'EFECTIVO', nota: '' };
     this.montoDado = 0;
     this.montoConSaldo = 0;
     this.verPorqueMontoFijo = false;
